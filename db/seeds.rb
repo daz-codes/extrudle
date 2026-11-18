@@ -28,8 +28,11 @@ else
   "extrudle-demo"
 end
 
+# On the preview, the owner signs in with his own address (credentials: demo_admin_email).
+stu_email = (Rails.application.credentials.demo_admin_email.presence if demo_in_production) || "admin@extrudle.test"
+
 [
-  { name: "Sam Ashworth",  email_address: "admin@extrudle.test",  role: "admin" },
+  { name: "Sam Ashworth",  email_address: stu_email,              role: "admin" },
   { name: "Jo Ashworth", email_address: "office@extrudle.test", role: "office" },
   { name: "Ed Ashworth", email_address: "floor@extrudle.test",  role: "floor" }
 ].each do |attrs|
