@@ -1,0 +1,10 @@
+<%# locals: (number:, weight:) %>
+<li class="flex items-center gap-3" data-bag-weights-target="row">
+  <label class="w-16 shrink-0 font-mono text-sm text-ink-700" for="bag_weight_<%= number %>" data-bag-weights-target="label">Bag <%= number %></label>
+  <div class="field-group max-w-48">
+    <input type="text" name="receipt[bag_weights][]" id="bag_weight_<%= number %>" value="<%= weight %>" inputmode="decimal" autocomplete="off"
+           class="field-input tabular-nums" data-action="input->bag-weights#update keydown.enter->bag-weights#next">
+    <span class="field-suffix">kg</span>
+  </div>
+  <button type="button" class="btn btn-secondary min-w-12 px-3" data-action="bag-weights#remove" aria-label="Remove this bag">×</button>
+</li>

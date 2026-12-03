@@ -15,7 +15,7 @@ class ProductSpecRecipeTest < ActiveSupport::TestCase
     assert @spec.recipe.update("virgin_coex" => "12.5", "virgin_mainex" => "57.5", "pcw" => "30", "regrind" => "")
     recipe = @spec.reload.recipe
     assert recipe.custom?
-    assert_equal({ "virgin_coex" => 1_250, "virgin_mainex" => 5_750, "pcw" => 3_000, "regrind" => 0 }, recipe.shares_bp)
+    assert_equal({ "virgin_coex" => 1_250, "virgin_mainex" => 5_750, "pcw" => 3_000, "regrind" => 0, "additives" => 0 }, recipe.shares_bp)
   end
 
   test "rejects shares that don't add up to 100% and keeps what was typed" do

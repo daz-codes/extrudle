@@ -70,6 +70,6 @@ class LotsController < ApplicationController
     end
 
     def receipt_params
-      params.expect(receipt: %i[ material_id received_on bags first_bag_no supplier_lot_ref delivery_ref location quantity_unit quantity notes ]).to_h.symbolize_keys
+      params.expect(receipt: [ *%i[ material_id received_on bags first_bag_no supplier_lot_ref delivery_ref location quantity_unit quantity notes ], bag_weights: [] ]).to_h.symbolize_keys
     end
 end

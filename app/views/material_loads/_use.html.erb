@@ -6,7 +6,7 @@
   <div class="px-5 pt-5">
     <h2 id="use-heading" class="section-title"><%= run.finished? ? "Material used" : "Material used so far (estimate)" %></h2>
     <p class="mt-2 text-sm text-ink-600">
-      <%= order_quantity(run.total_g) %> of reels, split by the spec's <%= run.product_spec.recipe.custom? ? "recipe" : "standard recipe" %>
+      <%= order_quantity(run.total_g) %> of reels<%= " and #{kg(run.scrap_g)} of trim and scrap" if run.scrap_g.to_i.positive? %>, split by the spec's <%= run.product_spec.recipe.custom? ? "recipe" : "standard recipe" %>
       and across each feed's bags by the reels they fed.
       <%= "Taken off stock when the log is finished." if run.running? %>
     </p>

@@ -9,8 +9,9 @@ class StockTest < ApplicationSystemTestCase
     click_on "Receive goods"
     wait_for_turbo
 
-    fill_in "Total net weight", with: "1,100"
-    fill_in "Number of bags", with: "2"
+    fill_in "Bag 1", with: "550"
+    click_on "Add another bag"
+    fill_in "Bag 2", with: "550"
     fill_in "First bag no.", with: "939"
     fill_in "Supplier batch no.", with: "CZ-77"
     click_on "Receive goods"

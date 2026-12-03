@@ -47,6 +47,21 @@ class StockControllerTest < ActionDispatch::IntegrationTest
     assert_select "[role=alert]", /Quantity/
   end
 
+  test "goods in with each bag weighed (Q26)" do
+    order = purchase_orders(:albion_sent)
+    post purchase_order_receipts_path(order), params: { receipt: { purchase_order_line_id: purchase_order_lines(:albion_jade).id, bag_weights: [ "" ] } }
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /Enter the weight of each bag/
+
+    assert_difference -> { Lot.count } => 2 do
+      post purchase_order_receipts_path(order), params: { receipt: {
+        purchase_order_line_id: purchase_order_lines(:albion_jade).id, bag_weights: [ "612.5", "487.5", "" ],
+        received_on: Date.current, location: "on_site" } }
+    end
+    assert_equal [ 612_500, 487_500 ], Lot.order(:id).last(2).map(&:initial_g)
+    assert order.reload.received?
+  end
+
   test "a large delivery asks for confirmation, then goes through" do
     order = purchase_orders(:albion_sent)
     params = { purchase_order_line_id: purchase_order_lines(:albion_jade).id, quantity_unit: "t", quantity: "22", bags: "2",

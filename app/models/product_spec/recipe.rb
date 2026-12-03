@@ -10,7 +10,7 @@ class ProductSpec::Recipe
   include ActiveModel::Model
 
   FEEDS = MaterialLoad::FEEDS.keys.freeze
-  STANDARD_BP = { "virgin_coex" => 1_500, "virgin_mainex" => 5_000, "pcw" => 2_500, "regrind" => 1_000 }.freeze
+  STANDARD_BP = { "virgin_coex" => 1_500, "virgin_mainex" => 5_000, "pcw" => 2_500, "regrind" => 1_000, "additives" => 0 }.freeze
 
   attr_reader :spec
 
