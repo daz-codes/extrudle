@@ -16,7 +16,7 @@ class ProductSpecTest < ActiveSupport::TestCase
   test "code and revision are unique together" do
     duplicate = valid_spec(code: "bf-700-250", revision: 1)
     assert_not duplicate.valid?
-    assert_equal [ "Spec code is already used by another spec" ], duplicate.errors.full_messages
+    assert_equal [ "SKU is already used by another spec" ], duplicate.errors.full_messages
 
     assert valid_spec(code: "BF-700-250", revision: 2).valid?
   end
