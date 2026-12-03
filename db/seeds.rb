@@ -40,6 +40,7 @@ if Rails.env.production? && !demo_in_production
     end
     puts "Ensured admin user #{email}"
     seed_categories
+    Meter.seed_standard!
   else
     puts "Skipping seeds in production. Set ADMIN_EMAIL and ADMIN_PASSWORD to create the first admin."
   end
@@ -80,6 +81,9 @@ lines = [
   { name: "D1", machine_no: "1", default_changeover_minutes: 0, default_kg_per_hour: 500, position: 1 },
   { name: "D2", machine_no: "2", default_changeover_minutes: 0, default_kg_per_hour: 570, position: 2 }
 ].to_h { |attrs| [ attrs[:name], Line.find_or_create_by!(name: attrs[:name]) { _1.assign_attributes(attrs) } ] }
+
+# The electricity meters read each day (Slice 15), also on a real production database.
+Meter.seed_standard!
 
 # --- Customers ---------------------------------------------------------------
 customers = [
@@ -359,4 +363,28 @@ end
 unless Rails.env.test?
   puts "Seeded #{User.count} users (password: #{demo_in_production ? "demo_password in credentials" : DEMO_PASSWORD}), #{Line.count} lines, #{Customer.count} customers, " \
        "#{Supplier.count} suppliers, #{Material.count} materials, #{ProductSpec.count} specs, #{SalesOrder.count} orders, #{PurchaseOrder.count} POs, #{Lot.count} lots, #{ScheduleBlock.count} plan blocks, #{ActionController::Base.helpers.pluralize(ProductionRun.count, "production log")}, #{ActionController::Base.helpers.pluralize(DeliveryNote.count, "delivery note")}"
+end
+
+# --- Production history (Slice 15) -------------------------------------------
+# Made-up daily output and meter readings for the year before the demo's logs,
+# as if Rob's spreadsheet had been imported (Master data › Import). Once only.
+if DailyOutput.none?
+  random = Random.new(2026)
+  last = ProductionDay.for(Time.current) - 1
+  (last - 364..last).each do |day|
+    lines.each_value do |line|
+      next if Reel.joins(:production_run).where(production_runs: { line_id: line.id }, produced_at: ProductionDay.range(day)).exists?
+
+      running = random.rand(100) >= 8 # down for a changeover or maintenance now and then
+      DailyOutput.create!(line:, day:, output_g: running ? random.rand(9_500..14_500) * 1_000 : 0)
+    end
+    next unless day >= last - 120
+
+    Meter.where.not(name: "Total site").find_each do |meter|
+      base = meter.name.include?("crystalliser") ? 1_500 : 5_900
+      MeterReading.create!(meter:, day:, energy_wh: (base + random.rand(-400..400)) * 1_000)
+    end
+    lines_wh = MeterReading.where(day:).sum(:energy_wh)
+    MeterReading.create!(meter: Meter.find_by!(name: "Total site"), day:, energy_wh: lines_wh - random.rand(0..800) * 1_000)
+  end
 end

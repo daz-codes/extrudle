@@ -182,6 +182,9 @@ Goal: replace the Word production plan and give a live stock figure.
   - Records: an `OrderReading` row keeps the source text, file name, sender, what was read (JSON) and, once saved, the sales order. It's shown on the order ("Made from an email, 25 Nov") and is what the learning enhancement in §8 compares against. The file itself isn't kept (Q86).
   - Tests: text from a sample PDF, .docx and email; the reader on each customer's samples (anonymised fixtures); `found`/`guessed`/`missing` states; a scanned PDF; a system test from upload to a saved order. Help page and CLAUDE.md to update.
 - [ ] **Slice 14 – Hosting and failover** (Daz, 3 Dec 2026; before go-live): host on one dedicated server, with a standby at a second provider that can take over in about 15 minutes if the first provider goes down. No load balancer or database replication: SQLite has one writer, so the switch is a deliberate step, never automatic, and two servers never write at once (Q95–Q98).
+- [ ] **Slice 15 – Production reports** (Daz, 4 Dec 2026): Rob's monthly production outputs spreadsheet, kept by the app. Reports › Production shows each line's monthly output, the combined total and the average per running day for a year, as charts in the planner's fruit colours and as tables; a month shows each day with the meter readings and kWh per kg. Output comes from the reels, by production day (from the start of the day shift, 06:00; Q103). Meter readings (kWh per meter per day) are typed in on the floor or in the office and save as they're typed. Rob's history (Jan 2025 to now) comes in through Master data › Import › Production history (`Import::ProductionHistory`), and fills only days without reels.
+  - [x] Daily output by production day, year and month reports with charts (`ProductionReport`, `LineChart`), meter readings, history import.
+  - [ ] Learned line rates: kg/h from finished logs per spec and line, shown next to the planner's rate with a button to use it (not changed automatically).
   - Primary: a Hetzner ARM server (CAX21, 4 cores, 8 GB, EU), only for Extrudle (not the shared preview box). Kamal as now, SQLite with Litestream streaming to Cloudflare R2, the nightly restore check on.
   - Nothing needed for recovery lives at Hetzner: DNS on Cloudflare (proxied, so a switch takes effect at once), images on ghcr.io, backups on R2, secrets and the Kamal config in the repo and with Daz.
   - Standby: a small DigitalOcean droplet (London), set up with Docker and the app deployed, but not serving and with no Litestream replication running. DigitalOcean is x86, so images are built for both `linux/arm64` and `linux/amd64` (Kamal `builder.arch`), and CI checks the amd64 build.
@@ -400,4 +403,11 @@ Built on the `spec-form-staff-kg` branch:
 - Recipes moved from the spec to the job (see Q6).
 - [ ] **Q101. Specs that had PE: PE Lock or PE peelable?** Guess: PE Lock, as the migration set. Update: edit any that are peelable.
 - [ ] **Q102. Antiblock %: what is it on each spec?** Specs that had antiblock ticked now need the percentage when they're next edited. Update: enter it on each spec.
+
+### Production reports (Daz, 4 Dec 2026)
+- [ ] **Q103. When does the day shift start?** Guess: 06:00, so a production day runs 06:00 to 06:00 and night-shift reels count towards the day the shift started. Update: `production_day_starts` in `config/company.yml`.
+- [ ] **Q104. Average daily output: over the days a line ran, or every day of the month?** Rob's sheet mostly divides by the days a line ran, but January, March and September 2026 divide by the days in the month. Guess: days it ran (days with output). Update: `ProductionReport::Month#running_days`.
+- [ ] **Q105. kWh per kg: should the crystalliser count towards its line?** Guess: yes, a line's kWh per kg uses every meter on that line (D1 and D1 crystalliser). Update: `Meter#line` for the crystallisers.
+- [ ] **Q106. Are the readings the kWh used that day, or the meter's running total?** Rob's sheet has the kWh used each day, so that's what's entered. Update: if the meters are read as running totals, take the difference from the day before.
+- [ ] **Q107. Rob's January 2026 sheet is dated 2025.** The import used the sheet's name (January 2026) and its totals match his year sheet. Nothing to change unless that's wrong.
 
