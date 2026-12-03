@@ -28,6 +28,21 @@ class MasterDataCrudTest < ActionDispatch::IntegrationTest
     assert_equal "Main-Ex", material_categories(:virgin).reload.description
   end
 
+  test "material categories are three lists: extruder feed stock, laminates and additives (Q99)" do
+    post material_categories_path, params: { material_category: { name: "Antifog", kind: "additive", position: 1 } }
+    post material_categories_path, params: { material_category: { name: "PE film", kind: "laminate", position: 1 } }
+    assert_equal %w[ feedstock feedstock laminate additive ], MaterialCategory.ordered.map(&:kind)
+
+    get material_categories_path
+    assert_equal [ "Extruder feed stock", "Laminates", "Additives" ], css_select("section h2").map { _1.text.strip }
+    assert_select "section[aria-labelledby=laminate_categories] td", text: "PE film"
+    assert_select "section[aria-labelledby=additive_categories] td", text: "Antifog"
+    assert_select "section[aria-labelledby=feedstock_categories] td", text: "Virgin polymer"
+
+    get new_material_path
+    assert_select "select#material_material_category_id optgroup[label=Additives] option", text: "Antifog"
+  end
+
   test "materials: create, filter by category, reject a supplier on regrind" do
     assert_difference "Material.count" do
       post materials_path, params: { material: { name: "Tint", material_category_id: material_categories(:virgin).id,
