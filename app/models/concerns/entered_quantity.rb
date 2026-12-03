@@ -1,16 +1,15 @@
-# A weight typed in kg or tonnes, stored as integer grams in `quantity_g`
-# with the unit kept in `quantity_unit`, so a line entered in tonnes reopens in tonnes.
+# A weight typed in kg, stored as integer grams in `quantity_g`. Everything is
+# entered and shown in kg; `quantity_unit` is always "kg" (tonnes were dropped
+# on 3 Dec 2026, and old lines entered in tonnes were moved to kg).
 #
-#   line.quantity_unit = "t"
-#   line.quantity = "12.5"   # quantity_g => 12_500_000
+#   line.quantity = "12,500"   # quantity_g => 12_500_000
 #
 # Input finer than a gram is rejected, not rounded. Invalid text is kept for the
 # form and reported as a validation error on `quantity`.
 module EnteredQuantity
   extend ActiveSupport::Concern
 
-  UNITS = { "kg" => Weight::GRAMS_PER_KG, "t" => Weight::GRAMS_PER_TONNE }.freeze
-  UNIT_LABELS = { "kg" => "kg", "t" => "tonnes" }.freeze
+  UNITS = { "kg" => Weight::GRAMS_PER_KG }.freeze
 
   included do
     validates :quantity_g, numericality: { only_integer: true, greater_than: 0 }, unless: :quantity_input_invalid?
@@ -19,7 +18,7 @@ module EnteredQuantity
     after_validation :report_quantity_errors_on_the_form_field
   end
 
-  # The quantity as typed, in its unit ("12.5" with quantity_unit "t").
+  # The quantity as typed, in kg.
   def quantity
     return @quantity_input[:text] if quantity_input_invalid?
     return nil if quantity_g.nil?

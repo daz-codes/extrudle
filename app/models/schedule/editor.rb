@@ -69,6 +69,27 @@ class Schedule::Editor
     block
   end
 
+  # Puts an extruder stop (LineStop#restart!) in the queue straight after the
+  # job that was running (`after`), or failing that after whatever the plan had
+  # on at `at`, so everything after it moves later. Nothing is passed, so a
+  # started job never moves.
+  def add_stop(block, after:, at:)
+    block.line = line
+    block.plan_draft = plan.draft
+    edit do |blocks|
+      queue = flowing(blocks).reject(&:automatic?)
+      before = (after && queue.detect { _1.id == after.id }) || queue.reverse.detect { _1.starts_at && _1.starts_at <= at }
+      following = before ? queue[queue.index(before) + 1] : queue.first
+      block.queue_key = if before && following then (BigDecimal(before.queue_key) + following.queue_key) / 2
+      elsif before then queue_end(blocks)
+      elsif following then following.queue_key - BigDecimal("0.5")
+      else queue_end(blocks)
+      end
+      blocks << block
+    end
+    block
+  end
+
   # Swaps an unlocked block with the previous or next one in the queue
   # (changeovers are skipped; they're rebuilt). Locked blocks stay put.
   def move(block, direction)
@@ -173,7 +194,7 @@ class Schedule::Editor
   #
   #   editor.update(job, planned_g: 2_000_000, locked: true, starts_at: time, notes: "Trial", colour: "mango")
   def update(block, **changes)
-    unknown = changes.keys - %i[ planned_g duration_minutes locked starts_at notes colour ]
+    unknown = changes.keys - %i[ planned_g duration_minutes locked starts_at notes colour recipe_bp ]
     raise ArgumentError, "unknown changes: #{unknown.join(", ")}" if unknown.any?
 
     edit do |blocks|
@@ -185,6 +206,7 @@ class Schedule::Editor
       apply_lock(blocks, block, changes[:locked], changes[:starts_at]) if changes.key?(:locked) || changes.key?(:starts_at)
       block.notes = changes[:notes].presence if changes.key?(:notes)
       block.colour = changes[:colour] if changes.key?(:colour)
+      block.recipe_bp = changes[:recipe_bp] if changes.key?(:recipe_bp)
     end
   end
 

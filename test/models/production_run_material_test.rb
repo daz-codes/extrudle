@@ -101,7 +101,7 @@ class ProductionRunMaterialTest < ActiveSupport::TestCase
   # Allocation ---------------------------------------------------------------
 
   test "output is split by recipe, then across a feed's bags by the reels they fed, to the gram" do
-    product_specs(:bf_700).recipe.update("virgin_coex" => "15", "virgin_mainex" => "50", "pcw" => "25", "regrind" => "10")
+    set_recipe(@run, "virgin_coex" => "15", "virgin_mainex" => "50", "pcw" => "25", "regrind" => "10")
     capping, flake, regrind = bag(capping_polymer), bag(pcw_flake), bag(materials(:regrind))
     [ @jade, capping, flake, regrind ].each { load_bag(@run, _1) }
     add_reels(@run, "1,000.001", "1,000.001", "1,000.001")
@@ -145,6 +145,33 @@ class ProductionRunMaterialTest < ActiveSupport::TestCase
     assert_equal [ @jade, -400_000 ], [ issue.lot, issue.quantity_g ]
     assert_equal 600_000, @jade.reload.quantity_g
     assert_equal 400_000, @jade.used_g
+  end
+
+  test "the trim and scrap weighed comes off stock with the reels, split by the recipe (Q46)" do
+    set_recipe(@run, "virgin_mainex" => "90", "regrind" => "10")
+    load_bag(@run, @jade)
+    regrind = load_bag(@run, bag(materials(:regrind))).lot
+    add_reels(@run, 400)
+    @run.update!(scrap_kg: "50")
+    finish_cleanly(@run)
+
+    assert_equal 450_000, @run.material_used_g
+    assert_equal({ @jade => -405_000, regrind => -45_000 }, @run.consumptions.to_h { [ _1.lot, _1.quantity_g ] })
+  end
+
+  test "additive bags go on the Additives feed and come off stock by the recipe's share (Q51)" do
+    additives = MaterialCategory.create!(name: "Additives", kind: "additive")
+    antiblock = Material.create!(name: "Antiblock masterbatch", material_category: additives)
+    assert_equal "additives", MaterialLoad.feed_for(antiblock)
+
+    set_recipe(@run, "virgin_mainex" => "98", "additives" => "2")
+    load_bag(@run, @jade)
+    masterbatch = load_bag(@run, bag(antiblock, kg: 25))
+    assert_equal "additives", masterbatch.feed
+    add_reels(@run, 400)
+    finish_cleanly(@run)
+
+    assert_equal({ @jade => -392_000, masterbatch.lot => -8_000 }, @run.consumptions.to_h { [ _1.lot, _1.quantity_g ] })
   end
 
   test "bags still on the feeds carry over to the line's next log from reel 1" do

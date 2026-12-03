@@ -38,15 +38,15 @@
     <tbody>
       <tr class="align-top">
         <td class="px-4 py-3 text-sm">
-          <% { "Part" => spec.customer_part_no, "Tool" => spec.customer_tool_no, "Product" => spec.customer_product_code }.each do |label, value| %>
+          <% { "Part" => spec.customer_part_no, "Tool" => spec.customer_tool_no }.each do |label, value| %>
             <% if value.present? %><div><span class="text-ink-500"><%= label %>:</span> <%= value %></div><% end %>
           <% end %>
         </td>
         <td class="px-4 py-3 text-lg font-semibold tabular-nums"><%= spec.paper_gauge %></td>
         <td class="px-4 py-3 text-lg font-semibold tabular-nums"><%= spec.width_mm %></td>
-        <td class="px-4 py-3"><%= yes_no(spec.pe) %></td>
+        <td class="px-4 py-3"><%= spec.pe_label %></td>
         <td class="px-4 py-3"><%= silicone_summary(spec) %></td>
-        <td class="px-4 py-3"><%= yes_no(spec.antiblock) %><% if spec.antifog_bp %><div class="font-semibold">Anti-fog <%= spec.antifog_pct %>%</div><% end %></td>
+        <td class="px-4 py-3"><%= antiblock_summary(spec) %><% if spec.antifog_bp %><div class="font-semibold">Anti-fog <%= spec.antifog_pct %>%</div><% end %></td>
         <td class="px-4 py-3"><%= reel_size_summary(spec) %></td>
         <td class="px-4 py-3 text-sm">
           <%= spec.core_inches %>" core, <%= spec.core_orientation %>.
@@ -100,8 +100,10 @@
         <% rate = spec.rate_for(line) %>
         <div id="<%= dom_id(line, :rate) %>" class="flex flex-wrap items-center gap-3 rounded-md border border-ink-200 p-3">
           <div class="w-16 text-xl font-bold"><%= line.name %></div>
+          <%# Saved as it's typed. Posting a new rate again updates it (LineRatesController#create finds the line's rate). %>
           <%= form_with model: rate || LineRate.new(line: line), url: rate ? product_spec_line_rate_path(spec, rate) : product_spec_line_rates_path(spec),
-                class: "flex flex-1 flex-wrap items-center gap-3" do |form| %>
+                class: "flex flex-1 flex-wrap items-center gap-3",
+                data: { controller: "autosave", action: "change->autosave#save submit->autosave#save" } do |form| %>
             <%= form.hidden_field :line_id %>
             <div class="flex-1">
               <%= form.label :kg_per_hour, "Rate on #{line.name}", class: "sr-only" %>
@@ -110,7 +112,7 @@
                 <span class="field-suffix">kg/h</span>
               </div>
             </div>
-            <%= form.submit "Save", class: "btn btn-primary", aria: { label: "Save rate for #{line.name}" } %>
+            <span class="text-sm font-semibold" data-autosave-target="status" role="status"></span>
           <% end %>
           <% if rate %>
             <%= button_to "Remove", product_spec_line_rate_path(spec, rate), method: :delete, class: "btn btn-secondary",
@@ -122,34 +124,5 @@
         <p class="text-ink-500">No active lines. <%= link_to "Add a line", new_line_path, class: "link" %>.</p>
       <% end %>
     </div>
-  </section>
-  <% recipe = spec.recipe %>
-  <section class="card p-5" aria-labelledby="recipe-heading">
-    <div class="flex flex-wrap items-baseline justify-between gap-3">
-      <h2 id="recipe-heading" class="section-title">Recipe</h2>
-      <% if recipe.custom? %><span class="badge badge-quiet">Own recipe</span><% else %><span class="badge badge-lemon">Standard recipe</span><% end %>
-    </div>
-    <p class="mb-4 mt-2 text-sm text-ink-600">The share of each feed in the film. Used to work out how much of each bag a production log used.</p>
-    <%= form_with url: product_spec_recipe_path(spec), method: :patch, scope: :recipe, class: "space-y-4" do |form| %>
-      <div class="grid grid-cols-2 gap-4">
-        <% MaterialLoad::FEEDS.each do |feed, label| %>
-          <div>
-            <%= form.label feed, label, class: "field-label" %>
-            <div class="field-group">
-              <%= form.text_field feed, value: recipe.percent(feed), inputmode: "decimal", class: "field-input tabular-nums" %>
-              <span class="field-suffix">%</span>
-            </div>
-          </div>
-        <% end %>
-      </div>
-      <p class="field-hint">The four shares add up to 100%.</p>
-      <div class="flex flex-wrap gap-3">
-        <%= form.submit "Save recipe", class: "btn btn-primary" %>
-      </div>
-    <% end %>
-    <% if recipe.custom? %>
-      <%= button_to "Use the standard recipe", product_spec_recipe_path(spec), method: :delete, class: "btn btn-secondary mt-3",
-            form: { data: { turbo_confirm: "Go back to the standard recipe for #{spec}?" } } %>
-    <% end %>
   </section>
 </div>

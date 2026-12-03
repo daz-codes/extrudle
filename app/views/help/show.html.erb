@@ -7,7 +7,9 @@
      [ "reels", "Enter reels", :floor ],
      [ "finish", "Finish a log", :floor ],
      [ "floor-goods-in", "Goods in on the floor", :floor ],
+     [ "stopped", "If an extruder stops", :floor ],
      [ "down", "If Extrudle is down", :floor ],
+     [ "reports", "Production reports and meter readings", :office ],
      [ "orders", "Take an order", :office ],
      [ "planner", "Plan the lines", :office ],
      [ "draft", "Prepare a new plan", :office ],
@@ -42,10 +44,11 @@
     <h2 class="section-title mb-4">Load material</h2>
     <ol>
       <li>Open the log's <strong>Materials</strong> tab (or <strong>Load material</strong> on the Floor page).</li>
-      <li>Scan the bag's label, or type its lot code (like L-2026-000123) and press Enter. It goes on its usual feed; pick another feed first if it's going somewhere else.</li>
+      <li>Scan the bag's label, or type its lot code (like L-2026-000123) and press Enter. It goes on its usual feed (antiblock, silicone and anti-fog masterbatch go on <strong>Additives</strong>); pick another feed first if it's going somewhere else.</li>
       <li>The bag it replaces is marked empty. If a part-used bag is coming off instead, untick <strong>The bag it replaces is empty</strong> first.</li>
       <li>If a bag runs out and nothing goes on after it, press <strong>Bag empty</strong> on its feed.</li>
       <li>Loaded the wrong bag? Press <strong>Remove</strong> next to it straight away.</li>
+      <li>The <strong>Recipe</strong> card shows the mix the planner set for the job. If the mix on the line is different, change the percentages there; it saves as you type once they add up to 100%.</li>
     </ol>
   </section>
 
@@ -53,7 +56,7 @@
     <h2 class="section-title mb-4">Enter reels</h2>
     <ol>
       <li>Open the log's <strong>Reels</strong> tab (or <strong>Enter reels</strong> on the Floor page).</li>
-      <li>Type the weight and press <strong>Add reel</strong>. The reel number, time, pallet and initials fill themselves in; change the pallet or initials if they're wrong.</li>
+      <li>Type the weight and press <strong>Add reel</strong>. The reel number, time, pallet and initials fill themselves in; change the pallet, or pick other initials from the list, if they're wrong.</li>
       <li>A reel over the spec's maximum weight shows <strong>Over max</strong>. It's a warning, not an error.</li>
       <li>To correct a reel, press <strong>Edit</strong>. Only the last reel can be removed. Reels on a pallet that's on a delivery note can't change.</li>
     </ol>
@@ -63,9 +66,10 @@
     <h2 class="section-title mb-4">Finish a log</h2>
     <ol>
       <li>Open <strong>End of run and finish</strong>.</li>
-      <li>Record the width and thickness on the last reel, and answer the line clearance checks.</li>
+      <li>Record the width and thickness on the last reel, and tick the line clearance checks (tap again to untick).</li>
       <li>If an end reading is out of tolerance, add a comment or corrective action.</li>
-      <li>The page lists anything still missing. When it's all done, press <strong>Finish log</strong>. The material used comes off stock and the log can't change after.</li>
+      <li>Weigh the edge trim and scrap from the run, and enter it under <strong>Trim and scrap</strong> (0 if there was none). It saves when you press Enter or move on.</li>
+      <li>The page lists anything still missing. When it's all done, press <strong>Finish log</strong>. The material used (the reels plus the trim and scrap) comes off stock and the log can't change after.</li>
       <li><strong>Print log</strong> gives the log as a PDF, like the paper form.</li>
     </ol>
   </section>
@@ -74,9 +78,18 @@
     <h2 class="section-title mb-4">Goods in on the floor</h2>
     <ol>
       <li>On the <strong>Floor</strong> page, press <strong>Goods in</strong> and choose the delivery that's come in. Deliveries expected first are at the top.</li>
-      <li>Press <strong>Receive goods</strong>. Choose the material, then enter the total weight from the delivery note, the number of bags, the supplier's batch and the first bag number. Press <strong>Receive goods</strong>.</li>
+      <li>Press <strong>Receive goods</strong>. Choose the material, then weigh each bag and enter its weight (press Enter for the next bag). Add the supplier's batch and the first bag number, and press <strong>Receive goods</strong>.</li>
       <li>Press <strong>Print labels</strong> and stick one on each bag.</li>
       <li>Not on the list? The office hasn't sent that purchase order yet, so ask them.</li>
+    </ol>
+  </section>
+
+  <section id="stopped" class="card scroll-mt-6 p-6">
+    <h2 class="section-title mb-4">If an extruder stops</h2>
+    <ol>
+      <li>On the <strong>Floor</strong> page, press <strong>Extruder stopped</strong> under the line. Change the time if it stopped a while ago, say what happened if you know, and press <strong>Record stop</strong>.</li>
+      <li>When it's running again, press <strong>Running again</strong> on the line's card (change the time if it restarted earlier).</li>
+      <li>The time it was stopped goes on the plan as unplanned maintenance and the jobs after it move later, so the planner can see which jobs are now late.</li>
     </ol>
   </section>
 
@@ -91,11 +104,21 @@
   </section>
 
   <% if office %>
+    <section id="reports" class="card scroll-mt-6 p-6">
+      <h2 class="section-title mb-4">Production reports and meter readings</h2>
+      <ol>
+        <li><strong>Reports</strong> shows each line's output by month for the year, the two lines combined and the average per day a line ran, as charts and a table. Press a month to see each day. Under a chart, <strong>Show the figures</strong> gives its numbers.</li>
+        <li>A production day runs from the start of the day shift (<%= ProductionDay.starts_at_text %>) to the same time the next day, so the night shift counts towards the day it started.</li>
+        <li><strong>Meter readings</strong> (on the Floor page or in Reports): pick the day and type the kWh each meter used. Each one saves as you type it. The month report shows them with the kWh per kg of each line.</li>
+        <li>the production manager's figures from before go-live come in through <strong>Master data</strong> › <strong>Import</strong> › <strong>Production history</strong>, one row per day.</li>
+      </ol>
+    </section>
+
     <section id="orders" class="card scroll-mt-6 p-6">
       <h2 class="section-title mb-4">Take an order</h2>
       <ol>
-        <li><strong>Orders</strong> › <strong>New order</strong>: choose the customer, their PO reference and the required date. For a "w/c" date, tick <strong>Any day that week</strong>: it's due by the Friday. If the customer has more than one site, type it in <strong>Delivery site</strong>; it goes on the plan and the delivery note. Tick urgent if it is.</li>
-        <li>Add a line for each spec, with the quantity in kg or tonnes and the price per tonne (Sage needs it for the invoice).</li>
+        <li><strong>Orders</strong> › <strong>New order</strong>: choose the customer, their PO reference and the required date. For a "w/c" date, tick <strong>Any day that week</strong>: it's due by the Friday. If it goes to one of the customer's sites, pick it under <strong>Delivery site</strong>; it goes on the plan and the delivery note. Add a customer's sites on their page (Master data › Customers). Tick urgent if it is.</li>
+        <li>Add a line for each spec, with the quantity in kg and the price per tonne (Sage needs it for the invoice).</li>
         <li>The order shows on the planner under "Orders to plan". It goes <strong>scheduled</strong> when it's all planned, <strong>in production</strong> when a log starts, <strong>dispatched</strong> when it's all gone, and <strong>invoiced</strong> once it's in Sage.</li>
       </ol>
     </section>
@@ -109,7 +132,8 @@
         <li>Dragging a job or maintenance fits it in between two blocks, and everything after it moves along. While you drag, a black line shows where it will go and says which two blocks it goes between. If it can't go there, because it would pass a job that has started, the line turns red and says so. To keep something at an exact time, tick <strong>Fix at a time</strong> on its Edit page; dragging a fixed block moves it to the time you drop it on, and the rest flow round it. Press Esc to cancel a drag.</li>
         <li>Add maintenance, a changeover or "no orders" from <strong>Add a block</strong>. Tick <strong>Fix at a time</strong> for something booked, like an engineer visit; the queue flows round it.</li>
         <li>Late jobs show in red. <strong>Print plan</strong> gives the 5.4.1.1 sheet, with each job's hours and the form's document control at the foot of every page.</li>
-        <li>To colour code the plan, pick a <strong>Planner colour</strong> on a customer (Master data › Customers › Edit). Their jobs show in it; customers start as lime. Press a job on the planner to give that one job a different colour; it starts as the customer's. Urgent jobs have a black double border; if they're also late, its outer line is red.</li>
+        <li>Press a job to set its <strong>Recipe</strong>, the share of each feed. A new job starts with the last recipe used for that spec, or the standard mix. The production log takes the recipe when it starts, and the floor can change it there.</li>
+        <li>Jobs show in lime. To colour code the plan, press a job on the planner and pick a colour for it. Urgent jobs have a black double border; if they're also late, its outer line is red.</li>
       </ol>
     </section>
 
@@ -136,7 +160,7 @@
     <section id="goods-in" class="card scroll-mt-6 p-6">
       <h2 class="section-title mb-4">Goods in and stock</h2>
       <ol>
-        <li>When a delivery arrives, open its PO and press <strong>Receive goods</strong> (operators can do this from <strong>Goods in</strong> on the Floor page). Enter the total weight from the delivery note, the number of bags, the supplier's batch and the first bag number.</li>
+        <li>When a delivery arrives, open its PO and press <strong>Receive goods</strong> (operators can do this from <strong>Goods in</strong> on the Floor page). Weigh each bag and enter its weight, one row per bag, then the supplier's batch and the first bag number.</li>
         <li>Print the labels and stick one on each bag. The QR code is the lot code the floor scans.</li>
         <li>Stock without a PO (regrind, or the go-live count) goes in from <strong>Stock</strong> › <strong>Add stock without a PO</strong>.</li>
         <li>Move bags between on site and storage from the lot's page. Reweighed a bag? Use <strong>Adjust weight</strong> with a reason.</li>
@@ -160,8 +184,10 @@
       <h2 class="section-title mb-4">Admin: users, computers, backups and imports</h2>
       <ul>
         <li><strong>Users</strong>: add people as Admin, Office or Floor. Deactivate someone who leaves; it signs them out everywhere. A user who hasn't recorded anything (added by mistake, say) can be deleted from their Edit page.</li>
+        <li><strong>Users</strong> › <strong>Staff</strong>: people who don't sign in, with their initials. The log forms offer them in a list for the technicians and the initials on reels and bags.</li>
         <li><strong>Users</strong> › <strong>Computers</strong>: only approved computers can use Extrudle. Sign in on a new computer (with an account that can sign in from any computer), then <strong>Approve this computer</strong>. <strong>Revoke</strong> signs a computer out at once.</li>
         <li><strong>Users</strong> › <strong>Backups</strong>: every change is backed up within seconds, and each night the backup is restored and checked. If the last check failed, tell whoever looks after the server.</li>
+        <li>A new spec's <strong>SKU</strong> fills itself in from the customer's short code, the width and the thickness (KFP-700-250; STK for stock). Type over it to use your own. Set a customer's short code under Master data › Customers › Edit.</li>
         <li><strong>Master data</strong> › <strong>Import</strong>: bring in spreadsheets at go-live, in the order shown. Each file is checked first, and nothing is saved unless every row is fine.</li>
       </ul>
     </section>

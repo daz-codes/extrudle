@@ -7,8 +7,8 @@
   <%= form.error_summary %>
   <%= hidden_field_tag :return_to, "finish", id: nil if return_to_finish? %>
   <div class="grid gap-5 sm:grid-cols-2">
-    <%= form.text_row :technician_days, label: "Technician (days)" %>
-    <%= form.text_row :technician_nights, label: "Technician (nights)" %>
+    <%= form.select_row :technician_days, StaffMember.name_options(run.technician_days), label: "Technician (days)", select_options: { include_blank: "Choose" } %>
+    <%= form.select_row :technician_nights, StaffMember.name_options(run.technician_nights), label: "Technician (nights)", select_options: { include_blank: "Choose" } %>
   </div>
   <div class="grid gap-5 sm:grid-cols-3">
     <%= form.text_row :antiblock_batch_no, label: "Antiblock batch" %>

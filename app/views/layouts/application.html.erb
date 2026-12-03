@@ -16,12 +16,13 @@
           <%= nav_link "Planner", planner_path, active: controller_name.in?(%w[planner schedule_blocks]) %>
           <%= nav_link "Production", production_runs_path, active: controller_name.in?(%w[production_runs run_checks]) %>
           <%= nav_link "Dispatch", dispatch_path, active: controller_name.in?(%w[dispatch delivery_notes sage_exports]) %>
+          <%= nav_link "Reports", production_reports_path, active: controller_name.in?(%w[production_reports meter_readings]) %>
           <%= nav_link "Purchasing", purchase_orders_path, active: controller_name.start_with?("purchase_order") %>
           <%= nav_link "Stock", stock_path, active: controller_name.in?(%w[stock lots lot_adjustments goods_receipts]) %>
           <%= nav_link "Master data", master_data_path, active: master_data_page? %>
           <%= nav_link "Floor", floor_root_path, active: false %>
           <% if Current.user&.admin? %>
-            <%= nav_link "Users", admin_users_path, active: controller_path.in?(%w[admin/users admin/devices admin/backups]) %>
+            <%= nav_link "Users", admin_users_path, active: controller_path.in?(%w[admin/users admin/staff_members admin/devices admin/backups]) %>
           <% end %>
         </div>
 

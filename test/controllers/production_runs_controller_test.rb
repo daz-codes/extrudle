@@ -68,7 +68,7 @@ class ProductionRunsControllerTest < ActionDispatch::IntegrationTest
     assert_match "wasn't saved", flash[:alert]
 
     get production_run_path(run)
-    assert_select "#check_prestart_previous_documents_removed", /Pass/
+    assert_select "#check_prestart_previous_documents_removed button[aria-pressed=true]", /Ticked/
     assert_select "#measure_startup_thickness .bg-bad-50", /265 µm \(\+15\)/
   end
 

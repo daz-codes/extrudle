@@ -1,0 +1,29 @@
+<%# locals: (chart:, title:, unit:, id:, intro: nil, value_format: ->(v) { number_with_delimiter((BigDecimal(v) / chart.scale).round) }) %>
+<%# Grouped columns drawn on the server (BarChart), in the planner's fruit colours (CSS tokens, never hex). %>
+<figure class="card p-5" aria-labelledby="<%= id %>-title">
+  <div class="mb-3 flex flex-wrap items-baseline justify-between gap-3">
+    <figcaption id="<%= id %>-title" class="section-title"><%= title %></figcaption>
+    <%= render "charts/key", chart:, swatch: "size-3" %>
+  </div>
+  <% if intro %><p class="mb-2 text-sm text-ink-600"><%= intro %></p><% end %>
+  <svg viewBox="0 0 <%= LineChart::WIDTH %> <%= LineChart::HEIGHT %>" class="h-auto w-full font-mono text-[11px]" role="img"
+       aria-label="<%= title %>: <%= chart.series.map(&:name).to_sentence %> by month, in <%= unit %>. The table below has the figures.">
+    <% chart.ticks.each do |tick| %>
+      <line x1="<%= LineChart::LEFT %>" x2="<%= chart.right %>" y1="<%= chart.tick_y(tick).round(1) %>" y2="<%= chart.tick_y(tick).round(1) %>"
+            class="<%= tick.zero? ? "stroke-ink-300" : "stroke-ink-100" %>" stroke-width="1" />
+      <text x="<%= LineChart::LEFT - 8 %>" y="<%= (chart.tick_y(tick) + 4).round(1) %>" text-anchor="end" class="fill-ink-600"><%= chart.tick_label(tick) %></text>
+    <% end %>
+    <text x="<%= LineChart::LEFT - 8 %>" y="12" text-anchor="end" class="fill-ink-600"><%= unit %></text>
+    <% chart.labels.each_with_index do |label, index| %>
+      <text x="<%= chart.x(index).round(1) %>" y="<%= LineChart::HEIGHT - 10 %>" text-anchor="middle" class="fill-ink-600"><%= label %></text>
+    <% end %>
+    <% chart.bars.each do |bar| %>
+      <g class="chart-bar" style="color: var(--color-<%= bar.series.colour %>)">
+        <title><%= bar.series.name %> · <%= bar.label %>: <%= value_format.(bar.value) %> <%= unit %></title>
+        <rect x="<%= bar.x - 1 %>" y="<%= LineChart::TOP %>" width="<%= bar.width + 2 %>" height="<%= chart.plot_height %>" fill="transparent" />
+        <path d="<%= bar.path %>" fill="currentColor" />
+      </g>
+    <% end %>
+  </svg>
+  <%= render "charts/figures", chart:, unit:, value_format: %>
+</figure>

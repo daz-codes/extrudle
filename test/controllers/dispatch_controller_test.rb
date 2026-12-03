@@ -61,7 +61,7 @@ class DispatchControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to note
 
     get sales_order_path(@order)
-    assert_select "section[aria-labelledby=deliveries-heading]", /1.4 t of 10,000 kg gone/
+    assert_select "section[aria-labelledby=deliveries-heading]", /1,400 kg of 10,000 kg gone/
     assert_select "button", "Mark dispatched"
 
     patch undo_dispatch_delivery_note_path(note)

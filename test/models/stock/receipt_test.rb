@@ -22,8 +22,8 @@ class Stock::ReceiptTest < ActiveSupport::TestCase
     assert_equal [ "receipt", 333_334, "storage", users(:office) ], [ movement.kind, movement.quantity_g, movement.to_location, movement.user ]
   end
 
-  test "tonnes, and bag numbers with letters" do
-    r = receipt(quantity: "2.2", quantity_unit: "t", bags: 2, first_bag_no: "A9")
+  test "a total in kg split across bags, and bag numbers with letters" do
+    r = receipt(quantity: "2,200", bags: 2, first_bag_no: "A9")
     assert r.save
     assert_equal [ 1_100_000, 1_100_000 ], r.lots.map(&:initial_g)
     assert_equal %w[ A9 B0 ], r.lots.map(&:bag_no)
@@ -97,12 +97,12 @@ class Stock::ReceiptTest < ActiveSupport::TestCase
   end
 
   test "a delivery over double what's still due needs confirming" do
-    r = receipt(quantity: "22", quantity_unit: "t") # 1,100 kg due
+    r = receipt(quantity: "22,000") # 1,100 kg due
     assert_not r.valid?
     assert_match "more than double the 1,100 kg still due", r.errors[:quantity].first
     assert r.large_delivery_needs_confirming?
 
     assert receipt(quantity: "2,200").valid?, "exactly double is fine"
-    assert receipt(quantity: "22", quantity_unit: "t", confirm_large_delivery: true).save
+    assert receipt(quantity: "22,000", confirm_large_delivery: true).save
   end
 end

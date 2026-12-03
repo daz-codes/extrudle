@@ -5,12 +5,13 @@ class PurchaseOrderLineTest < ActiveSupport::TestCase
     PurchaseOrderLine.new({ purchase_order: purchase_orders(:pacific_draft), material: materials(:jade), price_per_tonne: "1,240" }.merge(attrs))
   end
 
-  test "quantity in kg or tonnes is stored as grams and keeps its unit" do
+  test "quantity in kg is stored as grams; tonnes aren't a unit any more" do
     assert_equal 1_100_000, line(quantity: "1,100").quantity_g
-    l = line(quantity: "22.5", quantity_unit: "t")
-    assert_equal 22_500_000, l.quantity_g
+    l = line(quantity: "22,500.5")
+    assert_equal 22_500_500, l.quantity_g
     l.save!
-    assert_equal "22.5", PurchaseOrderLine.find(l.id).quantity
+    assert_equal [ "22500.5", "kg" ], [ PurchaseOrderLine.find(l.id).quantity.to_s, l.quantity_unit ]
+    assert_not line(quantity: "22.5", quantity_unit: "t").valid?
   end
 
   test "quantity must be a positive number no finer than a gram" do
@@ -27,7 +28,7 @@ class PurchaseOrderLineTest < ActiveSupport::TestCase
   end
 
   test "total is quantity times price per tonne, rounded half up to the penny" do
-    assert_equal 2_728_000, line(quantity: "22", quantity_unit: "t").total_cents # 22 t × 1,240.00
+    assert_equal 2_728_000, line(quantity: "22,000").total_cents # 22,000 kg × 1,240.00 per tonne
     assert_equal 1, line(quantity: "0.005", price_per_tonne: "1000").total_cents  # 0.5 p
     assert_equal 0, line(quantity: "0.004", price_per_tonne: "1000").total_cents  # 0.4 p
     assert_equal 1_364_00, line(quantity: "1100").total_cents

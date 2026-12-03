@@ -32,7 +32,7 @@ class PurchaseOrdersControllerTest < ActionDispatch::IntegrationTest
     assert_select "a", text: "PO-00001", count: 0
   end
 
-  test "create a PO, then add a line in tonnes" do
+  test "create a PO, then add a line in kg" do
     assert_difference "PurchaseOrder.count" do
       post purchase_orders_path, params: { purchase_order: { supplier_id: suppliers(:pacific).id, expected_on: Date.current + 20, supplier_ref: " q-9 " } }
     end
@@ -41,7 +41,7 @@ class PurchaseOrdersControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "PO-00004", "USD", "CIF", "q-9" ], [ order.number, order.currency, order.incoterm, order.supplier_ref ]
 
     post purchase_order_lines_path(order), params: { purchase_order_line: {
-      material_id: materials(:jade).id, quantity_unit: "t", quantity: "44", price_per_tonne: "1,240.50" } }
+      material_id: materials(:jade).id, quantity: "44,000", price_per_tonne: "1,240.50" } }
     assert_redirected_to purchase_order_path(order)
     line = order.lines.sole
     assert_equal [ 44_000_000, 124_050 ], [ line.quantity_g, line.price_per_tonne_cents ]

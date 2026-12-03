@@ -5,10 +5,11 @@ module ApplicationHelper
     "#{number_with_precision(Weight.to_kg(grams), precision: precision, delimiter: ',', strip_insignificant_zeros: true)} kg"
   end
 
-  # 12_500_000 g => "12.50 t"
-  def tonnes(grams, precision: 2)
-    return "—" if grams.nil?
-    "#{number_with_precision(Weight.to_tonnes(grams), precision: precision, delimiter: ',')} t"
+  # A green tick, read out as "Yes" (or the label given).
+  def check_mark(label = "Yes", class: "size-6")
+    tag.svg(tag.path(d: "M4.5 12.75l6 6 9-13.5", "stroke-linecap" => "round", "stroke-linejoin" => "round"),
+            xmlns: "http://www.w3.org/2000/svg", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width" => 3,
+            class: "inline-block text-ok-700 #{binding.local_variable_get(:class)}", role: "img", aria: { label: })
   end
 
   # money(123_456, "GBP") => "£1,234.56"

@@ -28,14 +28,21 @@ class CustomersControllerTest < ActionDispatch::IntegrationTest
     assert_not customers(:rhine).reload.active?
   end
 
-  test "pick a planner colour" do
+  test "customers have no planner colour to pick, but the saved one is kept" do
+    customers(:rhine).update!(colour: "blackcurrant")
     get edit_customer_path(customers(:rhine))
-    assert_select "input[type=radio][name='customer[colour]']", JobColour::NAMES.size
-    assert_select "input[type=radio][name='customer[colour]'][value=lime][checked]"
+    assert_select "input[name='customer[colour]']", 0
 
-    patch customer_path(customers(:rhine)), params: { customer: { colour: "blackcurrant" } }
+    patch customer_path(customers(:rhine)), params: { customer: { colour: "mango", notes: "Kept" } }
     assert_equal "blackcurrant", customers(:rhine).reload.colour
-    follow_redirect!
-    assert_select "dd .job-colour-blackcurrant"
+  end
+
+  test "saves a short code for SKUs" do
+    patch customer_path(customers(:rhine)), params: { customer: { short_code: "rv" } }
+    assert_redirected_to customer_path(customers(:rhine))
+    assert_equal "RV", customers(:rhine).reload.short_code
+
+    get edit_customer_path(customers(:rhine))
+    assert_select "input[name='customer[short_code]'][value=RV]"
   end
 end

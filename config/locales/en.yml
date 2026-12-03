@@ -20,8 +20,19 @@ en:
         name: Line name
         machine_no: Machine no.
         default_changeover_minutes: Default changeover
+      production_run:
+        scrap_kg: Trim and scrap
+        recipe_bp: Recipe
+      schedule_block:
+        recipe_bp: Recipe
+      meter_reading:
+        kwh: Reading
+        energy_wh: Reading
+      staff_member:
+        initials: Initials
       product_spec:
-        code: Spec code
+        code: SKU
+        antiblock_pct: Antiblock %
         customer_id: Customer
         width_mm: Width
         thickness_micron: Thickness
@@ -53,6 +64,8 @@ en:
         customer_po_ref: Customer PO ref
         required_on: Required by
         urgent: Urgent
+        delivery_site: Delivery site
+        delivery_site_id: Delivery site
       sales_order_line:
         product_spec: Spec
         product_spec_id: Spec

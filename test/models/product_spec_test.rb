@@ -16,7 +16,7 @@ class ProductSpecTest < ActiveSupport::TestCase
   test "code and revision are unique together" do
     duplicate = valid_spec(code: "bf-700-250", revision: 1)
     assert_not duplicate.valid?
-    assert_equal [ "Spec code is already used by another spec" ], duplicate.errors.full_messages
+    assert_equal [ "SKU is already used by another spec" ], duplicate.errors.full_messages
 
     assert valid_spec(code: "BF-700-250", revision: 2).valid?
   end
@@ -186,6 +186,39 @@ class ProductSpecTest < ActiveSupport::TestCase
     spec.antifog_pct = ""
     assert spec.valid?
     assert_nil spec.antifog_bp
+  end
+
+  test "anti-fog and antiblock are tick boxes that need a percentage when ticked" do
+    spec = product_specs(:bf_700)
+    spec.assign_attributes(antifog: "1", antifog_pct: "")
+    assert_not spec.valid?
+    assert_includes spec.errors[:antifog_pct], "is needed when the spec has anti-fog"
+
+    spec.assign_attributes(antifog: "0", antifog_pct: "2")
+    assert spec.valid?
+    assert_nil spec.antifog_bp, "unticked clears the percentage"
+
+    spec.assign_attributes(antiblock: "1", antiblock_pct: "")
+    assert_not spec.valid?
+    assert_includes spec.errors[:antiblock_pct], "is needed when the spec has antiblock"
+    spec.antiblock_pct = "0.3"
+    assert spec.valid?
+    assert_equal 30, spec.antiblock_bp
+    assert_equal 30, spec.duplicate.antiblock_bp
+
+    spec.antiblock = "0"
+    assert spec.valid?
+    assert_nil spec.antiblock_bp
+  end
+
+  test "PE is none, PE Lock or PE peelable" do
+    spec = product_specs(:bf_700)
+    assert spec.pe_none?
+    spec.pe = "peelable"
+    assert_equal "PE peelable", spec.pe_label
+    assert spec.valid?
+    spec.pe = "yes"
+    assert_not spec.valid?
   end
 
   test "kg per hour on a line: the spec's own rate, else the line's default (Q89)" do

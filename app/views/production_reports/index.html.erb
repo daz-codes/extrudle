@@ -1,0 +1,88 @@
+<% report = @report %>
+<% content_for :title, "Production output #{report.year}" %>
+<% lines = report.lines %>
+<% today = ProductionDay.for(Time.current) %>
+<% shown = report.months.map { _1.first_day <= today } %>
+<%# Monthly totals chart whole months only: the month still running would look like a collapse. %>
+<% complete = report.months.map { _1.last_day < today } %>
+<% labels = report.months.map(&:short_name) %>
+
+<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+  <h1 class="page-title">Production output <%= report.year %></h1>
+  <div class="flex flex-wrap gap-3">
+    <%= link_to "Meter readings", meter_readings_path, class: "btn btn-secondary" %>
+    <% if Current.user.admin? %><%= link_to "Import history", import_path("production_history"), class: "btn btn-secondary" %><% end %>
+  </div>
+</div>
+
+<% if @years.size > 1 %>
+  <nav aria-label="Year" class="mb-6"><ul class="tabs">
+    <% @years.each do |year| %>
+      <li><%= link_to year, production_reports_path(year:), class: "tab", aria: { current: (year == report.year ? "page" : nil) } %></li>
+    <% end %>
+  </ul></nav>
+<% end %>
+
+<div class="mb-6 grid gap-4 sm:grid-cols-3">
+  <% lines.each do |line| %>
+    <div class="card p-5">
+      <p class="eyebrow"><%= line.name %> this year</p>
+      <p class="mt-1 text-3xl font-bold tabular-nums"><%= report_kg(report.total_g(line)) %> <span class="text-base font-semibold text-ink-600">kg</span></p>
+    </div>
+  <% end %>
+  <div class="card p-5">
+    <p class="eyebrow">Combined</p>
+    <p class="mt-1 text-3xl font-bold tabular-nums"><%= report_kg(report.combined_total_g) %> <span class="text-base font-semibold text-ink-600">kg</span></p>
+  </div>
+</div>
+
+<div class="mb-6 grid gap-6 xl:grid-cols-2">
+  <%= render "charts/line_chart", id: "monthly", title: "Monthly output by line", unit: "kg",
+        chart: LineChart.new(labels:, scale: Weight::GRAMS_PER_KG,
+                             series: line_series(lines) { |line| report.months.each_with_index.map { |m, i| m.total_g(line) if complete[i] } }) %>
+  <%= render "charts/line_chart", id: "combined", title: "Combined output", unit: "kg",
+        chart: LineChart.new(labels:, scale: Weight::GRAMS_PER_KG,
+                             series: [ LineChart::Series.new(name: "Combined", colour: ProductionReport::TOTAL_COLOUR,
+                                                             values: report.months.each_with_index.map { |m, i| m.combined_total_g if complete[i] }) ]) %>
+  <%= render "charts/line_chart", id: "average", title: "Average daily output (days running)", unit: "kg",
+        chart: LineChart.new(labels:, scale: Weight::GRAMS_PER_KG,
+                             series: line_series(lines) { |line| report.months.map { _1.average_g(line) } }) %>
+  <%= render "charts/bar_chart", id: "running", title: "Days running", unit: "% of days",
+        intro: "How much of each month a line made something. A low month with a normal daily average was a line standing, not running slowly.",
+        value_format: ->(v) { v.to_s },
+        chart: BarChart.new(labels:, scale: 1, axis_max: 100,
+                            series: line_series(lines) { |line| report.months.map { _1.running_percent(line) } }) %>
+</div>
+
+<section class="card overflow-x-auto" aria-labelledby="months-heading">
+  <h2 id="months-heading" class="section-title px-5 pt-5">Months</h2>
+  <table class="data-table mt-3 w-full text-left">
+    <thead>
+      <tr>
+        <th scope="col" class="px-4 py-3">Month</th>
+        <% lines.each do |line| %><th scope="col" class="px-4 py-3 text-right"><%= line.name %> (kg)</th><% end %>
+        <th scope="col" class="px-4 py-3 text-right">Combined (kg)</th>
+        <% lines.each do |line| %><th scope="col" class="px-4 py-3 text-right"><%= line.name %> per day</th><% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <% report.months.each_with_index do |month, index| %>
+        <% next unless shown[index] %>
+        <tr>
+          <th scope="row" class="px-4 py-3 font-medium"><%= link_to month.name, production_report_path(month), class: "link" %><%= tag.span(" so far", class: "text-sm font-normal text-ink-600") unless complete[index] %></th>
+          <% lines.each do |line| %><td class="px-4 py-3 text-right tabular-nums"><%= report_kg(month.total_g(line)) %></td><% end %>
+          <td class="px-4 py-3 text-right font-semibold tabular-nums"><%= report_kg(month.combined_total_g) %></td>
+          <% lines.each do |line| %><td class="px-4 py-3 text-right tabular-nums"><%= report_kg(month.average_g(line)) %></td><% end %>
+        </tr>
+      <% end %>
+    </tbody>
+    <tfoot>
+      <tr class="font-semibold">
+        <th scope="row" class="px-4 py-3">Total</th>
+        <% lines.each do |line| %><td class="px-4 py-3 text-right tabular-nums"><%= report_kg(report.total_g(line)) %></td><% end %>
+        <td class="px-4 py-3 text-right tabular-nums"><%= report_kg(report.combined_total_g) %></td>
+        <% lines.each do %><td></td><% end %>
+      </tr>
+    </tfoot>
+  </table>
+</section>

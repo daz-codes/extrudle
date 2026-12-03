@@ -16,7 +16,7 @@ class ReelsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h2", /Reel\s+2/
     assert_select "input[name='reel[pallet_no]'][value='2']"
-    assert_select "input[name='reel[initials]'][value='DH']"
+    assert_select "select[name='reel[initials]'] option[selected][value='DH']"
     assert_select "[role=progressbar][aria-valuenow='10']"
   end
 
@@ -75,13 +75,24 @@ class ReelsControllerTest < ActionDispatch::IntegrationTest
     end
 
     get production_run_finish_path(@run)
+    assert_select "button[disabled]", text: "Finish log"
+    patch production_run_path(@run), params: { return_to: "finish", production_run: { scrap_kg: "x" } }, as: :json
+    assert_response :unprocessable_content
+    assert_match "Not saved: trim and scrap is not a number", response.parsed_body["error"]
+    patch production_run_path(@run), params: { return_to: "finish", production_run: { scrap_kg: "x" } }
+    assert_match "Trim and scrap is not a number", flash[:alert]
+    patch production_run_path(@run), params: { return_to: "finish", production_run: { scrap_kg: "12.5" } }
+    assert_redirected_to production_run_finish_path(@run)
+    assert_equal 12_500, @run.reload.scrap_g
+
+    get production_run_finish_path(@run)
     assert_select "button:not([disabled])", text: "Finish log"
 
     post production_run_finish_path(@run)
     assert_redirected_to production_run_finish_path(@run)
     assert_equal "Despatch 1 is finished: 1 reel, 1,050 kg.", flash[:notice]
     assert @run.reload.finished?
-    assert_equal(-1_050_000, @run.consumptions.sole.quantity_g)
+    assert_equal(-1_062_500, @run.consumptions.sole.quantity_g, "reels and the trim and scrap")
 
     post production_run_reels_path(@run), params: { reel: { weight_kg: "900" } }
     assert_match "is finished", flash[:alert]
