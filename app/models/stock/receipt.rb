@@ -4,9 +4,10 @@
 # Against a PO line (the usual case), or without one for opening stock and
 # in-house regrind (pass material_id instead).
 #
-# The total net weight is split evenly across the bags with the largest-remainder
-# method, so the lots add up exactly to what was delivered. Working assumption,
-# see PLAN.md §11 Q26: correct a single bag afterwards with Stock::Adjustment.
+# Each bag is weighed at goods in (the owner, 3 Dec 2026, PLAN.md §11 Q26): pass
+# bag_weights, one kg weight per bag, and the delivery is their sum. Without
+# them (imports, opening stock) a total weight is split evenly across the bags
+# with the largest-remainder method, so the lots add up exactly.
 class Stock::Receipt
   include ActiveModel::Model
   include ActiveModel::Attributes
@@ -24,6 +25,8 @@ class Stock::Receipt
   attribute :notes, :string
   attribute :quantity_g, :integer
   attribute :quantity_unit, :string, default: "kg"
+  # One weight in kg per bag, as typed. Blank entries are ignored.
+  attribute :bag_weights, default: -> { [] }
   # Set when the user confirms a delivery much bigger than what's still due.
   attribute :confirm_large_delivery, :boolean, default: false
 
@@ -33,12 +36,16 @@ class Stock::Receipt
   attr_reader :purchase_order_line, :lots
   attr_accessor :user
 
+  before_validation :total_the_bag_weights, if: :weighed_bags?
+  after_validation :ask_for_bag_weights, if: -> { weighed_bags? && entered_bag_weights.empty? }
+
   validates :received_on, presence: true, comparison: { less_than_or_equal_to: -> { Date.current }, message: "can't be in the future" }
   validates :bags, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: MAX_BAGS }
   validates :location, inclusion: { in: Lot::LOCATIONS.keys }
   validate :material_can_be_received
   validate :po_can_be_received, if: :purchase_order_line
   validate :every_bag_weighs_something
+  validate :bag_weights_are_weights, if: :weighed_bags?
   validate :large_delivery_is_confirmed, if: :purchase_order_line
 
   def initialize(purchase_order_line: nil, **attributes)
@@ -57,6 +64,18 @@ class Stock::Receipt
   LARGE_DELIVERY_FACTOR = 2
 
   def purchase_order = purchase_order_line&.purchase_order
+
+  # Setting bag weights (as the goods in form always does) means the bags were
+  # weighed, even if none have been entered yet.
+  def bag_weights=(weights)
+    @weighed_bags = true
+    super(Array(weights).map { _1.to_s.strip })
+  end
+
+  # The bag weights typed in, without the blanks.
+  def entered_bag_weights = bag_weights.reject(&:empty?)
+
+  def weighed_bags? = @weighed_bags == true
   def purchase_order_line_id = purchase_order_line&.id
 
   # Bag numbers count up from the first one: "939" → "940", "A12" → "A13".
@@ -90,7 +109,7 @@ class Stock::Receipt
   private
     def create_lots
       codes = Lot.next_codes(bags, year: received_on.year)
-      weights = Allocation.evenly(quantity_g, bags)
+      weights = weighed_bags? ? bag_weights_g : Allocation.evenly(quantity_g, bags)
       moved_at = received_on == Date.current ? Time.current : received_on.in_time_zone.change(hour: 12)
 
       codes.zip(weights, bag_numbers).map do |code, weight_g, bag_no|
@@ -98,6 +117,39 @@ class Stock::Receipt
                           location:, received_on:, initial_g: weight_g, notes:)
         lot.movements.create!(kind: "receipt", quantity_g: weight_g, to_location: location, user:, moved_at:)
         lot
+      end
+    end
+
+    # Grams per bag, in bag order; nil where the text isn't a weight in kg.
+    def bag_weights_g
+      entered_bag_weights.map do |text|
+        DecimalInput.to_scaled_integer(text, Weight::GRAMS_PER_KG, exact: true)
+      rescue DecimalInput::Invalid
+        nil
+      end
+    end
+
+    def total_the_bag_weights
+      self.bags = entered_bag_weights.size
+      self.quantity_unit = "kg"
+      self.quantity_g = bag_weights_g.all? ? bag_weights_g.sum : nil
+    end
+
+    # With no bags weighed, one clear message instead of quantity and bag errors.
+    def ask_for_bag_weights
+      errors.delete(:quantity)
+      errors.delete(:quantity_g)
+      errors.delete(:bags)
+      errors.add(:base, "Enter the weight of each bag")
+    end
+
+    def bag_weights_are_weights
+      bag_weights_g.each.with_index(1) do |grams, number|
+        if grams.nil?
+          errors.add(:base, "Bag #{number}: #{entered_bag_weights[number - 1]} isn't a weight in kg")
+        elsif !grams.positive?
+          errors.add(:base, "Bag #{number} must weigh more than 0 kg")
+        end
       end
     end
 
@@ -118,7 +170,7 @@ class Stock::Receipt
     end
 
     def every_bag_weighs_something
-      return if errors.include?(:quantity) || errors.include?(:bags) || quantity_g.nil?
+      return if weighed_bags? || errors.include?(:quantity) || errors.include?(:bags) || quantity_g.nil?
 
       errors.add(:quantity, "is too small to split into #{bags} bags") if quantity_g < bags.to_i
     end

@@ -147,6 +147,33 @@ class ProductionRunMaterialTest < ActiveSupport::TestCase
     assert_equal 400_000, @jade.used_g
   end
 
+  test "the trim and scrap weighed comes off stock with the reels, split by the recipe (Q46)" do
+    product_specs(:bf_700).recipe.update("virgin_mainex" => "90", "regrind" => "10")
+    load_bag(@run, @jade)
+    regrind = load_bag(@run, bag(materials(:regrind))).lot
+    add_reels(@run, 400)
+    @run.update!(scrap_kg: "50")
+    finish_cleanly(@run)
+
+    assert_equal 450_000, @run.material_used_g
+    assert_equal({ @jade => -405_000, regrind => -45_000 }, @run.consumptions.to_h { [ _1.lot, _1.quantity_g ] })
+  end
+
+  test "additive bags go on the Additives feed and come off stock by the recipe's share (Q51)" do
+    additives = MaterialCategory.create!(name: "Additives", kind: "additive")
+    antiblock = Material.create!(name: "Antiblock masterbatch", material_category: additives)
+    assert_equal "additives", MaterialLoad.feed_for(antiblock)
+
+    product_specs(:bf_700).recipe.update("virgin_mainex" => "98", "additives" => "2")
+    load_bag(@run, @jade)
+    masterbatch = load_bag(@run, bag(antiblock, kg: 25))
+    assert_equal "additives", masterbatch.feed
+    add_reels(@run, 400)
+    finish_cleanly(@run)
+
+    assert_equal({ @jade => -392_000, masterbatch.lot => -8_000 }, @run.consumptions.to_h { [ _1.lot, _1.quantity_g ] })
+  end
+
   test "bags still on the feeds carry over to the line's next log from reel 1" do
     load_bag(@run, @jade)
     emptied = bag(materials(:regrind))

@@ -1,8 +1,8 @@
 # Works out how much of each bag a run used (PLAN.md §4). Nobody weighs bags
 # going into the line, so:
 #
-# 1. The run's output (the sum of its reels) is split across the feeds by the
-#    spec's recipe.
+# 1. The material the run used (its reels plus the trim and scrap weighed at the
+#    end, Q46) is split across the feeds by the spec's recipe.
 # 2. Each feed's share is split across the bags loaded on that feed, in
 #    proportion to the weight of the reels each bag fed.
 #
@@ -14,8 +14,8 @@
 # feeding the line before anyone wrote it down). Feeds in the recipe with no
 # bag recorded are left out, and their share goes to the feeds that had bags.
 #
-# Working assumption, see PLAN.md §11 Q46: material used = reels made. Edge
-# trim and scrap show up later as the variance when a bag is marked empty.
+# the owner (3 Dec 2026, PLAN.md §11 Q46): trim and scrap come off stock, weighed per
+# run, and are written off (not turned into regrind lots).
 class ProductionRun::MaterialUse
   Share = Data.define(:load, :quantity_g) do
     delegate :lot, :feed, :feed_label, to: :load
@@ -42,10 +42,10 @@ class ProductionRun::MaterialUse
   def feed_totals
     @feed_totals ||= begin
       shares = recipe.select { |feed, share| share.positive? && loads_by_feed.key?(feed) }
-      if shares.empty? || run.total_g.zero?
+      if shares.empty? || run.material_used_g.zero?
         {}
       else
-        shares.keys.zip(Allocation.largest_remainder(run.total_g, shares.values)).to_h
+        shares.keys.zip(Allocation.largest_remainder(run.material_used_g, shares.values)).to_h
       end
     end
   end
