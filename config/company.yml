@@ -11,6 +11,9 @@ shared: &shared
   email: "purchasing@example.com"
   vat_number: "GB 123 4567 89"
   company_number: "01234567"
+  # When the day shift starts: a production day runs from here to the same time
+  # next day, for daily output and meter readings (PLAN.md §11 Q103).
+  production_day_starts: "06:00"
   # Where suppliers deliver. Blank means the address above.
   delivery_address: []
   # Printed at the foot of every PO.

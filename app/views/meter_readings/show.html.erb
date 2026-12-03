@@ -1,0 +1,52 @@
+<% content_for :title, "Meter readings" %>
+<% floor = Current.user.floor? %>
+<% today = ProductionDay.for(Time.current) %>
+
+<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+  <div>
+    <h1 class="page-title">Meter readings</h1>
+    <p class="mt-2 text-ink-700">
+      The kWh each meter used on the production day from <%= ProductionDay.starts_at_text %> on
+      <%= l(@day, format: "%A %-d %B") %> to <%= ProductionDay.starts_at_text %> the next day. Each one saves as you type it.
+    </p>
+  </div>
+  <% unless floor %><%= link_to "Production output", production_report_path(@day.strftime("%Y-%m")), class: "btn btn-secondary" %><% end %>
+</div>
+
+<div class="card mb-6 flex flex-wrap items-end gap-3 p-5">
+  <%= link_to "← Day before", meter_readings_path(day: (@day - 1).iso8601), class: "btn btn-secondary" %>
+  <%= form_with url: meter_readings_path, method: :get, class: "flex flex-wrap items-end gap-3", data: { controller: "auto-submit", turbo_action: "replace" } do %>
+    <div>
+      <%= label_tag :day, "Production day", class: "field-label" %>
+      <%= date_field_tag :day, @day.iso8601, max: today.iso8601, class: "field-input", data: { action: "change->auto-submit#submit" } %>
+    </div>
+  <% end %>
+  <% if @day < today %><%= link_to "Day after →", meter_readings_path(day: (@day + 1).iso8601), class: "btn btn-secondary" %><% end %>
+</div>
+
+<section class="card p-5" aria-labelledby="meters-heading">
+  <h2 id="meters-heading" class="section-title mb-4"><%= l(@day, format: "%a %-d %b %Y") %></h2>
+  <% if @meters.empty? %>
+    <p class="text-ink-600">No meters set up yet.</p>
+  <% else %>
+    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <% @meters.each do |meter| %>
+        <% reading = @readings[meter.id] %>
+        <li id="<%= dom_id(meter, :reading) %>">
+          <%= form_with url: meter_readings_path, method: :put, class: "space-y-1",
+                data: { controller: "autosave", action: "change->autosave#save submit->autosave#save" } do %>
+            <%= hidden_field_tag :day, @day.iso8601, id: nil %>
+            <%= hidden_field_tag :meter_id, meter.id, id: nil %>
+            <%= label_tag dom_id(meter, :kwh), meter.name, class: "field-label" %>
+            <div class="field-group">
+              <%= text_field_tag :kwh, reading&.kwh, id: dom_id(meter, :kwh), inputmode: "decimal", autocomplete: "off",
+                    class: "field-input tabular-nums #{"text-xl" if floor}" %>
+              <span class="field-suffix">kWh</span>
+            </div>
+            <p class="text-sm" data-autosave-target="status" role="status"><%= "Saved" if reading %></p>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>

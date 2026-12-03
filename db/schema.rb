@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_170400) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_090000) do
   create_table "backup_checks", force: :cascade do |t|
     t.boolean "ok", null: false
     t.text "message", null: false
@@ -38,6 +38,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_170400) do
     t.string "colour", default: "lime", null: false
     t.string "short_code"
     t.index ["name"], name: "index_customers_on_name", unique: true
+  end
+
+  create_table "daily_outputs", force: :cascade do |t|
+    t.integer "line_id", null: false
+    t.date "day", null: false
+    t.integer "output_g", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["line_id", "day"], name: "index_daily_outputs_on_line_id_and_day", unique: true
+    t.index ["line_id"], name: "index_daily_outputs_on_line_id"
+    t.check_constraint "output_g >= 0", name: "daily_outputs_output_not_negative"
   end
 
   create_table "delivery_note_pallets", force: :cascade do |t|
@@ -195,6 +206,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_170400) do
     t.index ["material_category_id"], name: "index_materials_on_material_category_id"
     t.index ["name"], name: "index_materials_on_name", unique: true
     t.index ["supplier_id"], name: "index_materials_on_supplier_id"
+  end
+
+  create_table "meter_readings", force: :cascade do |t|
+    t.integer "meter_id", null: false
+    t.date "day", null: false
+    t.integer "energy_wh", null: false
+    t.integer "user_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["meter_id", "day"], name: "index_meter_readings_on_meter_id_and_day", unique: true
+    t.index ["meter_id"], name: "index_meter_readings_on_meter_id"
+    t.index ["user_id"], name: "index_meter_readings_on_user_id"
+    t.check_constraint "energy_wh >= 0", name: "meter_readings_energy_not_negative"
+  end
+
+  create_table "meters", force: :cascade do |t|
+    t.string "name", null: false
+    t.integer "line_id"
+    t.integer "position", default: 0, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["line_id"], name: "index_meters_on_line_id"
+    t.index ["name"], name: "index_meters_on_name", unique: true
   end
 
   create_table "plan_draft_lines", force: :cascade do |t|
@@ -505,6 +540,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_170400) do
   end
 
   add_foreign_key "backup_checks", "users", column: "requested_by_id"
+  add_foreign_key "daily_outputs", "lines"
   add_foreign_key "delivery_note_pallets", "delivery_notes"
   add_foreign_key "delivery_note_pallets", "production_runs"
   add_foreign_key "delivery_notes", "sage_exports"
@@ -522,6 +558,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_170400) do
   add_foreign_key "material_loads", "users"
   add_foreign_key "materials", "material_categories"
   add_foreign_key "materials", "suppliers"
+  add_foreign_key "meter_readings", "meters"
+  add_foreign_key "meter_readings", "users"
+  add_foreign_key "meters", "lines"
   add_foreign_key "plan_draft_lines", "lines"
   add_foreign_key "plan_draft_lines", "plan_drafts"
   add_foreign_key "plan_drafts", "users", column: "started_by_id"
