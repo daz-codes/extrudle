@@ -3,6 +3,7 @@ class SalesOrder < ApplicationRecord
   numbered_with "SO" # Working assumption, see PLAN.md §11 Q11.
 
   belongs_to :customer
+  belongs_to :delivery_site, optional: true
   has_many :lines, -> { order(:id) }, class_name: "SalesOrderLine", inverse_of: :sales_order, dependent: :destroy
   has_many :delivery_notes, -> { order(:created_at, :id) }, dependent: :restrict_with_error
 
@@ -17,7 +18,6 @@ class SalesOrder < ApplicationRecord
   EDITABLE_STATUSES = %w[ open scheduled ].freeze
 
   normalizes :customer_po_ref, with: ->(ref) { ref.strip.upcase.presence }
-  normalizes :delivery_site, with: ->(site) { site.strip.presence }
 
   # A week order ("Required w/c 30/11/26") is stored as that week's Monday (§11 Q90).
   before_validation { self.required_on = required_on.beginning_of_week if required_week? && required_on }
@@ -28,6 +28,7 @@ class SalesOrder < ApplicationRecord
   validates :required_on, presence: true
   validate :customer_is_active, if: -> { new_record? || will_save_change_to_customer_id? }
   validate :customer_fixed_once_lines_exist, on: :update
+  validate :delivery_site_is_the_customers
 
   scope :active, -> { where(status: ACTIVE_STATUSES) }
   scope :by_required_date, -> { order(required_on: :asc, urgent: :desc, number: :asc) }
@@ -183,6 +184,12 @@ class SalesOrder < ApplicationRecord
   def to_s = number
 
   private
+    def delivery_site_is_the_customers
+      return if delivery_site.nil? || delivery_site.customer_id == customer_id
+
+      errors.add(:delivery_site, "isn't one of #{customer&.name || "the customer"}'s sites")
+    end
+
     def customer_is_active
       errors.add(:customer, "is inactive") if customer && !customer.active?
     end

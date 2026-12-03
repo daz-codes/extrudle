@@ -32,16 +32,17 @@ class SalesOrdersControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "a week order with a delivery site" do
-    post sales_orders_path, params: { sales_order: { customer_id: customers(:rhine).id, required_on: "2026-12-02", required_week: "1", delivery_site: "Cinderford" } }
+    site = customers(:rhine).delivery_sites.create!(name: "Cinderford")
+    post sales_orders_path, params: { sales_order: { customer_id: customers(:rhine).id, required_on: "2026-12-02", required_week: "1", delivery_site_id: site.id } }
     order = SalesOrder.order(:id).last
-    assert_equal [ Date.new(2026, 11, 30), true, "Cinderford" ], [ order.required_on, order.required_week, order.delivery_site ]
+    assert_equal [ Date.new(2026, 11, 30), true, "Cinderford" ], [ order.required_on, order.required_week, order.delivery_site.name ]
 
     follow_redirect!
     assert_select "p", /w\/c Mon 30 Nov 2026/
     assert_select "p", /Cinderford/
   end
 
-  test "create then add a line in tonnes" do
+  test "create then add a line in kg" do
     assert_difference "SalesOrder.count" do
       post sales_orders_path, params: { sales_order: { customer_id: customers(:rhine).id, customer_po_ref: "rv-1", required_on: Date.current + 10 } }
     end
@@ -51,7 +52,7 @@ class SalesOrdersControllerTest < ActionDispatch::IntegrationTest
 
     assert_difference "order.lines.count" do
       post sales_order_lines_path(order), params: { sales_order_line: {
-        product_spec_id: product_specs(:stock).id, quantity_unit: "t", quantity: "4.5", price_per_tonne: "1,700.5" } }
+        product_spec_id: product_specs(:stock).id, quantity: "4,500", price_per_tonne: "1,700.5" } }
     end
     line = order.lines.last
     assert_equal 4_500_000, line.quantity_g

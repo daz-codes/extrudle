@@ -70,11 +70,11 @@
         <tr id="<%= dom_id(line) %>">
           <td class="px-4 py-3">
             <%= link_to spec.to_s, spec, class: "link font-semibold" %>
-            <div class="text-sm text-ink-500"><%= silicone_summary(spec) %><%= " · antiblock" if spec.antiblock %></div>
+            <div class="text-sm text-ink-500"><%= silicone_summary(spec) %><%= " · antiblock" if spec.antiblock? %><%= " · #{spec.pe_label}" unless spec.pe_none? %></div>
           </td>
           <td class="px-4 py-3 text-right tabular-nums"><%= spec.paper_gauge %></td>
           <td class="px-4 py-3 text-right tabular-nums"><%= spec.width_mm %></td>
-          <td class="px-4 py-3 text-right tabular-nums"><%= order_quantity(line.quantity_g, unit: line.quantity_unit) %></td>
+          <td class="px-4 py-3 text-right tabular-nums"><%= order_quantity(line.quantity_g) %></td>
           <td class="px-4 py-3"><%= line.customer_batch_no || "—" %></td>
           <td class="px-4 py-3 text-right tabular-nums"><%= money(line.price_per_tonne_cents, line.currency) %></td>
           <td class="px-4 py-3">
@@ -100,7 +100,7 @@
       <h2 id="deliveries-heading" class="section-title">Deliveries</h2>
       <p class="mt-2 text-sm text-ink-600">
         <% order.lines.each do |line| %>
-          <span class="mr-4"><%= line.product_spec %>: <%= order_quantity(dispatched.fetch(line.id, 0)) %> of <%= order_quantity(line.quantity_g, unit: line.quantity_unit) %> gone</span>
+          <span class="mr-4"><%= line.product_spec %>: <%= order_quantity(dispatched.fetch(line.id, 0)) %> of <%= order_quantity(line.quantity_g) %> gone</span>
         <% end %>
       </p>
     </div>

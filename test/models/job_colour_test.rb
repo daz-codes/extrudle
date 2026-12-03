@@ -10,13 +10,9 @@ class JobColourTest < ActiveSupport::TestCase
     @urgent = editor.add_job(sales_order_lines(:bf_overdue_700))
   end
 
-  test "customers are lime unless chosen, urgent or not" do
-    assert_equal [ "lime", "lime" ], [ JobColour.for(@job), JobColour.for(@urgent) ]
-  end
-
-  test "the customer's colour is the default, and a job's own colour wins" do
+  test "jobs are lime unless given their own colour; the customer's old colour isn't used" do
     customers(:brightform).update!(colour: "blueberry")
-    assert_equal [ "blueberry", "blueberry" ], [ JobColour.for(@job.reload), JobColour.for(@urgent.reload) ]
+    assert_equal [ "lime", "lime" ], [ JobColour.for(@job.reload), JobColour.for(@urgent.reload) ]
 
     @job.update!(colour: "mango")
     assert_equal "mango", JobColour.for(@job)

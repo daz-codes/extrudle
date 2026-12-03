@@ -21,12 +21,6 @@
            "Sage account" => @customer.sage_account_ref, "Sage VAT code" => @customer.sage_tax_code }.each do |label, value| %>
         <div class="flex justify-between gap-4"><dt class="text-ink-600"><%= label %></dt><dd class="text-right font-medium"><%= value.presence || "—" %></dd></div>
       <% end %>
-      <div class="flex justify-between gap-4">
-        <dt class="text-ink-600">Planner colour</dt>
-        <dd class="flex items-center gap-2 font-medium">
-          <span class="colour-swatch size-4 <%= JobColour.css_class(@customer.colour) %>"></span><%= JobColour.label(@customer.colour) %>
-        </dd>
-      </div>
     </dl>
     <% if @customer.address.present? %>
       <h3 class="mt-4 text-sm font-semibold text-ink-600">Address</h3>
@@ -35,6 +29,30 @@
     <% if @customer.notes.present? %>
       <h3 class="mt-4 text-sm font-semibold text-ink-600">Notes</h3>
       <p class="whitespace-pre-line"><%= @customer.notes %></p>
+    <% end %>
+  </section>
+
+  <section id="delivery_sites" class="card p-5 lg:col-span-3" aria-labelledby="delivery-sites-heading">
+    <h2 id="delivery-sites-heading" class="section-title mb-3">Delivery sites</h2>
+    <p class="mb-4 text-sm text-ink-600">Orders pick one of these. Without one, the order goes to the address above.</p>
+    <% sites = @customer.delivery_sites.select(&:persisted?) %>
+    <% if sites.any? %>
+      <ul class="mb-5 divide-y divide-ink-100">
+        <% sites.each do |site| %>
+          <li id="<%= dom_id(site) %>" class="flex flex-wrap items-start justify-between gap-3 py-3 <%= "text-ink-500" unless site.active? %>">
+            <div>
+              <p class="font-semibold"><%= site.name %><% unless site.active? %> <span class="badge badge-quiet">Inactive</span><% end %></p>
+              <% if site.address %><p class="whitespace-pre-line text-sm text-ink-600"><%= site.address %></p><% end %>
+            </div>
+            <%= link_to "Edit", edit_customer_delivery_site_path(@customer, site), class: "btn btn-secondary", aria: { label: "Edit #{site.name}" } %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+    <%= form_with model: [ @customer, @delivery_site || @customer.delivery_sites.build ], class: "grid gap-4 sm:grid-cols-[1fr_2fr_auto] sm:items-end" do |form| %>
+      <%= form.text_row :name, label: "New site", placeholder: "e.g. Cinderford", required: true %>
+      <%= form.text_area_row :address, rows: 2 %>
+      <%= form.submit "Add site", class: "btn btn-primary" %>
     <% end %>
   </section>
 

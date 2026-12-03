@@ -27,7 +27,8 @@ class DeliveryNotePdfTest < ActiveSupport::TestCase
 
   test "the order's delivery site goes under Deliver to (Q91)" do
     run = run_with_pallets(pallets: [ [ 400 ] ], finish: true)
-    sales_order_lines(:bf_open_700).sales_order.update_columns(delivery_site: "Cinderford")
+    order = sales_order_lines(:bf_open_700).sales_order
+    order.update_columns(delivery_site_id: order.customer.delivery_sites.create!(name: "Cinderford").id)
     assert_includes pdf_text(delivery_note_for(run, [ 1 ])), "Cinderford"
   end
 end

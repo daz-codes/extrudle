@@ -1,0 +1,37 @@
+<%# locals: (recipe:, url: nil, intro:, reset_url: nil, large: false) %>
+<%# A recipe card, saved as it's typed (autosave_controller.js). No url: read only. %>
+<section id="recipe" class="card mb-6 p-5" aria-labelledby="recipe-heading">
+  <div class="flex flex-wrap items-baseline justify-between gap-3">
+    <h2 id="recipe-heading" class="section-title">Recipe</h2>
+    <span class="badge <%= recipe.standard? ? "badge-lemon" : "badge-quiet" %>"><%= recipe.description %></span>
+  </div>
+  <p class="mb-4 mt-2 text-sm text-ink-600"><%= intro %></p>
+  <% if url %>
+    <%= form_with url:, method: :patch, scope: :recipe, class: "space-y-3",
+          data: { controller: "autosave", autosave_refresh_value: true, action: "change->autosave#save submit->autosave#save" } do |form| %>
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        <% MaterialLoad::FEEDS.each do |feed, label| %>
+          <div>
+            <%= form.label feed, label, class: "field-label" %>
+            <div class="field-group">
+              <%= form.text_field feed, value: recipe.percent(feed), inputmode: "decimal", autocomplete: "off",
+                    class: "field-input tabular-nums #{"text-xl" if large}" %>
+              <span class="field-suffix">%</span>
+            </div>
+          </div>
+        <% end %>
+      </div>
+      <p class="text-sm text-ink-600">The shares add up to 100%. Saved as you type. <span data-autosave-target="status" role="status"></span></p>
+    <% end %>
+    <% if reset_url && !recipe.standard? %>
+      <%= button_to "Use the usual recipe", reset_url, method: :delete, class: "btn btn-secondary mt-3",
+            form: { data: { turbo_confirm: "Go back to the last recipe used for this spec, or the standard mix?" } } %>
+    <% end %>
+  <% else %>
+    <dl class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <% MaterialLoad::FEEDS.each do |feed, label| %>
+        <div><dt class="text-sm text-ink-600"><%= label %></dt><dd class="font-semibold tabular-nums"><%= recipe.percent(feed) %>%</dd></div>
+      <% end %>
+    </dl>
+  <% end %>
+</section>

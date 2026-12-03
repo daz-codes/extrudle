@@ -2,7 +2,8 @@
 <% content_for :title, "Materials · despatch #{run.despatch_number}" %>
 <%= render "production_runs/header", run:, current: :materials %>
 
-<% recipe = ProductSpec::Recipe.shares_for(run.product_spec) %>
+<% recipe = run.recipe.shares_bp %>
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
 <% current = run.current_loads %>
 <section class="card mb-6 p-5" aria-labelledby="feeds-heading">
   <h2 id="feeds-heading" class="section-title mb-4">On the feeds</h2>
@@ -44,7 +45,7 @@
         <%= form.text_row :lot_code, label: "Lot code", autocomplete: "off", list: "loadable_lots", placeholder: "L-#{Date.current.year}-000123",
               class: "field-input font-mono text-xl uppercase", data: { controller: "autofocus" } %>
         <%= form.number_row :from_reel_no, label: "From reel", min: 1, inputmode: "numeric", class: "field-input font-mono text-xl" %>
-        <%= form.text_row :initials, autocomplete: "off", maxlength: 4, class: "field-input font-mono text-xl uppercase" %>
+        <%= form.select_row :initials, StaffMember.initials_options(@loading.initials), select_options: { include_blank: "Choose" }, class: "field-input text-xl" %>
       </div>
       <datalist id="loadable_lots">
         <% loadable_lots.each do |lot| %><option value="<%= lot.code %>"><%= lot.material.name %><%= " · #{bag_reference(lot)}" if bag_reference(lot) %></option><% end %>
@@ -97,5 +98,8 @@
     </tbody>
   </table>
 </section>
+
+<%= render "recipes/card", recipe: run.recipe, url: (production_run_recipe_path(run) if run.running?), large: true,
+      intro: run.running? ? "Copied from the planned job when the log started. Change it here if the mix on the line is different; it sets how much of each bag the log uses." : "The mix this log was allocated by." %>
 
 <%= render "material_loads/use", run: %>

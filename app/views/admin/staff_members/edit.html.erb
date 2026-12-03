@@ -1,0 +1,3 @@
+<% content_for :title, "Edit #{@staff_member.name}" %>
+<h1 class="page-title mb-6">Edit <%= @staff_member.name %></h1>
+<%= render "form", staff_member: @staff_member %>

@@ -4,6 +4,7 @@ Rails.application.routes.draw do
 
   namespace :admin do
     resources :users, only: %i[ index new create edit update ]
+    resources :staff_members, path: "staff", only: %i[ index new create edit update ]
     resource :backups, only: %i[ show create ]
     resources :devices, path: "computers", only: %i[ index create edit update ] do
       patch :revoke, on: :member
@@ -18,7 +19,9 @@ Rails.application.routes.draw do
       post :run
     end
   end
-  resources :customers, except: :destroy
+  resources :customers, except: :destroy do
+    resources :delivery_sites, path: "sites", only: %i[ create edit update ]
+  end
   resources :suppliers, only: %i[ index new create edit update ]
   resources :material_categories, only: %i[ index new create edit update ]
   resources :materials, only: %i[ index new create edit update ]
@@ -27,7 +30,6 @@ Rails.application.routes.draw do
     resources :line_rates, only: %i[ create update destroy ]
     get :summary, on: :member
     get :sku, on: :collection
-    resource :recipe, controller: "spec_recipes", only: %i[ update destroy ]
   end
 
   resources :sales_orders, path: "orders", except: :destroy do
@@ -71,6 +73,7 @@ Rails.application.routes.draw do
       patch :move
       patch :drop
     end
+    resource :recipe, controller: "job_recipes", only: %i[ update destroy ]
   end
 
   resources :production_runs, path: "production", except: :destroy do
@@ -81,6 +84,7 @@ Rails.application.routes.draw do
     end
     resources :reels, only: %i[ index create edit update destroy ]
     resource :finish, controller: "run_finishes", only: %i[ show create ]
+    resource :recipe, controller: "run_recipes", only: :update
   end
 
   get "dispatch" => "dispatch#show", as: :dispatch

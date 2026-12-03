@@ -10,7 +10,7 @@
       <div>
         <p class="eyebrow">Made so far</p>
         <p class="font-mono text-3xl font-semibold tabular-nums" id="reels_total"><%= order_quantity(total) %></p>
-        <p class="text-ink-600 tabular-nums"><%= pluralize(reels.size, "reel") %> · of <%= order_quantity(run.order_quantity_g, unit: run.sales_order_line.quantity_unit) %> ordered</p>
+        <p class="text-ink-600 tabular-nums"><%= pluralize(reels.size, "reel") %> · of <%= order_quantity(run.order_quantity_g) %> ordered</p>
       </div>
       <p class="font-mono text-3xl font-semibold tabular-nums <%= "text-ok-700" if percent >= 100 %>"><%= percent %>%</p>
     </div>
@@ -33,7 +33,7 @@
                 class: "field-input font-mono text-xl", data: { controller: "autofocus" } %>
           <%= form.number_row :length_m, label: "Length", suffix: "m", min: 1, inputmode: "numeric", class: "field-input font-mono text-xl" %>
           <%= form.number_row :pallet_no, label: "Pallet", min: 1, inputmode: "numeric", class: "field-input font-mono text-xl" %>
-          <%= form.text_row :initials, autocomplete: "off", maxlength: 4, class: "field-input font-mono text-xl uppercase" %>
+          <%= form.select_row :initials, StaffMember.initials_options(reel.initials), select_options: { include_blank: "Choose" }, class: "field-input text-xl" %>
           <%= form.submit "Add reel", class: "btn btn-accent min-h-14 w-full px-8 text-lg lg:w-auto" %>
         </div>
       <% end %>

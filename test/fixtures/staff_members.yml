@@ -1,0 +1,12 @@
+dave:
+  name: Dave Hirst
+  initials: DH
+
+sam:
+  name: Sam Okafor
+  initials: SO
+
+retired:
+  name: Pat Moss
+  initials: PM
+  active: false
