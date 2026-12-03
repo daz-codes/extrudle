@@ -67,6 +67,11 @@ stu_email = (Rails.application.credentials.demo_admin_email.presence if demo_in_
   user.update!(sign_in_anywhere: true) if attrs[:sign_in_anywhere] && !user.sign_in_anywhere?
 end
 
+# --- Staff (no sign-in; picked on the log forms) -----------------------------
+[ [ "Dave Hirst", "DH" ], [ "Sam Okafor", "SO" ], [ "Priya Mistry", "PM" ], [ "Kev Shaw", "KS" ] ].each do |name, initials|
+  StaffMember.find_or_create_by!(initials:) { _1.name = name }
+end
+
 # --- Lines -------------------------------------------------------------------
 # Rates and changeovers as on the owner's paper plans (16 Nov 2026): about 500 kg/h on
 # D1 and 570 kg/h on D2 whatever the spec, and no time planned for changeovers
@@ -140,26 +145,26 @@ categories = seed_categories
 end
 
 # --- Product specs and line rates --------------------------------------------
-# [code, customer, width mm, micron, silicone, silicone %, antiblock, PE, D1 kg/h, D2 kg/h, extras]
+# [code, customer, width mm, micron, silicone, silicone %, antiblock %, PE, D1 kg/h, D2 kg/h, extras]
 # A nil rate uses the line's default. KF-900-450 is wound on 500 kg rolls, which run slower on D2.
 [
-  [ "BF-700-250", "Brightform Packaging Ltd", 700, 250, "underside", "0.5", true, false, nil, nil, { customer_part_no: "BF-2231" } ],
-  [ "BF-650-300", "Brightform Packaging Ltd", 650, 300, "underside", "0.5", true, false, nil, nil, {} ],
-  [ "CT-820-400", "Castleton Thermoforming", 820, 400, "none", nil, false, false, nil, nil, { reels_per_pallet: 1 } ],
-  [ "DB-560-200", "Delta Blister Solutions", 560, 200, "both", "0.8", true, false, nil, nil, { customer_tool_no: "T-118" } ],
-  [ "FM-600-350", "Fenwick Medical Trays", 600, 350, "none", nil, false, true, nil, nil, { label_inside_core: true, packaging_notes: "Best-quality pallets only." } ],
-  [ "GP-750-275", "Greenway Punnets", 750, 275, "reverse", "0.4", true, false, nil, nil, {} ],
-  [ "KF-900-450", "Kestrel Food Packaging", 900, 450, "none", nil, false, true, nil, 500, { core_inches: 3 } ],
-  [ "LC-500-180", "Lumen Cosmetics Packaging", 500, 180, "underside", "0.6", true, false, nil, nil, { packaging_notes: "Least adhesive tape on core." } ],
-  [ "OF-700-250", "Orchard Fresh Containers", 700, 250, "underside", "0.5", true, false, nil, nil, { customer_product_code: "OF-PUN-250", antifog_pct: "2", packaging_notes: "Anti-fog on one side only: label which side." } ],
-  [ "STK-1000-500", nil, 1000, 500, "none", nil, false, false, nil, nil, { reel_limit: "max_roll_on_side" } ]
-].each do |code, customer, width, micron, silicone, silicone_pct, antiblock, pe, d1, d2, extras|
+  [ "BF-700-250", "Brightform Packaging Ltd", 700, 250, "underside", "0.5", "0.5", "none", nil, nil, { customer_part_no: "BF-2231" } ],
+  [ "BF-650-300", "Brightform Packaging Ltd", 650, 300, "underside", "0.5", "0.5", "none", nil, nil, {} ],
+  [ "CT-820-400", "Castleton Thermoforming", 820, 400, "none", nil, nil, "none", nil, nil, { reels_per_pallet: 1 } ],
+  [ "DB-560-200", "Delta Blister Solutions", 560, 200, "both", "0.8", "0.5", "none", nil, nil, { customer_tool_no: "T-118" } ],
+  [ "FM-600-350", "Fenwick Medical Trays", 600, 350, "none", nil, nil, "lock", nil, nil, { label_inside_core: true, packaging_notes: "Best-quality pallets only." } ],
+  [ "GP-750-275", "Greenway Punnets", 750, 275, "reverse", "0.4", "0.5", "none", nil, nil, {} ],
+  [ "KF-900-450", "Kestrel Food Packaging", 900, 450, "none", nil, nil, "peelable", nil, 500, { core_inches: 3 } ],
+  [ "LC-500-180", "Lumen Cosmetics Packaging", 500, 180, "underside", "0.6", "0.5", "none", nil, nil, { packaging_notes: "Least adhesive tape on core." } ],
+  [ "OF-700-250", "Orchard Fresh Containers", 700, 250, "underside", "0.5", "0.5", "none", nil, nil, { antifog_pct: "2", packaging_notes: "Anti-fog on one side only: label which side." } ],
+  [ "STK-1000-500", nil, 1000, 500, "none", nil, nil, "none", nil, nil, { reel_limit: "max_roll_on_side" } ]
+].each do |code, customer, width, micron, silicone, silicone_pct, antiblock_pct, pe, d1, d2, extras|
   # The customer's short code starts its SKUs (BF-700-250).
   customers.fetch(customer).then { _1.update!(short_code: code.split("-").first) if _1.short_code.blank? } if customer
   spec = ProductSpec.find_or_create_by!(code: code, revision: 1) do |s|
     s.assign_attributes({
       customer: customer && customers.fetch(customer), width_mm: width, thickness_micron: micron,
-      silicone:, silicone_pct:, antiblock:, pe:, max_diameter_mm: 1000, max_reel_kg: "1100"
+      silicone:, silicone_pct:, antiblock: antiblock_pct.present?, antiblock_pct:, pe:, max_diameter_mm: 1000, max_reel_kg: "1100"
     }.merge(extras))
   end
 
@@ -168,6 +173,11 @@ end
     LineRate.find_or_create_by!(product_spec: spec, line: lines.fetch(line_name)) { _1.kg_per_hour = rate }
   end
 end
+
+# Delivery sites (orders pick one; without one they go to the customer's address).
+cinderford = customers.fetch("Kestrel Food Packaging").delivery_sites
+                      .find_or_create_by!(name: "Eastfield") { _1.address = "Unit 4, Forest Vale Industrial Estate\nCinderford\nGL14 2PH" }
+customers.fetch("Kestrel Food Packaging").delivery_sites.find_or_create_by!(name: "Gloucester") { _1.address = "Bristol Road\nGloucester\nGL2 5YB" }
 
 # --- Sales orders ------------------------------------------------------------
 # Required dates are relative to today so the order list always has overdue,
@@ -181,7 +191,7 @@ today = Date.current
   [ "DBS-4410", "Delta Blister Solutions", 1, true, "open", [ [ "DB-560-200", 3_200 ] ] ],
   [ "FMT-0921", "Fenwick Medical Trays", 9, false, "open", [ [ "FM-600-350", 8_000 ] ] ],
   [ "GP-7781", "Greenway Punnets", 12, false, "open", [ [ "GP-750-275", 15_000 ] ], { required_week: true } ],
-  [ "KFP-3302", "Kestrel Food Packaging", 16, false, "open", [ [ "KF-900-450", 20_000 ], [ "STK-1000-500", 5_000 ] ], { delivery_site: "Eastfield" } ],
+  [ "KFP-3302", "Kestrel Food Packaging", 16, false, "open", [ [ "KF-900-450", 20_000 ], [ "STK-1000-500", 5_000 ] ], { delivery_site: cinderford } ],
   [ "LCP-118", "Lumen Cosmetics Packaging", 24, false, "open", [ [ "LC-500-180", 2_500 ] ] ],
   [ "OFC-5520", "Orchard Fresh Containers", 30, false, "open", [ [ "OF-700-250", 9_000 ] ] ],
   [ "PIT-207", "Pennine Industrial Trays", 7, false, "cancelled", [ [ "STK-1000-500", 4_000 ] ] ]
@@ -206,20 +216,20 @@ end
 # Dates are relative to today, so there's a draft, some sent POs (one overdue)
 # and a cancelled one to show.
 [
-  # [supplier, days from today, status, supplier ref, [[material, quantity, unit, price per tonne], ...]]
-  [ "Pacific Resin Exports", 21, "sent", "PRE-Q-2291", [ [ "JADE", "44", "t", "1,240.00" ] ] ],
-  [ "EuroCap Polymers BV", -1, "sent", "OC-55102", [ [ "EuroCap Co-Ex", "11", "t", "1,610.00" ] ] ],
-  [ "Circular Flake Co", 6, "sent", nil, [ [ "Clear PCW flake", "20", "t", "720.00" ] ] ],
-  [ "Midlands Masterbatch", 9, "draft", nil, [ [ "Silicone masterbatch", "1,000", "kg", "2,950.00" ], [ "Antifog masterbatch", "250", "kg", "3,400.00" ] ] ],
-  [ "Iberia Recycling SL", 14, "cancelled", "IR-0419", [ [ "Iberia PCW flake", "22", "t", "690.00" ] ] ]
+  # [supplier, days from today, status, supplier ref, [[material, kg, price per tonne], ...]]
+  [ "Pacific Resin Exports", 21, "sent", "PRE-Q-2291", [ [ "JADE", "44,000", "1,240.00" ] ] ],
+  [ "EuroCap Polymers BV", -1, "sent", "OC-55102", [ [ "EuroCap Co-Ex", "11,000", "1,610.00" ] ] ],
+  [ "Circular Flake Co", 6, "sent", nil, [ [ "Clear PCW flake", "20,000", "720.00" ] ] ],
+  [ "Midlands Masterbatch", 9, "draft", nil, [ [ "Silicone masterbatch", "1,000", "2,950.00" ], [ "Antifog masterbatch", "250", "3,400.00" ] ] ],
+  [ "Iberia Recycling SL", 14, "cancelled", "IR-0419", [ [ "Iberia PCW flake", "22,000", "690.00" ] ] ]
 ].each do |supplier_name, days, status, ref, lines|
   supplier = Supplier.find_by!(name: supplier_name)
   next if PurchaseOrder.exists?(supplier:)
 
   order = PurchaseOrder.new(supplier:, supplier_ref: ref, expected_on: today + days)
   order.save_with_number || raise(order.errors.full_messages.to_sentence)
-  lines.each do |material, quantity, unit, price|
-    order.lines.create!(material: Material.find_by!(name: material), quantity_unit: unit, quantity:, price_per_tonne: price)
+  lines.each do |material, quantity, price|
+    order.lines.create!(material: Material.find_by!(name: material), quantity:, price_per_tonne: price)
   end
   order.mark_sent! if status.in?(%w[ sent cancelled ])
   order.cancel! if status == "cancelled"
@@ -233,14 +243,14 @@ if Lot.none?
     admin = User.find_by(role: "admin")
     receive = ->(**attrs) { Stock::Receipt.new(**attrs).tap { _1.user = admin }.tap(&:save!).lots }
 
-    receive.(material_id: Material.find_by!(name: "Albion Clear").id, quantity: "8.8", quantity_unit: "t", bags: 8,
+    receive.(material_id: Material.find_by!(name: "Albion Clear").id, quantity: "8,800", bags: 8,
              received_on: today - 30, supplier_lot_ref: "AC-2210", notes: "Opening stock")
     receive.(material_id: Material.find_by!(name: "EuroCap Co-Ex").id, quantity: "3,250", bags: 3,
              received_on: today - 30, supplier_lot_ref: "EC-7781", notes: "Opening stock")
     receive.(material_id: Material.find_by!(name: "Regrind chip").id, quantity: "2,960", bags: 4, received_on: today - 2)
 
     jade_line = PurchaseOrder.find_by!(supplier: Supplier.find_by!(name: "Pacific Resin Exports")).lines.sole
-    jade = receive.(purchase_order_line: jade_line, quantity: "22", quantity_unit: "t", bags: 20, first_bag_no: "939",
+    jade = receive.(purchase_order_line: jade_line, quantity: "22,000", bags: 20, first_bag_no: "939",
                     supplier_lot_ref: "CZ302-26-118", delivery_ref: "DN-55120", received_on: today - 3)
     Stock::Transfer.call(jade.last(6), to: "storage", user: admin, note: "No room by the line")
     Stock::Adjustment.new(lot: jade.first, counted_kg: "1,092.5", reason: "Reweighed: torn bag").tap { _1.user = admin }.save!
@@ -249,12 +259,6 @@ if Lot.none?
     receive.(purchase_order_line: flake_line, quantity: "9,860", bags: 10, supplier_lot_ref: "CF-0921",
              delivery_ref: "CF-DN-3312", received_on: today - 1)
   end
-end
-
-# --- Recipes -----------------------------------------------------------------
-# One spec with its own recipe; the rest use the standard one (PLAN.md §11 Q6).
-if SpecIngredient.none? && (spec = ProductSpec.find_by(code: "BF-700-250"))
-  spec.recipe.update("virgin_coex" => "12", "virgin_mainex" => "48", "pcw" => "30", "regrind" => "10") || raise("recipe")
 end
 
 # --- Production plan ---------------------------------------------------------
@@ -283,19 +287,22 @@ if ScheduleBlock.none?
   editors[d2].add(ScheduleBlock.new(kind: "no_orders", duration_minutes: 480, notes: "Nothing to run yet"))
 end
 
-# Planner colours (JobColour) for some customers; the rest keep lime. Done once,
-# while every customer is still lime, so a planner's own choices stick.
-if Customer.where.not(colour: JobColour::DEFAULT).none?
-  { "Brightform Packaging Ltd" => "blueberry", "Castleton Thermoforming" => "mango", "Delta Blister Solutions" => "cherry",
-    "Fenwick Medical Trays" => "pistachio", "Greenway Punnets" => "mandarin", "Kestrel Food Packaging" => "raspberry",
-    "Lumen Cosmetics Packaging" => "blackcurrant", "Northgate Clamshells" => "banana",
-    "Pennine Industrial Trays" => "chocolate" }.each { |name, colour| customers[name].update!(colour:) }
+# A few jobs with their own colour; the rest are lime (seeded once, so a planner's
+# changes stick). Not while a plan is being drafted: publishing it would put the
+# draft's colours back.
+if PlanDraft.none? && ScheduleBlock.live.job.where.not(colour: nil).none?
+  ScheduleBlock.live.job.order(:starts_at).to_a.values_at(1, 3, 5).compact.zip(%w[ raspberry blueberry mango ]).each do |job, colour|
+    Schedule::Editor.new(job.line).update(job, colour:)
+  end
 end
 
-# One job with its own colour, over its customer's (seeded once, so a planner's change sticks).
-# Not while a plan is being drafted: publishing it would put the draft's colour back.
-if PlanDraft.none? && ScheduleBlock.live.job.where.not(colour: nil).none? && (job = ScheduleBlock.live.job.order(:starts_at).second)
-  Schedule::Editor.new(job.line).update(job, colour: "raspberry")
+# --- Recipes -----------------------------------------------------------------
+# Recipes are set on jobs. The first BF-700-250 job has its own; the rest use
+# the standard mix (PLAN.md §11 Q6). Once only, so a planner's changes stick.
+if PlanDraft.none? && ScheduleBlock.live.job.where.not(recipe_bp: nil).none? &&
+   (job = ScheduleBlock.live.job.joins(sales_order_line: :product_spec).where(product_specs: { code: "BF-700-250" }).order(:starts_at).first)
+  shares = Recipe.new.parse("virgin_coex" => "12", "virgin_mainex" => "48", "pcw" => "30", "regrind" => "10") || raise("recipe")
+  Schedule::Editor.new(job.line).update(job, recipe_bp: shares)
 end
 
 # --- Production log ----------------------------------------------------------

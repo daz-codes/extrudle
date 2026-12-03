@@ -46,6 +46,7 @@
       <li>The bag it replaces is marked empty. If a part-used bag is coming off instead, untick <strong>The bag it replaces is empty</strong> first.</li>
       <li>If a bag runs out and nothing goes on after it, press <strong>Bag empty</strong> on its feed.</li>
       <li>Loaded the wrong bag? Press <strong>Remove</strong> next to it straight away.</li>
+      <li>The <strong>Recipe</strong> card shows the mix the planner set for the job. If the mix on the line is different, change the percentages there; it saves as you type once they add up to 100%.</li>
     </ol>
   </section>
 
@@ -53,7 +54,7 @@
     <h2 class="section-title mb-4">Enter reels</h2>
     <ol>
       <li>Open the log's <strong>Reels</strong> tab (or <strong>Enter reels</strong> on the Floor page).</li>
-      <li>Type the weight and press <strong>Add reel</strong>. The reel number, time, pallet and initials fill themselves in; change the pallet or initials if they're wrong.</li>
+      <li>Type the weight and press <strong>Add reel</strong>. The reel number, time, pallet and initials fill themselves in; change the pallet, or pick other initials from the list, if they're wrong.</li>
       <li>A reel over the spec's maximum weight shows <strong>Over max</strong>. It's a warning, not an error.</li>
       <li>To correct a reel, press <strong>Edit</strong>. Only the last reel can be removed. Reels on a pallet that's on a delivery note can't change.</li>
     </ol>
@@ -63,9 +64,9 @@
     <h2 class="section-title mb-4">Finish a log</h2>
     <ol>
       <li>Open <strong>End of run and finish</strong>.</li>
-      <li>Record the width and thickness on the last reel, and answer the line clearance checks.</li>
+      <li>Record the width and thickness on the last reel, and tick the line clearance checks (tap again to untick).</li>
       <li>If an end reading is out of tolerance, add a comment or corrective action.</li>
-      <li>Weigh the edge trim and scrap from the run, enter it under <strong>Trim and scrap</strong> and press <strong>Save weight</strong> (0 if there was none).</li>
+      <li>Weigh the edge trim and scrap from the run, and enter it under <strong>Trim and scrap</strong> (0 if there was none). It saves when you press Enter or move on.</li>
       <li>The page lists anything still missing. When it's all done, press <strong>Finish log</strong>. The material used (the reels plus the trim and scrap) comes off stock and the log can't change after.</li>
       <li><strong>Print log</strong> gives the log as a PDF, like the paper form.</li>
     </ol>
@@ -95,8 +96,8 @@
     <section id="orders" class="card scroll-mt-6 p-6">
       <h2 class="section-title mb-4">Take an order</h2>
       <ol>
-        <li><strong>Orders</strong> › <strong>New order</strong>: choose the customer, their PO reference and the required date. For a "w/c" date, tick <strong>Any day that week</strong>: it's due by the Friday. If the customer has more than one site, type it in <strong>Delivery site</strong>; it goes on the plan and the delivery note. Tick urgent if it is.</li>
-        <li>Add a line for each spec, with the quantity in kg or tonnes and the price per tonne (Sage needs it for the invoice).</li>
+        <li><strong>Orders</strong> › <strong>New order</strong>: choose the customer, their PO reference and the required date. For a "w/c" date, tick <strong>Any day that week</strong>: it's due by the Friday. If it goes to one of the customer's sites, pick it under <strong>Delivery site</strong>; it goes on the plan and the delivery note. Add a customer's sites on their page (Master data › Customers). Tick urgent if it is.</li>
+        <li>Add a line for each spec, with the quantity in kg and the price per tonne (Sage needs it for the invoice).</li>
         <li>The order shows on the planner under "Orders to plan". It goes <strong>scheduled</strong> when it's all planned, <strong>in production</strong> when a log starts, <strong>dispatched</strong> when it's all gone, and <strong>invoiced</strong> once it's in Sage.</li>
       </ol>
     </section>
@@ -110,7 +111,8 @@
         <li>Dragging a job or maintenance fits it in between two blocks, and everything after it moves along. While you drag, a black line shows where it will go and says which two blocks it goes between. If it can't go there, because it would pass a job that has started, the line turns red and says so. To keep something at an exact time, tick <strong>Fix at a time</strong> on its Edit page; dragging a fixed block moves it to the time you drop it on, and the rest flow round it. Press Esc to cancel a drag.</li>
         <li>Add maintenance, a changeover or "no orders" from <strong>Add a block</strong>. Tick <strong>Fix at a time</strong> for something booked, like an engineer visit; the queue flows round it.</li>
         <li>Late jobs show in red. <strong>Print plan</strong> gives the 5.4.1.1 sheet, with each job's hours and the form's document control at the foot of every page.</li>
-        <li>To colour code the plan, pick a <strong>Planner colour</strong> on a customer (Master data › Customers › Edit). Their jobs show in it; customers start as lime. Press a job on the planner to give that one job a different colour; it starts as the customer's. Urgent jobs have a black double border; if they're also late, its outer line is red.</li>
+        <li>Press a job to set its <strong>Recipe</strong>, the share of each feed. A new job starts with the last recipe used for that spec, or the standard mix. The production log takes the recipe when it starts, and the floor can change it there.</li>
+        <li>Jobs show in lime. To colour code the plan, press a job on the planner and pick a colour for it. Urgent jobs have a black double border; if they're also late, its outer line is red.</li>
       </ol>
     </section>
 
@@ -161,6 +163,7 @@
       <h2 class="section-title mb-4">Admin: users, computers, backups and imports</h2>
       <ul>
         <li><strong>Users</strong>: add people as Admin, Office or Floor. Deactivate someone who leaves; it signs them out everywhere.</li>
+        <li><strong>Users</strong> › <strong>Staff</strong>: people who don't sign in, with their initials. The log forms offer them in a list for the technicians and the initials on reels and bags.</li>
         <li><strong>Users</strong> › <strong>Computers</strong>: only approved computers can use Extrudle. Sign in on a new computer (with an account that can sign in from any computer), then <strong>Approve this computer</strong>. <strong>Revoke</strong> signs a computer out at once.</li>
         <li><strong>Users</strong> › <strong>Backups</strong>: every change is backed up within seconds, and each night the backup is restored and checked. If the last check failed, tell whoever looks after the server.</li>
         <li>A new spec's <strong>SKU</strong> fills itself in from the customer's short code, the width and the thickness (KFP-700-250; STK for stock). Type over it to use your own. Set a customer's short code under Master data › Customers › Edit.</li>

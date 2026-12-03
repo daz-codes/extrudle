@@ -27,10 +27,10 @@ class ProductSpecsTest < ApplicationSystemTestCase
     assert_text "1,050 kg"
 
     within "#rate_line_#{lines(:d1).id}" do
-      fill_in "Rate on D1", with: "200"
-      click_on "Save"
+      fill_in "Rate on D1", with: "200\n" # saved as it's typed, no Save button
+      assert_text "Saved: 200 kg/h on D1"
     end
-    assert_text "Rate for line D1 saved."
+    assert_equal 200, ProductSpec.find_by!(code: "GP-750-275").rate_for(lines(:d1)).kg_per_hour
 
     click_on "Duplicate as new"
     assert_text "Copied from GP-750-275"

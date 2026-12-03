@@ -97,7 +97,7 @@ class ProductionRunTest < ActiveSupport::TestCase
   test "the database allows one running log per line" do
     assert start.save
     second = ProductionRun.new(line: lines(:d1), sales_order_line: sales_order_lines(:bf_overdue_700), product_spec: product_specs(:bf_700),
-                               despatch_number: 99, started_at: Time.current)
+                               despatch_number: 99, started_at: Time.current, recipe_bp: Recipe::STANDARD_BP)
     assert_raises(ActiveRecord::RecordNotUnique) { second.save(validate: false) }
     second.status = "finished"
     assert second.save(validate: false), "finished logs don't count"

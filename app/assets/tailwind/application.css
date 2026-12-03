@@ -317,7 +317,8 @@
 
   /* Spec form: hide fields that don't apply, without JavaScript. The model clears their values too. */
   .silicone-fields:has(input[value="none"]:checked) .js-silicone-pct,
-  .reel-limit-fields:has(input[value="max_roll_on_side"]:checked) .js-max-diameter {
+  .reel-limit-fields:has(input[value="max_roll_on_side"]:checked) .js-max-diameter,
+  .tick-fields:has(input[type="checkbox"]:not(:checked)) .js-tick-pct {
     display: none;
   }
 }

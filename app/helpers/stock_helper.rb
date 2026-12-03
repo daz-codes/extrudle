@@ -10,7 +10,7 @@ module StockHelper
     tag.span(Lot.location_label(location), class: "badge #{LOCATION_BADGES.fetch(location.to_s)}")
   end
 
-  # Exact stock weight: "12.345 t" from a tonne up, else "750 kg". Blank for zero.
+  # Exact stock weight in kg: "12,345 kg". Blank for zero.
   def stock_weight(grams, blank: "—")
     grams.to_i.zero? ? blank : order_quantity(grams)
   end

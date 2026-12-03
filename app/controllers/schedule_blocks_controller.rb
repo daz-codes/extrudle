@@ -148,9 +148,8 @@ class ScheduleBlocksController < ApplicationController
       end
     end
 
-    # The customer's own colour is stored as nil, so the job keeps following
-    # the customer if theirs changes later.
+    # The default (lime) is stored as nil.
     def job_colour(picked)
-      picked.presence unless picked == @block.sales_order.customer.colour
+      picked.presence unless picked == JobColour::DEFAULT
     end
 end

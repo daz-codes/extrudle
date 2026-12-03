@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_170400) do
   create_table "backup_checks", force: :cascade do |t|
     t.boolean "ok", null: false
     t.text "message", null: false
@@ -72,6 +72,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_160000) do
     t.index ["sales_order_id"], name: "index_delivery_notes_on_sales_order_id"
     t.check_constraint "status = 'draft' OR dispatched_on IS NOT NULL", name: "delivery_notes_dispatched_on"
     t.check_constraint "status IN ('draft', 'dispatched')", name: "delivery_notes_status"
+  end
+
+  create_table "delivery_sites", force: :cascade do |t|
+    t.integer "customer_id", null: false
+    t.string "name", null: false
+    t.text "address"
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["customer_id", "name"], name: "index_delivery_sites_on_customer_id_and_name", unique: true
+    t.index ["customer_id"], name: "index_delivery_sites_on_customer_id"
   end
 
   create_table "devices", force: :cascade do |t|
@@ -214,7 +225,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_160000) do
     t.integer "width_mm", null: false
     t.integer "thickness_micron", null: false
     t.string "material_type", default: "clear", null: false
-    t.boolean "pe", default: false, null: false
     t.string "silicone", default: "none", null: false
     t.integer "silicone_bp"
     t.boolean "antiblock", default: false, null: false
@@ -235,9 +245,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_160000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "antifog_bp"
+    t.string "pe", default: "none", null: false
+    t.integer "antiblock_bp"
     t.index ["code", "revision"], name: "index_product_specs_on_code_and_revision", unique: true
     t.index ["customer_id"], name: "index_product_specs_on_customer_id"
+    t.check_constraint "antiblock_bp IS NULL OR (antiblock_bp > 0 AND antiblock_bp <= 10000)", name: "product_specs_antiblock_range"
     t.check_constraint "antifog_bp IS NULL OR (antifog_bp > 0 AND antifog_bp <= 10000)", name: "product_specs_antifog_range"
+    t.check_constraint "pe IN ('none', 'lock', 'peelable')", name: "product_specs_pe"
     t.check_constraint "revision > 0", name: "product_specs_revision_positive"
     t.check_constraint "thickness_micron > 0", name: "product_specs_thickness_positive"
     t.check_constraint "width_mm > 0", name: "product_specs_width_positive"
@@ -264,6 +278,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_160000) do
     t.datetime "updated_at", null: false
     t.integer "finished_by_id"
     t.integer "scrap_g"
+    t.json "recipe_bp", null: false
     t.index ["despatch_number"], name: "index_production_runs_on_despatch_number", unique: true
     t.index ["finished_by_id"], name: "index_production_runs_on_finished_by_id"
     t.index ["line_id", "status"], name: "index_production_runs_on_line_id_and_status"
@@ -388,8 +403,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_160000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.boolean "required_week", default: false, null: false
-    t.string "delivery_site"
+    t.integer "delivery_site_id"
     t.index ["customer_id"], name: "index_sales_orders_on_customer_id"
+    t.index ["delivery_site_id"], name: "index_sales_orders_on_delivery_site_id"
     t.index ["number"], name: "index_sales_orders_on_number", unique: true
     t.index ["status", "required_on"], name: "index_sales_orders_on_status_and_required_on"
   end
@@ -411,6 +427,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_160000) do
     t.integer "plan_draft_id"
     t.integer "source_block_id"
     t.string "colour"
+    t.json "recipe_bp"
     t.index ["line_id", "position"], name: "index_schedule_blocks_on_line_id_and_position"
     t.index ["line_id", "starts_at"], name: "index_schedule_blocks_on_line_id_and_starts_at"
     t.index ["line_id"], name: "index_schedule_blocks_on_line_id"
@@ -431,16 +448,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_160000) do
     t.index ["user_id"], name: "index_sessions_on_user_id"
   end
 
-  create_table "spec_ingredients", force: :cascade do |t|
-    t.integer "product_spec_id", null: false
-    t.string "feed", null: false
-    t.integer "share_bp", null: false
+  create_table "staff_members", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "initials", null: false
+    t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["product_spec_id", "feed"], name: "index_spec_ingredients_on_product_spec_id_and_feed", unique: true
-    t.index ["product_spec_id"], name: "index_spec_ingredients_on_product_spec_id"
-    t.check_constraint "feed IN ('virgin_coex', 'virgin_mainex', 'pcw', 'regrind', 'additives')", name: "spec_ingredients_feed"
-    t.check_constraint "share_bp BETWEEN 0 AND 10000", name: "spec_ingredients_share_range"
+    t.index ["initials"], name: "index_staff_members_on_initials", unique: true
   end
 
   create_table "stock_movements", force: :cascade do |t|
@@ -496,6 +510,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_160000) do
   add_foreign_key "delivery_notes", "sage_exports"
   add_foreign_key "delivery_notes", "sales_orders"
   add_foreign_key "delivery_notes", "users", column: "dispatched_by_id"
+  add_foreign_key "delivery_sites", "customers"
   add_foreign_key "devices", "users", column: "approved_by_id"
   add_foreign_key "devices", "users", column: "revoked_by_id"
   add_foreign_key "line_rates", "lines"
@@ -528,12 +543,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_160000) do
   add_foreign_key "sales_order_lines", "product_specs"
   add_foreign_key "sales_order_lines", "sales_orders"
   add_foreign_key "sales_orders", "customers"
+  add_foreign_key "sales_orders", "delivery_sites"
   add_foreign_key "schedule_blocks", "lines"
   add_foreign_key "schedule_blocks", "plan_drafts"
   add_foreign_key "schedule_blocks", "sales_order_lines"
   add_foreign_key "schedule_blocks", "schedule_blocks", column: "source_block_id", on_delete: :nullify
   add_foreign_key "sessions", "users"
-  add_foreign_key "spec_ingredients", "product_specs"
   add_foreign_key "stock_movements", "lots"
   add_foreign_key "stock_movements", "production_runs"
   add_foreign_key "stock_movements", "users"

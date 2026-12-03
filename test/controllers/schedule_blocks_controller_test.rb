@@ -282,15 +282,15 @@ class ScheduleBlocksControllerTest < ActionDispatch::IntegrationTest
     assert_select "h3 + ul a", text: /No rate.*so 30m is an estimate/m
   end
 
-  test "a job's colour: the customer's by default, its own if picked, and back again" do
-    customers(:brightform).update!(colour: "cherry")
+  test "a job's colour: lime by default, its own if picked, and back again" do
+    customers(:brightform).update!(colour: "cherry") # no longer used
     job = Schedule::Editor.new(@d1).add_job(@order_line, planned_g: 1_900_000, starts_at: at(MONDAY_6AM))
     get planner_path(line: "D1", week: "2026-11-16")
-    assert_select ".timeline-block.job-colour-cherry"
+    assert_select ".timeline-block.job-colour-lime"
 
     get edit_schedule_block_path(job)
     assert_select "input[type=radio][name=colour]", JobColour::NAMES.size
-    assert_select "input[type=radio][name=colour][value=cherry][checked]"
+    assert_select "input[type=radio][name=colour][value=lime][checked]"
 
     patch schedule_block_path(job), params: { colour: "pistachio", planned_kg: "1900" }
     assert_equal "pistachio", job.reload.colour
@@ -300,10 +300,9 @@ class ScheduleBlocksControllerTest < ActionDispatch::IntegrationTest
     get edit_schedule_block_path(job)
     assert_select "input[type=radio][name=colour][value=pistachio][checked]"
 
-    # Back to the customer's colour: stored as nil, so it follows the customer.
-    patch schedule_block_path(job), params: { colour: "cherry", planned_kg: "1900" }
+    # Back to lime: stored as nil.
+    patch schedule_block_path(job), params: { colour: "lime", planned_kg: "1900" }
     assert_nil job.reload.colour
-    customers(:brightform).update!(colour: "mango")
-    assert_equal "mango", JobColour.for(job.reload)
+    assert_equal "lime", JobColour.for(job.reload)
   end
 end

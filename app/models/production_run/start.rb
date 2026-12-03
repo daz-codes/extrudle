@@ -44,6 +44,7 @@ class ProductionRun::Start
     ProductionRun.transaction do
       @run = ProductionRun.new(
         line:, schedule_block:, sales_order_line:, product_spec:, started_by: user, despatch_number:, started_at:,
+        recipe_bp: schedule_block.recipe.shares_bp,
         technician_days:, technician_nights:, antiblock_batch_no:, silicone_batch_no:, pe_film_batch_no:,
         special_instructions: [ product_spec.packaging_notes, sales_order.notes ].compact_blank.join("\n").presence
       )

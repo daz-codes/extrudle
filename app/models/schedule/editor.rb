@@ -173,7 +173,7 @@ class Schedule::Editor
   #
   #   editor.update(job, planned_g: 2_000_000, locked: true, starts_at: time, notes: "Trial", colour: "mango")
   def update(block, **changes)
-    unknown = changes.keys - %i[ planned_g duration_minutes locked starts_at notes colour ]
+    unknown = changes.keys - %i[ planned_g duration_minutes locked starts_at notes colour recipe_bp ]
     raise ArgumentError, "unknown changes: #{unknown.join(", ")}" if unknown.any?
 
     edit do |blocks|
@@ -185,6 +185,7 @@ class Schedule::Editor
       apply_lock(blocks, block, changes[:locked], changes[:starts_at]) if changes.key?(:locked) || changes.key?(:starts_at)
       block.notes = changes[:notes].presence if changes.key?(:notes)
       block.colour = changes[:colour] if changes.key?(:colour)
+      block.recipe_bp = changes[:recipe_bp] if changes.key?(:recipe_bp)
     end
   end
 

@@ -12,9 +12,9 @@ class SalesOrderLineTest < ActiveSupport::TestCase
     assert_equal "10040.5", l.quantity
   end
 
-  test "quantity in tonnes, whichever order the attributes arrive in" do
-    assert_equal 12_500_000, line(quantity_unit: "t", quantity: "12.5").quantity_g
-    assert_equal 12_500_000, line(quantity: "12.5", quantity_unit: "t").quantity_g
+  test "tonnes aren't a unit any more: everything is kg" do
+    assert_not line(quantity_unit: "t", quantity: "12.5").valid?
+    assert_equal "kg", line(quantity: "12.5").quantity_unit
   end
 
   test "quantity must be a positive number" do
@@ -46,20 +46,12 @@ class SalesOrderLineTest < ActiveSupport::TestCase
     assert_equal "EUR", line(sales_order: sales_orders(:bf_open).reload, quantity: "1").tap(&:validate).currency
   end
 
-  test "the unit is kept, so a line entered in tonnes reopens in tonnes" do
-    l = line(quantity_unit: "t", quantity: "12.5")
-    l.save!
-    l = SalesOrderLine.find(l.id)
-    assert_equal "t", l.quantity_unit
-    assert_equal "12.5", l.quantity
-  end
-
   test "quantities finer than a gram are rejected, not rounded" do
     assert_not line(quantity: "1.0005").valid?
-    bad = line(quantity_unit: "t", quantity: "1.0000001")
+    bad = line(quantity: "1.0001")
     assert_not bad.valid?
-    assert_includes bad.errors.full_messages, "Quantity can't be finer than 1 g (6 decimal places in t)"
-    assert line(quantity_unit: "t", quantity: "1.000001").valid?
+    assert_includes bad.errors.full_messages, "Quantity can't be finer than 1 g (3 decimal places in kg)"
+    assert line(quantity: "1.001").valid?
   end
 
   test "a bad quantity gives one error, on the quantity field" do

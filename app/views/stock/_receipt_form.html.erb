@@ -12,7 +12,7 @@
             <span>
               <span class="font-semibold"><%= line.material %></span>
               <span class="block text-sm text-ink-600 tabular-nums">
-                <%= order_quantity(line.received_g) %> of <%= order_quantity(line.quantity_g, unit: line.quantity_unit) %> received
+                <%= order_quantity(line.received_g) %> of <%= order_quantity(line.quantity_g) %> received
               </span>
             </span>
           </label>
