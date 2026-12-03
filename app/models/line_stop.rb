@@ -28,7 +28,8 @@ class LineStop < ApplicationRecord
   def planned_minutes = [ (minutes.to_f / Schedule::SLOT_MINUTES).ceil, 1 ].max * Schedule::SLOT_MINUTES
 
   # Records the restart and adds the stop to the live plan (and to a draft
-  # being prepared, so publishing it doesn't drop the stop), in one transaction.
+  # being prepared, as a copy of the live block, so publishing keeps that block
+  # and this stop's link to it), in one transaction.
   def restart!(at:, user: nil)
     raise ArgumentError, "Enter when it started running again" if at.nil?
 
@@ -36,7 +37,7 @@ class LineStop < ApplicationRecord
       update!(restarted_at: at, restarted_by: user)
       block = add_to_plan(Schedule::Plan.live)
       update!(schedule_block: block)
-      add_to_plan(Schedule::Plan.new(PlanDraft.current)) if PlanDraft.current
+      add_to_plan(Schedule::Plan.new(PlanDraft.current), source: block) if PlanDraft.current
     end
   end
 
@@ -46,15 +47,18 @@ class LineStop < ApplicationRecord
   end
 
   private
-    def add_to_plan(plan)
-      block = ScheduleBlock.new(kind: "unplanned_maintenance", duration_minutes: planned_minutes, notes:)
+    def add_to_plan(plan, source: nil)
+      block = ScheduleBlock.new(kind: "unplanned_maintenance", duration_minutes: planned_minutes, notes:, source_block: source)
       Schedule::Editor.new(line, plan:).add_stop(block, after: running_block(plan), at: stopped_at)
     end
 
-    # The job the line was running when it stopped, in this plan: the running
-    # log's job, or its copy in a draft. nil places the stop by time instead.
+    # The job the line was running when it stopped, in this plan: the job of the
+    # log open at that moment (not one already finished), or its copy in a
+    # draft. nil places the stop by time instead.
     def running_block(plan)
-      live = ProductionRun.where(line:).where(started_at: ..stopped_at).order(started_at: :desc).first&.schedule_block
+      live = ProductionRun.where(line:).where(started_at: ..stopped_at)
+                          .where(ended_at: nil).or(ProductionRun.where(line:, started_at: ..stopped_at, ended_at: stopped_at..))
+                          .order(started_at: :desc).first&.schedule_block
       return live if live.nil? || plan.live?
 
       plan.draft.blocks.find_by(source_block: live)
