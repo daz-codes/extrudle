@@ -41,8 +41,23 @@ class LineStopTest < ActiveSupport::TestCase
     queue = draft.blocks.where(line: lines(:d1)).order(:starts_at).reject(&:changeover?)
     assert_equal [ @running.id, copy.id ], [ queue.first.source_block_id, queue.second.id ]
 
+    assert_equal stop.schedule_block, copy.source_block, "the copy is of the live stop block"
+
+    live = stop.schedule_block
     Schedule::Publish.new(draft).call
-    assert ScheduleBlock.live.exists?(line: lines(:d1), kind: "unplanned_maintenance")
+    assert_equal [ live.id ], ScheduleBlock.live.where(line: lines(:d1), kind: "unplanned_maintenance").ids, "the same block, not a new one"
+    assert_equal live, stop.reload.schedule_block
+  end
+
+  test "a log that had already finished doesn't place the stop: it goes in by time" do
+    @running.production_run.update_columns(status: "finished", ended_at: at("2026-11-21 02:00"))
+    travel_to at("2026-11-21 04:00")
+    assert_operator @next.reload.starts_at, :<=, at("2026-11-21 03:00"), "the next job is on the plan by 03:00"
+    stop = LineStop.create!(line: lines(:d1), stopped_at: at("2026-11-21 03:00"))
+    stop.restart!(at: at("2026-11-21 03:30"))
+
+    order = lines(:d1).schedule_blocks.reload.ordered.reject(&:changeover?)
+    assert_equal [ @running, @next, stop.schedule_block, @visit ].map(&:id), order.map(&:id), "after the job planned at 03:00, not the finished one"
   end
 
   test "one open stop per line, never in the future, and it restarts after it stopped" do
