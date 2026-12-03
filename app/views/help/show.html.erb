@@ -7,6 +7,7 @@
      [ "reels", "Enter reels", :floor ],
      [ "finish", "Finish a log", :floor ],
      [ "floor-goods-in", "Goods in on the floor", :floor ],
+     [ "stopped", "If an extruder stops", :floor ],
      [ "down", "If Extrudle is down", :floor ],
      [ "reports", "Production reports and meter readings", :office ],
      [ "orders", "Take an order", :office ],
@@ -80,6 +81,15 @@
       <li>Press <strong>Receive goods</strong>. Choose the material, then weigh each bag and enter its weight (press Enter for the next bag). Add the supplier's batch and the first bag number, and press <strong>Receive goods</strong>.</li>
       <li>Press <strong>Print labels</strong> and stick one on each bag.</li>
       <li>Not on the list? The office hasn't sent that purchase order yet, so ask them.</li>
+    </ol>
+  </section>
+
+  <section id="stopped" class="card scroll-mt-6 p-6">
+    <h2 class="section-title mb-4">If an extruder stops</h2>
+    <ol>
+      <li>On the <strong>Floor</strong> page, press <strong>Extruder stopped</strong> under the line. Change the time if it stopped a while ago, say what happened if you know, and press <strong>Record stop</strong>.</li>
+      <li>When it's running again, press <strong>Running again</strong> on the line's card (change the time if it restarted earlier).</li>
+      <li>The time it was stopped goes on the plan as unplanned maintenance and the jobs after it move later, so the planner can see which jobs are now late.</li>
     </ol>
   </section>
 

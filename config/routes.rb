@@ -76,6 +76,14 @@ Rails.application.routes.draw do
     resource :recipe, controller: "job_recipes", only: %i[ update destroy ]
   end
 
+  # An extruder stopped unexpectedly, and running again (Daz, 4 Dec 2026).
+  resources :line_stops, path: "line-stops", only: %i[ new create ] do
+    member do
+      get :restart, action: :edit_restart
+      patch :restart
+    end
+  end
+
   # Production reports (Slice 15): output by year and month, and the daily meter readings.
   resources :production_reports, path: "reports/production", param: :month, only: %i[ index show ]
   resource :meter_readings, path: "meter-readings", only: %i[ show update ]

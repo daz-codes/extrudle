@@ -4,8 +4,15 @@
     <section class="card p-5" id="<%= dom_id(entry.line, :production) %>" aria-labelledby="<%= dom_id(entry.line, :production_heading) %>">
       <div class="mb-3 flex items-center justify-between gap-3">
         <h2 id="<%= dom_id(entry.line, :production_heading) %>" class="section-title">Line <%= entry.line.name %></h2>
-        <% if entry.run %><span class="badge badge-lime">Running</span><% else %><span class="badge badge-quiet">No log open</span><% end %>
+        <% if entry.stop %><span class="badge bg-bad-50 font-semibold text-bad-700">Stopped</span><% elsif entry.run %><span class="badge badge-lime">Running</span><% else %><span class="badge badge-quiet">No log open</span><% end %>
       </div>
+      <% if (stop = entry.stop) %>
+        <div class="mb-4 rounded-[11px] border border-bad-600/30 bg-bad-50 p-4" role="status">
+          <p class="font-semibold text-bad-700">Extruder stopped since <%= l(stop.stopped_at, format: "%a %-d %b %H:%M") %></p>
+          <% if stop.reason %><p class="text-ink-800"><%= stop.reason %></p><% end %>
+          <%= link_to "Running again", restart_line_stop_path(stop), class: "btn btn-accent mt-3 w-full sm:w-auto" %>
+        </div>
+      <% end %>
       <% if (run = entry.run) %>
         <p class="font-mono text-2xl font-semibold tabular-nums">Despatch <%= run.despatch_number %></p>
         <p class="mt-1 text-ink-700"><%= run.customer.name %> · <%= run.product_spec %> · <%= run.product_spec.paper_gauge %> × <%= mm(run.product_spec.width_mm) %></p>
@@ -27,6 +34,12 @@
         <%= link_to "Start log", new_production_run_path(block: job.id), class: "btn btn-primary mt-4 w-full sm:w-auto" %>
       <% else %>
         <p class="text-ink-600">Nothing planned to start.</p>
+      <% end %>
+      <% unless entry.stop %>
+        <div class="mt-4 border-t border-ink-100 pt-4">
+          <%= link_to "Extruder stopped", new_line_stop_path(line_id: entry.line.id), class: "btn btn-danger w-full sm:w-auto",
+                aria: { label: "Line #{entry.line.name} extruder stopped" } %>
+        </div>
       <% end %>
     </section>
   <% end %>

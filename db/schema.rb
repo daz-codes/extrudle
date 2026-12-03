@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
   create_table "backup_checks", force: :cascade do |t|
     t.boolean "ok", null: false
     t.text "message", null: false
@@ -122,6 +122,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_090000) do
     t.index ["product_spec_id", "line_id"], name: "index_line_rates_on_product_spec_id_and_line_id", unique: true
     t.index ["product_spec_id"], name: "index_line_rates_on_product_spec_id"
     t.check_constraint "kg_per_hour > 0", name: "line_rates_kg_per_hour_positive"
+  end
+
+  create_table "line_stops", force: :cascade do |t|
+    t.integer "line_id", null: false
+    t.datetime "stopped_at", null: false
+    t.datetime "restarted_at"
+    t.text "reason"
+    t.integer "stopped_by_id"
+    t.integer "restarted_by_id"
+    t.integer "schedule_block_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["line_id"], name: "index_line_stops_on_line_id"
+    t.index ["line_id"], name: "index_line_stops_one_open_per_line", unique: true, where: "restarted_at IS NULL"
+    t.index ["restarted_by_id"], name: "index_line_stops_on_restarted_by_id"
+    t.index ["schedule_block_id"], name: "index_line_stops_on_schedule_block_id"
+    t.index ["stopped_by_id"], name: "index_line_stops_on_stopped_by_id"
+    t.check_constraint "restarted_at IS NULL OR restarted_at >= stopped_at", name: "line_stops_restart_after_stop"
   end
 
   create_table "lines", force: :cascade do |t|
@@ -551,6 +569,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_090000) do
   add_foreign_key "devices", "users", column: "revoked_by_id"
   add_foreign_key "line_rates", "lines"
   add_foreign_key "line_rates", "product_specs"
+  add_foreign_key "line_stops", "lines"
+  add_foreign_key "line_stops", "schedule_blocks", on_delete: :nullify
+  add_foreign_key "line_stops", "users", column: "restarted_by_id"
+  add_foreign_key "line_stops", "users", column: "stopped_by_id"
   add_foreign_key "lots", "materials"
   add_foreign_key "lots", "purchase_order_lines"
   add_foreign_key "material_loads", "lots"
