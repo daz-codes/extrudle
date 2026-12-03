@@ -33,8 +33,8 @@ class DeliveryNote < ApplicationRecord
     # The line's value at the order's price per tonne, rounded half up to the
     # penny with integer maths (like PurchaseOrderLine#total_cents). Nil without a price.
     def net_cents
-      price = order_line.price_per_tonne_cents
-      price && (weight_g * price + Weight::GRAMS_PER_TONNE / 2) / Weight::GRAMS_PER_TONNE
+      price = order_line.price_per_tonne_mills
+      price && Money.cents_for(weight_g, price)
     end
   end
 
@@ -93,7 +93,7 @@ class DeliveryNote < ApplicationRecord
     problems = []
     problems << "#{customer.name} has no Sage account reference" if customer.sage_account_ref.blank?
     lines.each do |line|
-      problems << "#{line.order_line.product_spec} has no price per tonne on #{sales_order.number}" if line.order_line.price_per_tonne_cents.nil?
+      problems << "#{line.order_line.product_spec} has no price per tonne on #{sales_order.number}" if line.order_line.price_per_tonne_mills.nil?
     end
     problems
   end

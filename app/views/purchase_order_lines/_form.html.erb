@@ -9,7 +9,7 @@
   <%= form.text_row :quantity, required: true, inputmode: "decimal", autocomplete: "off", suffix: "kg" %>
 
   <%= form.text_row :price_per_tonne, required: true, inputmode: "decimal", autocomplete: "off",
-        suffix: "#{Money.symbol(order.currency)}/t", hint: "In #{order.currency}, per tonne." %>
+        suffix: "#{Money.symbol(order.currency)}/t", hint: "In #{order.currency}, per tonne, up to 3 decimal places." %>
 
   <div class="flex flex-wrap gap-3">
     <%= form.submit line.persisted? ? "Save line" : "Add line", class: "btn btn-primary" %>
