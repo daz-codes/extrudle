@@ -78,4 +78,49 @@ class Admin::UsersControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert users(:admin).reload.active?
   end
+
+  test "a user with no history can be deleted, with their sessions" do
+    user = users(:deactivated)
+    user.sessions.create!(user_agent: "test", ip_address: "127.0.0.1")
+    get edit_admin_user_path(user)
+    assert_select "button", "Delete user"
+
+    assert_difference -> { User.count } => -1, -> { Session.count } => -1 do
+      delete admin_user_path(user)
+    end
+    assert_redirected_to admin_users_path
+    assert_equal "#{user.name} was deleted.", flash[:notice]
+  end
+
+  test "a user with history can't be deleted, only deactivated" do
+    user = users(:office)
+    PlanDraft.start!(user:)
+
+    get edit_admin_user_path(user)
+    assert_select "p", /Can't be deleted: they have 1 draft plan/
+    assert_select "button", text: "Delete user", count: 0
+    assert_select "button", "Deactivate"
+
+    assert_no_difference -> { User.count } do
+      delete admin_user_path(user)
+    end
+    assert_redirected_to edit_admin_user_path(user)
+    assert_match "has 1 draft plan, so they can't be deleted. Deactivate them instead.", flash[:alert]
+
+    patch admin_user_path(user), params: { user: { active: "0" } }
+    assert_not user.reload.active?
+  end
+
+  test "admins can't delete themselves, and only admins can delete" do
+    assert_no_difference -> { User.count } do
+      delete admin_user_path(users(:admin))
+    end
+    assert_match "can't delete yourself", flash[:alert]
+
+    sign_out
+    sign_in_as users(:office)
+    assert_no_difference -> { User.count } do
+      delete admin_user_path(users(:deactivated))
+    end
+  end
 end

@@ -3,7 +3,7 @@ Rails.application.routes.draw do
   resources :passwords, param: :token
 
   namespace :admin do
-    resources :users, only: %i[ index new create edit update ]
+    resources :users, only: %i[ index new create edit update destroy ]
     resources :staff_members, path: "staff", only: %i[ index new create edit update ]
     resource :backups, only: %i[ show create ]
     resources :devices, path: "computers", only: %i[ index create edit update ] do
