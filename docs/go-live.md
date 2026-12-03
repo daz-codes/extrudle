@@ -2,14 +2,20 @@
 
 In order. Tick each step off as it's done.
 
-## 1. Server and backups
-- [ ] Choose the server and point a host name at it (e.g. `erp.<stu's domain>`).
+## 1. Server, backups and failover
+See PLAN.md Slice 14 for why it's set up this way.
+- [ ] Set up the primary server (Hetzner CAX21, used only for Extrudle) and the standby (DigitalOcean, London).
+- [ ] Move the domain's DNS to Cloudflare and point a host name at the primary (e.g. `erp.<stu's domain>`), proxied.
 - [ ] Set up the Cloudflare R2 bucket and token (see [backups.md](backups.md)).
 - [ ] Deploy with `DEPLOY_HOST`, `APP_HOST`, the Litestream variables, `ADMIN_EMAIL` and `ADMIN_PASSWORD` set.
   - The first admin is created from `ADMIN_EMAIL` and can sign in from any computer.
   - Only approved computers can use the system (`REQUIRE_APPROVED_COMPUTERS` is on).
 - [ ] **Users › Backups › Check now** passes.
 - [ ] Run `bin/backup-drill` against a copy of the server's database.
+- [ ] Deploy to the standby too (images are built for ARM and Intel), and leave it stopped.
+- [ ] Set up the uptime alert on `/up` to the people in Q96, and test it.
+- [ ] Fit the plant's 4G/5G backup router and check the floor computers still reach Extrudle with the main line unplugged.
+- [ ] **Failover drill**: stop the primary, run `bin/failover standby`, check the latest order and log are there, then `bin/failover primary`. Record it in `docs/failover.md` (written in Slice 14). Repeat every three months.
 
 ## 2. Company details and settings
 - [ ] Real company details in `config/company.yml` (PLAN.md §11 Q19).
