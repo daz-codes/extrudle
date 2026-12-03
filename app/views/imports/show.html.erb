@@ -41,7 +41,8 @@
     <h2 id="upload-heading" class="section-title">Upload</h2>
     <p class="text-sm text-ink-600">Start from the template if you like: it has every column and an example row to replace.</p>
     <%= link_to "Download template", template_import_path(@kind, format: :csv), class: "btn btn-secondary w-full" %>
-    <%= form_with url: preview_import_path(@kind), multipart: true, class: "space-y-4" do |form| %>
+    <%# Not through Turbo: the check page is rendered in reply to the upload (it carries the file for Import), and Turbo drops a 200 reply to a form. %>
+    <%= form_with url: preview_import_path(@kind), multipart: true, class: "space-y-4", data: { turbo: false } do |form| %>
       <div>
         <%= form.label :file, "CSV file", class: "field-label" %>
         <%= form.file_field :file, accept: ".csv,text/csv", required: true, class: "field-input py-2" %>
