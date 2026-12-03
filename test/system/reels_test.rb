@@ -50,10 +50,14 @@ class ReelsTest < ApplicationSystemTestCase
     end
     assert_text "All done"
 
+    fill_in "Weighed", with: "46.5"
+    click_on "Save weight"
+    assert_text "Despatch 731 was updated."
     accept_confirm { click_on "Finish log" }
     assert_text "Despatch 731 is finished: 2 reels, 2,103.5 kg."
     assert_no_button "Finish log"
-    within("section[aria-labelledby=use-heading]") { assert_text "2,103.5 kg" }
-    assert_equal 5_000_000 - 2_103_500, jade.reload.quantity_g
+    within("section[aria-labelledby=scrap-heading]") { assert_text "46.5 kg" }
+    within("section[aria-labelledby=use-heading]") { assert_text "2,150 kg" } # reels and the trim and scrap (Q46)
+    assert_equal 5_000_000 - 2_150_000, jade.reload.quantity_g
   end
 end

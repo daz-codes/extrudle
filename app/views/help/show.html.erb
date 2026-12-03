@@ -42,7 +42,7 @@
     <h2 class="section-title mb-4">Load material</h2>
     <ol>
       <li>Open the log's <strong>Materials</strong> tab (or <strong>Load material</strong> on the Floor page).</li>
-      <li>Scan the bag's label, or type its lot code (like L-2026-000123) and press Enter. It goes on its usual feed; pick another feed first if it's going somewhere else.</li>
+      <li>Scan the bag's label, or type its lot code (like L-2026-000123) and press Enter. It goes on its usual feed (antiblock, silicone and anti-fog masterbatch go on <strong>Additives</strong>); pick another feed first if it's going somewhere else.</li>
       <li>The bag it replaces is marked empty. If a part-used bag is coming off instead, untick <strong>The bag it replaces is empty</strong> first.</li>
       <li>If a bag runs out and nothing goes on after it, press <strong>Bag empty</strong> on its feed.</li>
       <li>Loaded the wrong bag? Press <strong>Remove</strong> next to it straight away.</li>
@@ -65,7 +65,8 @@
       <li>Open <strong>End of run and finish</strong>.</li>
       <li>Record the width and thickness on the last reel, and answer the line clearance checks.</li>
       <li>If an end reading is out of tolerance, add a comment or corrective action.</li>
-      <li>The page lists anything still missing. When it's all done, press <strong>Finish log</strong>. The material used comes off stock and the log can't change after.</li>
+      <li>Weigh the edge trim and scrap from the run, enter it under <strong>Trim and scrap</strong> and press <strong>Save weight</strong> (0 if there was none).</li>
+      <li>The page lists anything still missing. When it's all done, press <strong>Finish log</strong>. The material used (the reels plus the trim and scrap) comes off stock and the log can't change after.</li>
       <li><strong>Print log</strong> gives the log as a PDF, like the paper form.</li>
     </ol>
   </section>
@@ -74,7 +75,7 @@
     <h2 class="section-title mb-4">Goods in on the floor</h2>
     <ol>
       <li>On the <strong>Floor</strong> page, press <strong>Goods in</strong> and choose the delivery that's come in. Deliveries expected first are at the top.</li>
-      <li>Press <strong>Receive goods</strong>. Choose the material, then enter the total weight from the delivery note, the number of bags, the supplier's batch and the first bag number. Press <strong>Receive goods</strong>.</li>
+      <li>Press <strong>Receive goods</strong>. Choose the material, then weigh each bag and enter its weight (press Enter for the next bag). Add the supplier's batch and the first bag number, and press <strong>Receive goods</strong>.</li>
       <li>Press <strong>Print labels</strong> and stick one on each bag.</li>
       <li>Not on the list? The office hasn't sent that purchase order yet, so ask them.</li>
     </ol>
@@ -136,7 +137,7 @@
     <section id="goods-in" class="card scroll-mt-6 p-6">
       <h2 class="section-title mb-4">Goods in and stock</h2>
       <ol>
-        <li>When a delivery arrives, open its PO and press <strong>Receive goods</strong> (operators can do this from <strong>Goods in</strong> on the Floor page). Enter the total weight from the delivery note, the number of bags, the supplier's batch and the first bag number.</li>
+        <li>When a delivery arrives, open its PO and press <strong>Receive goods</strong> (operators can do this from <strong>Goods in</strong> on the Floor page). Weigh each bag and enter its weight, one row per bag, then the supplier's batch and the first bag number.</li>
         <li>Print the labels and stick one on each bag. The QR code is the lot code the floor scans.</li>
         <li>Stock without a PO (regrind, or the go-live count) goes in from <strong>Stock</strong> › <strong>Add stock without a PO</strong>.</li>
         <li>Move bags between on site and storage from the lot's page. Reweighed a bag? Use <strong>Adjust weight</strong> with a reason.</li>

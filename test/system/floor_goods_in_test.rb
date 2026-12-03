@@ -10,8 +10,10 @@ class FloorGoodsInTest < ApplicationSystemTestCase
     wait_for_turbo
 
     codes = Lot.next_codes(2) # lot codes carry the year
-    fill_in "Total net weight", with: "1,100"
-    fill_in "Number of bags", with: "2"
+    fill_in "Bag 1", with: "600"
+    find_field("Bag 1").send_keys(:enter) # the next bag, as at the scale
+    fill_in "Bag 2", with: "500"
+    assert_text "2 bags, 1,100 kg in all"
     fill_in "First bag no.", with: "939"
     fill_in "Supplier batch no.", with: "CZ-77"
     click_on "Receive goods"

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_110206) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_140100) do
   create_table "backup_checks", force: :cascade do |t|
     t.boolean "ok", null: false
     t.text "message", null: false
@@ -165,7 +165,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_110206) do
     t.index ["production_run_id", "feed", "from_reel_no"], name: "idx_on_production_run_id_feed_from_reel_no_aaf126b47c"
     t.index ["production_run_id"], name: "index_material_loads_on_production_run_id"
     t.index ["user_id"], name: "index_material_loads_on_user_id"
-    t.check_constraint "feed IN ('virgin_coex', 'virgin_mainex', 'pcw', 'regrind')", name: "material_loads_feed"
+    t.check_constraint "feed IN ('virgin_coex', 'virgin_mainex', 'pcw', 'regrind', 'additives')", name: "material_loads_feed"
     t.check_constraint "from_reel_no > 0", name: "material_loads_from_reel_positive"
   end
 
@@ -262,6 +262,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_110206) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "finished_by_id"
+    t.integer "scrap_g"
     t.index ["despatch_number"], name: "index_production_runs_on_despatch_number", unique: true
     t.index ["finished_by_id"], name: "index_production_runs_on_finished_by_id"
     t.index ["line_id", "status"], name: "index_production_runs_on_line_id_and_status"
@@ -273,6 +274,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_110206) do
     t.index ["started_by_id"], name: "index_production_runs_on_started_by_id"
     t.check_constraint "despatch_number > 0", name: "production_runs_despatch_number_positive"
     t.check_constraint "ended_at IS NULL OR ended_at >= started_at", name: "production_runs_end_after_start"
+    t.check_constraint "scrap_g IS NULL OR scrap_g >= 0", name: "production_runs_scrap_g_not_negative"
   end
 
   create_table "purchase_order_lines", force: :cascade do |t|
@@ -436,7 +438,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_110206) do
     t.datetime "updated_at", null: false
     t.index ["product_spec_id", "feed"], name: "index_spec_ingredients_on_product_spec_id_and_feed", unique: true
     t.index ["product_spec_id"], name: "index_spec_ingredients_on_product_spec_id"
-    t.check_constraint "feed IN ('virgin_coex', 'virgin_mainex', 'pcw', 'regrind')", name: "spec_ingredients_feed"
+    t.check_constraint "feed IN ('virgin_coex', 'virgin_mainex', 'pcw', 'regrind', 'additives')", name: "spec_ingredients_feed"
     t.check_constraint "share_bp BETWEEN 0 AND 10000", name: "spec_ingredients_share_range"
   end
 
