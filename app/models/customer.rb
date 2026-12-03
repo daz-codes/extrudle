@@ -3,6 +3,7 @@ class Customer < ApplicationRecord
 
   has_many :product_specs, dependent: :restrict_with_error
   has_many :sales_orders, dependent: :restrict_with_error
+  has_many :delivery_sites, -> { order(:name) }, dependent: :destroy, inverse_of: :customer
 
   normalizes :name, with: ->(n) { n.squish }
   normalizes :email, with: ->(e) { e.strip.downcase }
@@ -13,7 +14,8 @@ class Customer < ApplicationRecord
   validates :currency, inclusion: { in: Currency::CODES }
   # Sage 50 account references are up to 8 characters.
   validates :sage_account_ref, length: { maximum: 8 }, uniqueness: { case_sensitive: false }, allow_nil: true
-  # Planner bar colour for this customer's jobs (JobColour), lime unless chosen.
+  # Was the planner bar colour for this customer's jobs; no longer shown or
+  # used (3 Dec 2026), but kept in case it comes back.
   normalizes :colour, with: ->(c) { c.strip }
   validates :colour, inclusion: { in: JobColour::NAMES }
   validates :sage_tax_code, inclusion: { in: ->(_) { SageExport.tax_codes } }

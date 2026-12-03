@@ -46,6 +46,12 @@ class ProductionRunsController < ApplicationController
   end
 
   def update
+    # The End of run tab saves the trim and scrap weight as it's typed (autosave_controller.js).
+    if request.format.json?
+      return render(json: { message: "Saved" }) if @run.update(run_params)
+      return render(json: { error: "Not saved: #{@run.errors.full_messages.to_sentence.downcase_first}" }, status: :unprocessable_content)
+    end
+
     if @run.update(run_params)
       redirect_to return_to_finish? ? production_run_finish_path(@run) : @run, notice: "Despatch #{@run.despatch_number} was updated."
     elsif return_to_finish? && run_params.key?(:scrap_kg)

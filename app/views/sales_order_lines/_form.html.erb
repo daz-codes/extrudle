@@ -11,10 +11,7 @@
           data: { spec_summary_target: "frame" } %>
   </div>
 
-  <div class="grid gap-5 sm:grid-cols-[1fr_auto]">
-    <%= form.text_row :quantity, required: true, inputmode: "decimal", autocomplete: "off" %>
-    <%= form.radio_row :quantity_unit, EnteredQuantity::UNITS.keys, labels: EnteredQuantity::UNIT_LABELS %>
-  </div>
+  <%= form.text_row :quantity, required: true, inputmode: "decimal", autocomplete: "off", suffix: "kg" %>
 
   <div class="grid gap-5 sm:grid-cols-2">
     <%= form.text_row :customer_batch_no, hint: "If the customer sends one." %>

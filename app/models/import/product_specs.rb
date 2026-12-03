@@ -7,10 +7,10 @@ class Import::ProductSpecs < Import::Base
   column :width_mm, label: "Width (mm)", aliases: %w[ width ], example: "700"
   column :thickness, label: "Thickness", aliases: %w[ micron thickness_micron gauge thickness_um ], example: ".250", hint: "Microns (250) or as on the plan (.250)."
   column :material_type, aliases: %w[ material ], example: "Clear", hint: "Clear or Laminated."
-  column :pe, label: "PE", example: "No"
+  column :pe, label: "PE", example: "None", hint: "None, PE Lock or PE peelable."
   column :silicone, example: "Underside", hint: "None, Underside, Reverse or Both."
   column :silicone_pct, label: "Silicone %", aliases: %w[ silicone_percent silicone_pct ], example: "0.5"
-  column :antiblock, example: "Yes"
+  column :antiblock_pct, label: "Antiblock %", aliases: %w[ antiblock antiblock_percent ], example: "0.5", hint: "Blank for none."
   column :antifog_pct, label: "Anti-fog %", aliases: %w[ antifog anti_fog anti_fog_pct antifog_percent ], example: "", hint: "Blank for none."
   column :core_inches, label: "Core (inches)", aliases: %w[ core core_size ], example: "6"
   column :core_orientation, aliases: %w[ orientation ], example: "Horizontal"
@@ -61,7 +61,7 @@ class Import::ProductSpecs < Import::Base
 
     def spec_attributes(values)
       attributes = values.slice("width_mm", "max_diameter_mm", "reels_per_pallet", "packaging_notes", "customer_part_no",
-                                "customer_tool_no", "customer_product_code", "customer_description", "silicone_pct", "antifog_pct", "max_reel_kg", "core_inches")
+                                "customer_tool_no", "customer_product_code", "customer_description", "silicone_pct", "antiblock_pct", "antifog_pct", "max_reel_kg", "core_inches")
       attributes["customer"] = find_by_name(Customer, values["customer"], "customer") if values["customer"]
       attributes["thickness_micron"] = thickness(values["thickness"]) if values["thickness"]
       attributes["material_type"] = choice(values["material_type"], ProductSpec.material_types.keys, "Material type") if values["material_type"]
@@ -69,10 +69,20 @@ class Import::ProductSpecs < Import::Base
       attributes["core_orientation"] = choice(values["core_orientation"], ProductSpec.core_orientations.keys, "Core orientation") if values["core_orientation"]
       attributes["reel_limit"] = choice(values["reel_limit"], ProductSpec.reel_limits.keys, "Reel limit") if values["reel_limit"]
       attributes["pallet_type"] = choice(values["pallet_type"], ProductSpec.pallet_types.keys, "Pallet type") if values["pallet_type"]
-      %w[ pe antiblock label_inside_core ].each do |flag|
-        attributes[flag] = boolean(values[flag], flag.humanize) if values.key?(flag)
-      end
+      attributes["pe"] = pe(values["pe"]) if values["pe"]
+      attributes["antiblock"] = values["antiblock_pct"].present? if values.key?("antiblock_pct")
+      attributes["antifog"] = values["antifog_pct"].present? if values.key?("antifog_pct")
+      attributes["label_inside_core"] = boolean(values["label_inside_core"], "Label inside core") if values.key?("label_inside_core")
       attributes
+    end
+
+    # "PE Lock", "lock", "Peelable"… Yes and No from older sheets mean PE Lock and none.
+    def pe(value)
+      key = self.class.normalise(value).delete_prefix("pe_")
+      key = { "yes" => "lock", "y" => "lock", "no" => "none", "n" => "none" }.fetch(key, key)
+      choice(key, ProductSpec.pes.keys, "PE")
+    rescue RowError
+      raise RowError, "PE must be None, PE Lock or PE peelable, not \"#{value}\""
     end
 
     def thickness(value)

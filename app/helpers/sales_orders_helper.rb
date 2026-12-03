@@ -31,6 +31,14 @@ module SalesOrdersHelper
     tag.span("Urgent", class: "badge badge-lemon") if order.urgent?
   end
 
+  # Every active customer's delivery sites, each tagged with its customer so
+  # delivery_sites_controller.js shows only the chosen customer's.
+  def delivery_site_options(order)
+    sites = DeliverySite.active.or(DeliverySite.where(id: order.delivery_site_id)).includes(:customer).by_name
+    sites = sites.where(customer_id: order.customer_id) if order.persisted? && order.lines.any? # the customer is fixed
+    sites.map { [ _1.name, _1.id, { data: { customer_id: _1.customer_id } } ] }
+  end
+
   # Specs a line on this order can use: the customer's own specs, then stock specs.
   def spec_options_for(order, selected_id = nil)
     scope = ProductSpec.active.or(ProductSpec.where(id: selected_id)).by_code
@@ -46,11 +54,8 @@ module SalesOrdersHelper
     "#{spec} · #{spec.thickness_micron} µm × #{spec.width_mm} mm"
   end
 
-  # Exact, never rounded: "12.345 t", "750 kg". A line shows the unit it was entered in;
-  # totals use tonnes from 1 t up.
-  def order_quantity(grams, unit: nil)
-    unit ||= grams >= Weight::GRAMS_PER_TONNE ? "t" : "kg"
-    number = DecimalInput.from_scaled_integer(grams, EnteredQuantity::UNITS.fetch(unit))
-    "#{number_with_delimiter(number)} #{unit}"
+  # Exact, never rounded, always in kg: "12,345 kg", "750.5 kg".
+  def order_quantity(grams)
+    "#{number_with_delimiter(DecimalInput.from_scaled_integer(grams, Weight::GRAMS_PER_KG))} kg"
   end
 end

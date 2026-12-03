@@ -1,5 +1,6 @@
-# Colours for job bars on the planner timeline. Every customer has a colour
-# (lime unless chosen) and each job (schedule block) can override it. Lemon
+# Colours for job bars on the planner timeline: lime unless a job (schedule
+# block) has its own colour. Customers don't have colours any more (3 Dec 2026),
+# but customers.colour is kept, with what was chosen, in case they come back. Lemon
 # and lime are ordinary choices; urgent jobs are marked with a black double border
 # (PlannerHelper#urgent_border), not by colour.
 # The swatches themselves live in app/assets/tailwind/application.css
@@ -19,7 +20,7 @@ module JobColour
   DARK = %w[ avocado cherry blackcurrant blueberry chocolate ].freeze
 
   def self.for(block)
-    block.colour.presence || block.sales_order&.customer&.colour.presence || DEFAULT
+    block.colour.presence || DEFAULT
   end
 
   def self.css_class(name) = "job-colour-#{name}"

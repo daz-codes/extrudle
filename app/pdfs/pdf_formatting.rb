@@ -15,11 +15,8 @@ module PdfFormatting
 
     def date_time(value) = value ? value.in_time_zone.strftime("%-d %b %Y %H:%M") : "—"
 
-    # Exact, never rounded: "12.345 t", "750 kg".
-    def quantity(grams, unit = nil)
-      unit ||= grams >= Weight::GRAMS_PER_TONNE ? "t" : "kg"
-      "#{number_with_delimiter(DecimalInput.from_scaled_integer(grams, EnteredQuantity::UNITS.fetch(unit)))} #{unit}"
-    end
+    # Exact, never rounded, always in kg: "12,345 kg".
+    def quantity(grams) = "#{kg_number(grams)} kg"
 
     # Always in kg, for columns of weights: "1,042.5".
     def kg_number(grams) = number_with_delimiter(DecimalInput.from_scaled_integer(grams, Weight::GRAMS_PER_KG))

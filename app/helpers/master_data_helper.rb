@@ -10,7 +10,7 @@ module MasterDataHelper
   ].freeze
 
   def master_data_page?
-    controller_name == "master_data" || MASTER_DATA_SECTIONS.any? { |_, name| name.to_s == controller_name } || controller_name == "line_rates"
+    controller_name == "master_data" || MASTER_DATA_SECTIONS.any? { |_, name| name.to_s == controller_name } || controller_name.in?(%w[ line_rates delivery_sites ])
   end
 
   def micron(value)
@@ -21,8 +21,9 @@ module MasterDataHelper
     value ? "#{number_with_delimiter(value)} mm" : "—"
   end
 
+  # A tick for yes and nothing for no (screen readers hear "Yes" or "No").
   def yes_no(value)
-    value ? "Yes" : "No"
+    value ? check_mark : tag.span("No", class: "sr-only")
   end
 
   def status_badge(record)
@@ -31,6 +32,11 @@ module MasterDataHelper
     else
       tag.span("Inactive", class: "badge badge-quiet")
     end
+  end
+
+  def antiblock_summary(spec)
+    return "None" unless spec.antiblock?
+    spec.antiblock_bp ? "#{spec.antiblock_pct}%" : check_mark
   end
 
   def antifog_summary(spec)

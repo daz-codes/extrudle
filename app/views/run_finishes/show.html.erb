@@ -15,14 +15,16 @@
 <%= render "production_runs/measurements", run:, stage: "end_of_run", title: "Width and thickness at the end", intro: "Measured on the last reel." %>
 <%= render "production_runs/yes_no_checks", run:, stage: "line_clearance", title: "Line clearance", complete: run.line_clearance_complete? %>
 
+<% turbo_refreshes_with method: :morph, scroll: :preserve %>
 <section class="card mb-6 p-5" aria-labelledby="scrap-heading">
   <h2 id="scrap-heading" class="section-title mb-2">Trim and scrap</h2>
   <% if run.running? %>
     <p class="mb-4 text-ink-700">Weigh the edge trim and scrap from this run. It comes off the bags' stock with the reels. Enter 0 if there was none.</p>
-    <%= form_with model: run, class: "flex flex-wrap items-end gap-3" do |form| %>
+    <%= form_with model: run, class: "flex flex-wrap items-end gap-3",
+          data: { controller: "autosave", autosave_refresh_value: true, action: "change->autosave#save submit->autosave#save" } do |form| %>
       <%= hidden_field_tag :return_to, "finish", id: nil %>
-      <div class="w-48"><%= form.text_row :scrap_kg, label: "Weighed", suffix: "kg", inputmode: "decimal" %></div>
-      <%= form.submit "Save weight", class: "btn btn-primary" %>
+      <div class="w-48"><%= form.text_row :scrap_kg, label: "Weighed", suffix: "kg", inputmode: "decimal", autocomplete: "off" %></div>
+      <span class="mb-3 text-sm font-semibold" data-autosave-target="status" role="status"><%= "Saved" if run.scrap_g %></span>
     <% end %>
   <% else %>
     <p class="text-ink-900 tabular-nums"><%= run.scrap_g ? kg(run.scrap_g) : "Not weighed" %></p>

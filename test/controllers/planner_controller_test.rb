@@ -49,7 +49,7 @@ class PlannerControllerTest < ActionDispatch::IntegrationTest
 
   test "the print shows hours, week dates, delivery sites, anti-fog and the form's document control" do
     order = sales_orders(:bf_open)
-    order.update!(required_on: Date.new(2026, 11, 30), required_week: true, delivery_site: "Cinderford")
+    order.update!(required_on: Date.new(2026, 11, 30), required_week: true, delivery_site: order.customer.delivery_sites.create!(name: "Cinderford"))
     order.lines.first.product_spec.update_columns(antifog_bp: 200)
     Schedule::Editor.new(lines(:d1)).add_job(sales_order_lines(:bf_open_700), planned_g: 1_900_000, starts_at: Time.current.beginning_of_hour + 1.hour)
 

@@ -47,8 +47,7 @@ class SalesOrderLinesController < ApplicationController
       @line = @sales_order.lines.find(params[:id])
     end
 
-    # quantity_unit is listed first so quantity is parsed in the chosen unit.
     def line_params
-      params.expect(sales_order_line: %i[ product_spec_id quantity_unit quantity customer_batch_no price_per_tonne ])
+      params.expect(sales_order_line: %i[ product_spec_id quantity customer_batch_no price_per_tonne ])
     end
 end

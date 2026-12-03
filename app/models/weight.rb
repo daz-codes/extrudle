@@ -32,8 +32,4 @@ module Weight
   def to_kg(grams)
     BigDecimal(grams) / GRAMS_PER_KG
   end
-
-  def to_tonnes(grams)
-    BigDecimal(grams) / GRAMS_PER_TONNE
-  end
 end

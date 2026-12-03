@@ -76,7 +76,7 @@ class PurchaseOrderPdf
     def lines(pdf)
       header = [ "Material", "Grade", "Quantity", "Price / t (#{order.currency})", "Total (#{order.currency})" ]
       body = order.lines.map do |line|
-        [ text(line.material.name), text(line.material.grade.to_s), quantity(line.quantity_g, line.quantity_unit),
+        [ text(line.material.name), text(line.material.grade.to_s), quantity(line.quantity_g),
           money(line.price_per_tonne_cents), money(line.total_cents) ]
       end
       total = [ { content: "Total", colspan: 2, font_style: :bold }, quantity(order.total_g),

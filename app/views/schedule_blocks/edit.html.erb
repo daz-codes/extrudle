@@ -59,9 +59,8 @@
     </div>
 
     <% if block.job? && !order_locked %>
-      <% customer = block.sales_order.customer %>
-      <%= colour_picker :colour, block.colour || customer.colour, legend: "Colour on the planner",
-            hint: "Starts as the customer's colour. Change it here for this job only." %>
+      <%= colour_picker :colour, JobColour.for(block), legend: "Colour on the planner",
+            hint: "Lime unless you pick another colour for this job." %>
     <% end %>
 
     <div class="flex flex-wrap gap-3 border-t border-ink-200 pt-5">
@@ -99,3 +98,17 @@
     <% end %>
   </aside>
 </div>
+
+<% if block.job? %>
+  <% turbo_refreshes_with method: :morph, scroll: :preserve %>
+  <div class="mt-6 max-w-4xl">
+    <% if (run = block.started_run) %>
+      <%= render "recipes/card", recipe: run.recipe,
+            intro: "Despatch #{run.despatch_number} has started with this recipe. Change it on the log's Materials tab." %>
+    <% else %>
+      <%= render "recipes/card", recipe: block.recipe, url: (schedule_block_recipe_path(block) unless order_locked),
+            reset_url: (schedule_block_recipe_path(block) if block.recipe_bp && !order_locked),
+            intro: "The share of each feed in the film for this job. The production log starts with it, and the floor can change it there." %>
+    <% end %>
+  </div>
+<% end %>

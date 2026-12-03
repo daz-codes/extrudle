@@ -101,7 +101,7 @@ class ProductionRunMaterialTest < ActiveSupport::TestCase
   # Allocation ---------------------------------------------------------------
 
   test "output is split by recipe, then across a feed's bags by the reels they fed, to the gram" do
-    product_specs(:bf_700).recipe.update("virgin_coex" => "15", "virgin_mainex" => "50", "pcw" => "25", "regrind" => "10")
+    set_recipe(@run, "virgin_coex" => "15", "virgin_mainex" => "50", "pcw" => "25", "regrind" => "10")
     capping, flake, regrind = bag(capping_polymer), bag(pcw_flake), bag(materials(:regrind))
     [ @jade, capping, flake, regrind ].each { load_bag(@run, _1) }
     add_reels(@run, "1,000.001", "1,000.001", "1,000.001")
@@ -148,7 +148,7 @@ class ProductionRunMaterialTest < ActiveSupport::TestCase
   end
 
   test "the trim and scrap weighed comes off stock with the reels, split by the recipe (Q46)" do
-    product_specs(:bf_700).recipe.update("virgin_mainex" => "90", "regrind" => "10")
+    set_recipe(@run, "virgin_mainex" => "90", "regrind" => "10")
     load_bag(@run, @jade)
     regrind = load_bag(@run, bag(materials(:regrind))).lot
     add_reels(@run, 400)
@@ -164,7 +164,7 @@ class ProductionRunMaterialTest < ActiveSupport::TestCase
     antiblock = Material.create!(name: "Antiblock masterbatch", material_category: additives)
     assert_equal "additives", MaterialLoad.feed_for(antiblock)
 
-    product_specs(:bf_700).recipe.update("virgin_mainex" => "98", "additives" => "2")
+    set_recipe(@run, "virgin_mainex" => "98", "additives" => "2")
     load_bag(@run, @jade)
     masterbatch = load_bag(@run, bag(antiblock, kg: 25))
     assert_equal "additives", masterbatch.feed

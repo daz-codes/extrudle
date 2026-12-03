@@ -81,10 +81,13 @@ class SalesOrderTest < ActiveSupport::TestCase
   end
 
   test "a day order's deadline is the end of its day, and the delivery site is tidied" do
-    order = SalesOrder.create!(customer: customers(:rhine), required_on: Date.new(2026, 12, 2), delivery_site: "  Cinderford ")
-    assert_equal [ Date.new(2026, 12, 2), Time.zone.parse("2026-12-03 00:00"), "Cinderford" ], [ order.due_on, order.deadline, order.delivery_site ]
-    order.update!(delivery_site: " ")
-    assert_nil order.delivery_site
+    site = customers(:rhine).delivery_sites.create!(name: "  Cinderford ")
+    order = SalesOrder.create!(customer: customers(:rhine), required_on: Date.new(2026, 12, 2), delivery_site: site)
+    assert_equal [ Date.new(2026, 12, 2), Time.zone.parse("2026-12-03 00:00"), "Cinderford" ], [ order.due_on, order.deadline, order.delivery_site.name ]
+
+    order.delivery_site = customers(:brightform).delivery_sites.create!(name: "Leeds")
+    assert_not order.valid?
+    assert_includes order.errors[:delivery_site], "isn't one of #{customers(:rhine).name}'s sites"
   end
 
   test "date windows" do
