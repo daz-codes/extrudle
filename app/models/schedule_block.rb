@@ -54,12 +54,13 @@ class ScheduleBlock < ApplicationRecord
   delegate :sales_order, to: :sales_order_line, allow_nil: true
 
   # The job's recipe (3 Dec 2026): its own, else the last one a log used for
-  # the spec, else the standard mix. A log copies it when it starts.
+  # the spec, else the standard mix with the spec's additives. A log copies it
+  # when it starts.
   def recipe
     return Recipe.new(recipe_bp, source: "Set for this job") if recipe_bp
 
     last = Recipe.last_used_bp(product_spec)
-    last ? Recipe.new(last, source: "Last used for #{product_spec.code}") : Recipe.new
+    last ? Recipe.new(last, source: "Last used for #{product_spec.code}") : Recipe.standard_for(product_spec)
   end
 
   # The spec's own rate on this line, if it has one.
