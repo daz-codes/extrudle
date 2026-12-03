@@ -42,7 +42,7 @@ class Import::ProductSpecs < Import::Base
     def import_row(values)
       code = require_value(values, "code", "SKU").upcase
       spec = ProductSpec.where(code:).order(:revision).last
-      attributes = spec_attributes(values)
+      attributes = spec_attributes(values, spec)
 
       if spec.nil?
         spec = ProductSpec.new(code:, **attributes)
@@ -59,7 +59,7 @@ class Import::ProductSpecs < Import::Base
       [ "#{code} rev #{spec.revision}", action ]
     end
 
-    def spec_attributes(values)
+    def spec_attributes(values, spec)
       attributes = values.slice("width_mm", "max_diameter_mm", "reels_per_pallet", "packaging_notes", "customer_part_no",
                                 "customer_tool_no", "customer_product_code", "customer_description", "silicone_pct", "antiblock_pct", "antifog_pct", "max_reel_kg", "core_inches")
       attributes["customer"] = find_by_name(Customer, values["customer"], "customer") if values["customer"]
@@ -70,10 +70,32 @@ class Import::ProductSpecs < Import::Base
       attributes["reel_limit"] = choice(values["reel_limit"], ProductSpec.reel_limits.keys, "Reel limit") if values["reel_limit"]
       attributes["pallet_type"] = choice(values["pallet_type"], ProductSpec.pallet_types.keys, "Pallet type") if values["pallet_type"]
       attributes["pe"] = pe(values["pe"]) if values["pe"]
-      attributes["antiblock"] = values["antiblock_pct"].present? if values.key?("antiblock_pct")
-      attributes["antifog"] = values["antifog_pct"].present? if values.key?("antifog_pct")
+      additives(values, spec, attributes)
       attributes["label_inside_core"] = boolean(values["label_inside_core"], "Label inside core") if values.key?("label_inside_core")
       attributes
+    end
+
+    # Antiblock % and Anti-fog %: a percentage ticks the box. Older sheets say Yes
+    # or No: No unticks it; Yes keeps the spec's percentage, so it needs one already.
+    ADDITIVES = { "antiblock_pct" => [ "antiblock", :antiblock_bp, "Antiblock %" ], "antifog_pct" => [ "antifog", :antifog_bp, "Anti-fog %" ] }.freeze
+
+    def additives(values, spec, attributes)
+      ADDITIVES.each do |key, (flag, column, label)|
+        next unless values.key?(key)
+
+        case self.class.normalise(values[key])
+        when "no", "n", "none"
+          attributes.delete(key)
+          attributes[flag] = false
+        when "yes", "y"
+          raise RowError, "#{label} needs the percentage, like 0.5, not \"#{values[key]}\"" unless spec&.public_send(column)
+
+          attributes.delete(key)
+          attributes[flag] = true
+        else
+          attributes[flag] = values[key].present?
+        end
+      end
     end
 
     # "PE Lock", "lock", "Peelable"… Yes and No from older sheets mean PE Lock and none.
