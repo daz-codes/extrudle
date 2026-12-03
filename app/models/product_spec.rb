@@ -44,6 +44,8 @@ class ProductSpec < ApplicationRecord
   validates :antifog_bp, numericality: { greater_than: 0, less_than_or_equal_to: 10_000 }, allow_nil: true
 
   # The form hides these fields when they don't apply; drop any stale values.
+  # A new spec left without a SKU gets the suggested one (ProductSpec::Sku).
+  before_validation(on: :create) { self.code = suggested_sku if code.blank? }
   before_validation { clear_scaled_attribute(:silicone_pct) if silicone_none? }
   before_validation { self.max_diameter_mm = nil if max_roll_on_side? }
 
@@ -55,6 +57,8 @@ class ProductSpec < ApplicationRecord
       "product_specs.code LIKE :q OR product_specs.customer_part_no LIKE :q OR product_specs.customer_product_code LIKE :q " \
       "OR product_specs.customer_description LIKE :q OR customers.name LIKE :q", q: like)
   }
+
+  def suggested_sku = ProductSpec::Sku.suggest(customer:, width_mm:, thickness_micron:, spec: self)
 
   # A prefilled, unsaved copy for "Duplicate as new". The user gives it a new code.
   def duplicate

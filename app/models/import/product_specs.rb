@@ -2,7 +2,7 @@
 # changed through ProductSpec::Revision, so a spec already on an order gets
 # its next revision. Line rates come from columns like "D1 rate (kg/h)".
 class Import::ProductSpecs < Import::Base
-  column :code, required: true, aliases: %w[ spec spec_code product_code ], example: "BF-700-250"
+  column :code, label: "SKU", required: true, aliases: %w[ sku spec spec_code product_code ], example: "BF-700-250"
   column :customer, aliases: %w[ customer_name ], example: "Brightform Packaging Ltd", hint: "Blank for a stock spec."
   column :width_mm, label: "Width (mm)", aliases: %w[ width ], example: "700"
   column :thickness, label: "Thickness", aliases: %w[ micron thickness_micron gauge thickness_um ], example: ".250", hint: "Microns (250) or as on the plan (.250)."
@@ -40,7 +40,7 @@ class Import::ProductSpecs < Import::Base
     end
 
     def import_row(values)
-      code = require_value(values, "code", "Code").upcase
+      code = require_value(values, "code", "SKU").upcase
       spec = ProductSpec.where(code:).order(:revision).last
       attributes = spec_attributes(values)
 
