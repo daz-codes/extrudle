@@ -77,7 +77,7 @@ class PurchaseOrderPdf
       header = [ "Material", "Grade", "Quantity", "Price / t (#{order.currency})", "Total (#{order.currency})" ]
       body = order.lines.map do |line|
         [ text(line.material.name), text(line.material.grade.to_s), quantity(line.quantity_g),
-          money(line.price_per_tonne_cents), money(line.total_cents) ]
+          money(line.price_per_tonne_mills, Money::MILLS), money(line.total_cents) ]
       end
       total = [ { content: "Total", colspan: 2, font_style: :bold }, quantity(order.total_g),
                 "", { content: money(order.total_cents), font_style: :bold } ]
@@ -129,7 +129,8 @@ class PurchaseOrderPdf
       pdf.move_down 16
     end
 
-    def money(cents)
-      "#{Money.symbol(order.currency)}#{number_with_delimiter(DecimalInput.from_scaled_integer(cents, 100, pad: true))}"
+    # money(123_456) => "£1,234.56"; money(1_234_567, Money::MILLS) => "£1,234.567" (a price per tonne).
+    def money(amount, scale = 100)
+      "#{Money.symbol(order.currency)}#{number_with_delimiter(DecimalInput.from_scaled_integer(amount, scale, pad: true))}"
     end
 end

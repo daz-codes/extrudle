@@ -29,10 +29,10 @@ class SalesOrderLineTest < ActiveSupport::TestCase
 
   test "price per tonne is optional and stored in minor units" do
     l = line(quantity: "1000", price_per_tonne: "1,850")
-    assert_equal 185_000, l.price_per_tonne_cents
-    assert_equal "1850.00", l.price_per_tonne
+    assert_equal 1_850_000, l.price_per_tonne_mills
+    assert_equal "1850.000", l.price_per_tonne
     assert_equal "GBP", l.currency
-    assert_nil line(quantity: "1", price_per_tonne: "").price_per_tonne_cents
+    assert_nil line(quantity: "1", price_per_tonne: "").price_per_tonne_mills
     assert_not line(quantity: "1", price_per_tonne: "cheap").valid?
   end
 
@@ -64,10 +64,11 @@ class SalesOrderLineTest < ActiveSupport::TestCase
     assert_equal [ "Quantity must be greater than 0" ], zero.errors.full_messages
   end
 
-  test "prices with more than 2 decimal places are rejected" do
-    l = line(quantity: "1", price_per_tonne: "12.345")
+  test "prices go to 3 decimal places, and no more" do
+    assert_equal 12_345, line(quantity: "1", price_per_tonne: "12.345").price_per_tonne_mills
+    l = line(quantity: "1", price_per_tonne: "12.3456")
     assert_not l.valid?
-    assert_includes l.errors.full_messages, "Price per tonne can have at most 2 decimal places"
+    assert_includes l.errors.full_messages, "Price per tonne can have at most 3 decimal places"
   end
 
   test "spec must be the customer's own or a stock spec" do

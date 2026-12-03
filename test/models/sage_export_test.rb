@@ -8,7 +8,7 @@ class SageExportTest < ActiveSupport::TestCase
     @order_line = sales_order_lines(:bf_open_700)
     @order = @order_line.sales_order
     @order_line.product_spec.update_columns(reels_per_pallet: 2)
-    @order_line.update_columns(quantity_g: 1_400_000, price_per_tonne_cents: 165_000)
+    @order_line.update_columns(quantity_g: 1_400_000, price_per_tonne_mills: 1_650_000)
     @order.update_columns(customer_po_ref: "M15159, rev 2")
     @order.customer.update!(sage_account_ref: "bright01", sage_tax_code: "T1")
     @run = run_with_pallets(pallets: [ [ 500, 500 ], [ 400 ] ], finish: true)
@@ -48,7 +48,7 @@ class SageExportTest < ActiveSupport::TestCase
   test "notes missing a Sage account or a price wait, with the reason" do
     note = delivery_note_for(@run, [ 1 ], dispatch: true)
     @order.customer.update!(sage_account_ref: nil)
-    @order_line.update_columns(price_per_tonne_cents: nil)
+    @order_line.update_columns(price_per_tonne_mills: nil)
     assert_equal [ "#{@order.customer.name} has no Sage account reference",
                    "#{@order_line.product_spec} has no price per tonne on #{@order.number}" ], note.reload.export_problems
     assert_empty SageExport.ready_notes

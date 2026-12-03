@@ -23,4 +23,14 @@ module Money
   def to_major(cents)
     BigDecimal(cents) / 100
   end
+
+  # Prices per tonne are in mills, thousandths of the currency unit (3 decimal
+  # places, e.g. £1,234.567/t; Daz, 4 Dec 2026). 1p = 10 mills.
+  MILLS = 1_000
+  MILLS_PER_TONNE_TO_CENTS = Weight::GRAMS_PER_TONNE * (MILLS / 100)
+
+  # grams × mills per tonne, in pence/cents, rounded half up. Integer maths only.
+  def cents_for(grams, mills_per_tonne)
+    (grams * mills_per_tonne + MILLS_PER_TONNE_TO_CENTS / 2) / MILLS_PER_TONNE_TO_CENTS
+  end
 end

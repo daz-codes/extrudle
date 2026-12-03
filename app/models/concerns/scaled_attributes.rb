@@ -3,7 +3,7 @@
 #
 #   scaled_attribute :max_reel_kg,  column: :max_reel_g,  scale: Weight::GRAMS_PER_KG  # kg <-> grams
 #   scaled_attribute :silicone_pct, column: :silicone_bp, scale: 100                   # %  <-> basis points
-#   scaled_attribute :price_per_tonne, column: :price_per_tonne_cents, scale: 100, pad: true  # "1850.00"
+#   scaled_attribute :price_per_tonne, column: :price_per_tonne_mills, scale: 1_000, pad: true  # "1850.000"
 #
 # Parsing and formatting go through DecimalInput, the same parser behind Weight.parse
 # and Money.parse. Input finer than the stored unit is rejected rather than rounded.
