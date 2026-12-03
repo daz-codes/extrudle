@@ -7,8 +7,7 @@ module MaterialTestHelper
   end
 
   def capping_polymer
-    category = MaterialCategory.find_or_create_by!(name: "Capping polymer") { _1.position = 3 }
-    Material.find_or_create_by!(name: "EuroCap Co-Ex") { _1.material_category = category }
+    Material.find_or_create_by!(name: "EuroCap Co-Ex") { _1.material_category = material_categories(:virgin) } # Co-Ex by its name
   end
 
   def pcw_flake

@@ -10,17 +10,23 @@ demo_in_production = Rails.env.production? && ENV["DEMO_SEEDS"] == "true"
 
 # The material categories every install needs (also on a real production
 # database, so materials can be imported at go-live).
+# Extruder feed stock, laminates and additives (PLAN.md §11 Q99).
 STANDARD_CATEGORIES = [
-  [ "Virgin polymer", "Main-Ex virgin resin" ],
-  [ "Capping polymer", "Co-Ex capping layer, shared by both lines" ],
-  [ "Recycled (PCW and regrind)", "Post-consumer flake and in-house regrind" ],
-  [ "Additives and masterbatch", "Antiblock, colour and slip" ],
-  [ "Silicone", "Silicone coatings" ]
+  [ "Virgin polymer", "feedstock", "Main-Ex and Co-Ex virgin resin" ],
+  [ "PCW flake", "feedstock", "Post-consumer flake" ],
+  [ "Preform regrind", "feedstock", "Reground preforms" ],
+  [ "Sheet chip regrind", "feedstock", "Chipped sheet and edge trim" ],
+  [ "PCW pellet", "feedstock", "Post-consumer pellet" ],
+  [ "Misc regrind", "feedstock", "Other regrind" ],
+  [ "PE film", "laminate", "PE film laminated on" ],
+  [ "Silicone masterbatch", "additive", nil ],
+  [ "Silicone bath", "additive", "Silicone coating" ],
+  [ "Antifog", "additive", nil ]
 ].freeze
 
 def seed_categories
-  STANDARD_CATEGORIES.each_with_index.to_h do |(name, description), index|
-    [ name, MaterialCategory.find_or_create_by!(name: name) { _1.assign_attributes(description:, position: index + 1) } ]
+  STANDARD_CATEGORIES.each_with_index.to_h do |(name, kind, description), index|
+    [ name, MaterialCategory.find_or_create_by!(name: name) { _1.assign_attributes(kind:, description:, position: index + 1) } ]
   end
 end
 
@@ -119,13 +125,13 @@ categories = seed_categories
   [ "JADE", "CZ-302", "Virgin polymer", "Pacific Resin Exports", "virgin", "purchased" ],
   [ "Albion Clear", "AC-80", "Virgin polymer", "Albion Polymers", "virgin", "purchased" ],
   [ "Baltic Virgin", "BV-76", "Virgin polymer", "Baltic Resin Trading", "virgin", "purchased" ],
-  [ "EuroCap Co-Ex", "EC-200", "Capping polymer", "EuroCap Polymers BV", "virgin", "purchased" ],
-  [ "Clear PCW flake", "Hot-washed", "Recycled (PCW and regrind)", "Circular Flake Co", "recycled", "purchased" ],
-  [ "Iberia PCW flake", "Grade A", "Recycled (PCW and regrind)", "Iberia Recycling SL", "recycled", "purchased" ],
-  [ "Regrind chip", nil, "Recycled (PCW and regrind)", nil, "recycled", "internal" ],
-  [ "Antiblock masterbatch", "AB-5", "Additives and masterbatch", "Midlands Masterbatch", "virgin", "purchased" ],
-  [ "Blue tint masterbatch", "BT-12", "Additives and masterbatch", "Midlands Masterbatch", "virgin", "purchased" ],
-  [ "Silicone emulsion", "SE-35", "Silicone", "Silcoat Chemicals", "virgin", "purchased" ]
+  [ "EuroCap Co-Ex", "EC-200", "Virgin polymer", "EuroCap Polymers BV", "virgin", "purchased" ],
+  [ "Clear PCW flake", "Hot-washed", "PCW flake", "Circular Flake Co", "recycled", "purchased" ],
+  [ "Iberia PCW flake", "Grade A", "PCW flake", "Iberia Recycling SL", "recycled", "purchased" ],
+  [ "Regrind chip", nil, "Sheet chip regrind", nil, "recycled", "internal" ],
+  [ "Silicone masterbatch", "SM-10", "Silicone masterbatch", "Midlands Masterbatch", "virgin", "purchased" ],
+  [ "Antifog masterbatch", "AF-2", "Antifog", "Midlands Masterbatch", "virgin", "purchased" ],
+  [ "Silicone emulsion", "SE-35", "Silicone bath", "Silcoat Chemicals", "virgin", "purchased" ]
 ].each do |name, grade, category, supplier, origin, source|
   Material.find_or_create_by!(name: name) do |material|
     material.assign_attributes(grade:, material_category: categories.fetch(category),
@@ -202,7 +208,7 @@ end
   [ "Pacific Resin Exports", 21, "sent", "PRE-Q-2291", [ [ "JADE", "44", "t", "1,240.00" ] ] ],
   [ "EuroCap Polymers BV", -1, "sent", "OC-55102", [ [ "EuroCap Co-Ex", "11", "t", "1,610.00" ] ] ],
   [ "Circular Flake Co", 6, "sent", nil, [ [ "Clear PCW flake", "20", "t", "720.00" ] ] ],
-  [ "Midlands Masterbatch", 9, "draft", nil, [ [ "Antiblock masterbatch", "1,000", "kg", "2,950.00" ], [ "Blue tint masterbatch", "250", "kg", "3,400.00" ] ] ],
+  [ "Midlands Masterbatch", 9, "draft", nil, [ [ "Silicone masterbatch", "1,000", "kg", "2,950.00" ], [ "Antifog masterbatch", "250", "kg", "3,400.00" ] ] ],
   [ "Iberia Recycling SL", 14, "cancelled", "IR-0419", [ [ "Iberia PCW flake", "22", "t", "690.00" ] ] ]
 ].each do |supplier_name, days, status, ref, lines|
   supplier = Supplier.find_by!(name: supplier_name)

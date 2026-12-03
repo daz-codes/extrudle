@@ -31,13 +31,14 @@ class MaterialLoad < ApplicationRecord
   def self.feed_label(feed) = FEEDS.fetch(feed.to_s)
 
   # The feed a bag usually goes on, from its material: in-house regrind,
-  # recycled flake on PCW, capping polymer on Co-Ex, other virgin on Main-Ex.
+  # recycled flake on PCW, Co-Ex (capping) polymer on Co-Ex, by its name or
+  # category, other virgin on Main-Ex.
   def self.feed_for(material)
     return if material.nil?
     return "regrind" if material.internal?
     return "pcw" if material.recycled?
 
-    material.material_category.name.match?(/cap|co-?ex/i) ? "virgin_coex" : "virgin_mainex"
+    [ material.name, material.material_category.name ].any? { _1.match?(/cap|co-?ex/i) } ? "virgin_coex" : "virgin_mainex"
   end
 
   # Where else a bag is feeding right now ("line D2 PCW"), or nil. A bag is on

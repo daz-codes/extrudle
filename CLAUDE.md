@@ -52,6 +52,7 @@ Full plan and phases: `PLAN.md` (in the repo root, next to this file). Work thro
 - Paper forms being replaced: 5.4.1.1 Extrusion Production Plan (an ordered queue per machine) and 5.4.1.2 Production Log (one per despatch number: header, material loads by reel range, reel-by-reel weights, QA checks). Screen and PDF layouts should stay recognisable to operators.
 - Thickness is stored in microns as an integer (the paper plan writes 250µm as ".250").
 - Material feeds per run: virgin_coex, virgin_mainex, pcw, regrind. Regrind is produced in-house.
+- Material categories have a `kind`: `feedstock` (extruder feed stock: virgin polymer, PCW flake and pellet, regrinds), `laminate` (PE film) or `additive` (silicone masterbatch, silicone bath, antifog), shown as three lists (`MaterialCategory::KINDS`, `.ordered`; Q99). The standard list is `STANDARD_CATEGORIES` in `db/seeds.rb`, also seeded on a real production database. `MaterialLoad.feed_for` puts Co-Ex polymer on the Co-Ex feed by the material's name or category (there's no capping category).
 - Anti-fog is an optional spec percentage (`product_specs.antifog_bp`, `antifog_pct`; Q93). The printed plan (`planner#print`) has an Hours column (`PlannerHelper#print_hours`) and the form's document control from `config/company.yml` `forms` via `Company.form("5.4.1.1")` (Q92).
 
 ## Design: "Lemon and Lime"
@@ -97,7 +98,7 @@ Only approved computers can use Extrudle when `Device.required?` (`REQUIRE_APPRO
 - Every model change ships with a test. Run `bin/rails test` and `bin/rails test:system` before saying a task is done.
 - In system tests, sign in with the `sign_in` helper and call `wait_for_turbo` before clicking straight after a Turbo navigation.
 - Touch-first UI: buttons ≥ 48px tall, no hover-only interactions, large type on `/floor/*` pages.
-- Keep `db/seeds.rb` realistic (2 lines, 12 customers, ~10 specs, 5 material categories, suppliers, some POs and lots) so screens can be demoed.
+- Keep `db/seeds.rb` realistic (2 lines, 12 customers, ~10 specs, 10 material categories, suppliers, some POs and lots) so screens can be demoed.
 
 ## How to work
 - Do one slice from PLAN.md per session. Plan first, then build, then test.
