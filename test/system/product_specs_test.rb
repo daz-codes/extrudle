@@ -8,7 +8,7 @@ class ProductSpecsTest < ApplicationSystemTestCase
     within("nav[aria-label='Master data']") { click_on "Specs" }
     click_on "Add spec"
 
-    fill_in "Spec code", with: "gp-750-275"
+    fill_in "SKU", with: "gp-750-275"
     select "Brightform Packaging Ltd", from: "Customer"
     fill_in "Thickness", with: "275"
     fill_in "Width", with: "750"
@@ -35,7 +35,7 @@ class ProductSpecsTest < ApplicationSystemTestCase
     click_on "Duplicate as new"
     assert_text "Copied from GP-750-275"
     assert_field "Width", with: "750"
-    fill_in "Spec code", with: "GP-800-275"
+    fill_in "SKU", with: "GP-800-275"
     fill_in "Width", with: "800"
     click_on "Create Product spec"
 

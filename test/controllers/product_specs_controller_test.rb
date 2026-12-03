@@ -83,4 +83,24 @@ class ProductSpecsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to product_spec_path(product_specs(:stock))
     assert_equal 2, product_specs(:stock).reload.reels_per_pallet
   end
+
+  test "suggests a SKU as plain text" do
+    customers(:brightform).update!(short_code: "BF")
+    get sku_product_specs_path(customer_id: customers(:brightform).id, width_mm: 650, thickness_micron: 300)
+    assert_response :success
+    assert_equal "text/plain", response.media_type
+    assert_equal "BF-650-300", response.body
+
+    get sku_product_specs_path(customer_id: "", width_mm: 700, thickness_micron: 250, id: product_specs(:stock).id)
+    assert_equal "STK-700-250", response.body
+
+    get sku_product_specs_path(width_mm: "")
+    assert_equal "", response.body
+  end
+
+  test "floor users can't ask for a SKU" do
+    sign_in_as users(:floor)
+    get sku_product_specs_path(width_mm: 700, thickness_micron: 250)
+    assert_redirected_to floor_root_path
+  end
 end
