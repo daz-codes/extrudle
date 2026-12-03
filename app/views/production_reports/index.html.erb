@@ -23,12 +23,6 @@
   </ul></nav>
 <% end %>
 
-<p class="mb-6 max-w-3xl text-ink-700">
-  Kilograms made each production day (<%= ProductionDay.starts_at_text %> to <%= ProductionDay.starts_at_text %>), from the reels on the production logs,
-  or from Rob's spreadsheet for days before the logs were kept here. The daily average counts only the days a line ran.
-  The monthly charts show whole months; this month so far is in the table.
-</p>
-
 <div class="mb-6 grid gap-4 sm:grid-cols-3">
   <% lines.each do |line| %>
     <div class="card p-5">

@@ -13,6 +13,22 @@ class RecipeTest < ActiveSupport::TestCase
     assert_equal "Standard mix", recipe.description
   end
 
+  test "a spec's antiblock and anti-fog go on Additives in its standard mix, out of Virgin Main-Ex" do
+    spec = ProductSpec.new(antiblock: true, antiblock_bp: 50, antifog_bp: 200)
+    recipe = Recipe.standard_for(spec)
+    assert recipe.standard?
+    assert_equal 250, recipe.shares_bp["additives"]
+    assert_equal 4_750, recipe.shares_bp["virgin_mainex"]
+    assert Recipe.valid_shares?(recipe.shares_bp)
+    assert_equal "Standard mix, 2.5% additives from the spec", recipe.description
+  end
+
+  test "a spec without additives, an unticked antiblock or no spec gets the plain standard mix" do
+    assert_equal Recipe::STANDARD_BP, Recipe.standard_for(ProductSpec.new).shares_bp
+    assert_equal Recipe::STANDARD_BP, Recipe.standard_for(ProductSpec.new(antiblock: false, antiblock_bp: 50)).shares_bp
+    assert_equal Recipe::STANDARD_BP, Recipe.standard_for(nil).shares_bp
+  end
+
   test "parses a recipe that adds up to 100%, with blanks as 0" do
     shares = Recipe.new.parse("virgin_coex" => "12.5", "virgin_mainex" => "57.5", "pcw" => "30", "regrind" => "")
     assert_equal({ "virgin_coex" => 1_250, "virgin_mainex" => 5_750, "pcw" => 3_000, "regrind" => 0, "additives" => 0 }, shares)
