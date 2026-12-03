@@ -37,6 +37,6 @@ class MaterialCategoriesController < ApplicationController
     end
 
     def material_category_params
-      params.expect(material_category: %i[ name description position ])
+      params.expect(material_category: %i[ name kind description position ])
     end
 end
