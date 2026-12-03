@@ -1,13 +1,17 @@
-# What each line is doing: its running log, or the next planned job to start.
+# What each line is doing: its running log, or the next planned job to start,
+# and whether the extruder is stopped (LineStop).
 class ProductionRun::Board
-  Entry = Data.define(:line, :run, :next_job)
+  Entry = Data.define(:line, :run, :next_job, :stop)
 
   def entries
     @entries ||= begin
       lines = Line.active.order(:position, :name).to_a
       running = ProductionRun.running.where(line: lines)
         .includes(:product_spec, :reels, sales_order_line: { sales_order: :customer }).index_by(&:line_id)
-      lines.map { |line| Entry.new(line:, run: running[line.id], next_job: running[line.id] ? nil : self.class.next_job_for(line)) }
+      stops = LineStop.open.where(line: lines).index_by(&:line_id)
+      lines.map do |line|
+        Entry.new(line:, run: running[line.id], next_job: running[line.id] ? nil : self.class.next_job_for(line), stop: stops[line.id])
+      end
     end
   end
 

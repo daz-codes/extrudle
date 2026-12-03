@@ -12,7 +12,7 @@
             <span>
               <span class="font-semibold"><%= line.material %></span>
               <span class="block text-sm text-ink-600 tabular-nums">
-                <%= order_quantity(line.received_g) %> of <%= order_quantity(line.quantity_g, unit: line.quantity_unit) %> received
+                <%= order_quantity(line.received_g) %> of <%= order_quantity(line.quantity_g) %> received
               </span>
             </span>
           </label>
@@ -25,17 +25,27 @@
           hint: "For opening stock and in-house regrind. Bought-in deliveries go through their purchase order." %>
   <% end %>
 
-  <div class="grid gap-5 sm:grid-cols-[1fr_auto]">
-    <%= form.text_row :quantity, label: "Total net weight", required: true, inputmode: "decimal", autocomplete: "off",
-          hint: "From the delivery note. It's split evenly across the bags." %>
-    <%= form.radio_row :quantity_unit, EnteredQuantity::UNITS.keys, label: "Unit", labels: EnteredQuantity::UNIT_LABELS %>
-  </div>
+  <%# Each bag is weighed (Q26): one row per bag, and the delivery is their total. %>
+  <% weights = receipt.entered_bag_weights.presence || [ "" ] %>
+  <fieldset data-controller="bag-weights" data-bag-weights-max-value="<%= Stock::Receipt::MAX_BAGS %>">
+    <legend class="field-label">Net weight of each bag</legend>
+    <p class="field-hint mb-3">Weigh each bag and enter it here. Each bag gets its own lot and label. Press Enter for the next bag.</p>
+    <ol class="space-y-2" data-bag-weights-target="list">
+      <% weights.each.with_index(1) do |weight, number| %>
+        <%= render "stock/bag_weight_row", number:, weight: %>
+      <% end %>
+    </ol>
+    <template data-bag-weights-target="template"><%= render "stock/bag_weight_row", number: "NUMBER", weight: "" %></template>
+    <div class="mt-3 flex flex-wrap items-center gap-4">
+      <button type="button" class="btn btn-secondary" data-action="bag-weights#add">Add another bag</button>
+      <p class="font-mono tabular-nums text-ink-900" data-bag-weights-target="total" aria-live="polite"></p>
+    </div>
+  </fieldset>
   <% if receipt.large_delivery_needs_confirming? %>
     <%= form.check_row :confirm_large_delivery, label: "Yes, this much was delivered" %>
   <% end %>
 
   <div class="grid gap-5 sm:grid-cols-2">
-    <%= form.number_row :bags, label: "Number of bags", required: true, min: 1, max: Stock::Receipt::MAX_BAGS, hint: "Each bag gets its own lot and label." %>
     <%= form.text_row :first_bag_no, label: "First bag no.", hint: "Optional. Counts up from here, e.g. 939, 940, 941." %>
   </div>
 

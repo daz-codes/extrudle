@@ -4,6 +4,7 @@ Rails.application.routes.draw do
 
   namespace :admin do
     resources :users, only: %i[ index new create edit update destroy ]
+    resources :staff_members, path: "staff", only: %i[ index new create edit update ]
     resource :backups, only: %i[ show create ]
     resources :devices, path: "computers", only: %i[ index create edit update ] do
       patch :revoke, on: :member
@@ -18,7 +19,9 @@ Rails.application.routes.draw do
       post :run
     end
   end
-  resources :customers, except: :destroy
+  resources :customers, except: :destroy do
+    resources :delivery_sites, path: "sites", only: %i[ create edit update ]
+  end
   resources :suppliers, only: %i[ index new create edit update ]
   resources :material_categories, only: %i[ index new create edit update ]
   resources :materials, only: %i[ index new create edit update ]
@@ -26,7 +29,7 @@ Rails.application.routes.draw do
   resources :product_specs, except: :destroy do
     resources :line_rates, only: %i[ create update destroy ]
     get :summary, on: :member
-    resource :recipe, controller: "spec_recipes", only: %i[ update destroy ]
+    get :sku, on: :collection
   end
 
   resources :sales_orders, path: "orders", except: :destroy do
@@ -70,7 +73,20 @@ Rails.application.routes.draw do
       patch :move
       patch :drop
     end
+    resource :recipe, controller: "job_recipes", only: %i[ update destroy ]
   end
+
+  # An extruder stopped unexpectedly, and running again (Daz, 4 Dec 2026).
+  resources :line_stops, path: "line-stops", only: %i[ new create ] do
+    member do
+      get :restart, action: :edit_restart
+      patch :restart
+    end
+  end
+
+  # Production reports (Slice 15): output by year and month, and the daily meter readings.
+  resources :production_reports, path: "reports/production", param: :month, only: %i[ index show ]
+  resource :meter_readings, path: "meter-readings", only: %i[ show update ]
 
   resources :production_runs, path: "production", except: :destroy do
     get :blank, on: :collection
@@ -80,6 +96,7 @@ Rails.application.routes.draw do
     end
     resources :reels, only: %i[ index create edit update destroy ]
     resource :finish, controller: "run_finishes", only: %i[ show create ]
+    resource :recipe, controller: "run_recipes", only: :update
   end
 
   get "dispatch" => "dispatch#show", as: :dispatch

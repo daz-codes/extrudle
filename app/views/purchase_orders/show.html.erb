@@ -103,7 +103,7 @@
         <tr id="<%= dom_id(line) %>">
           <td class="px-4 py-3 font-semibold"><%= material %></td>
           <td class="px-4 py-3 text-sm"><%= material.material_category.name %></td>
-          <td class="px-4 py-3 text-right tabular-nums"><%= order_quantity(line.quantity_g, unit: line.quantity_unit) %></td>
+          <td class="px-4 py-3 text-right tabular-nums"><%= order_quantity(line.quantity_g) %></td>
           <% if receiving %>
             <td class="px-4 py-3 text-right tabular-nums">
               <% if line.received_g.positive? %>

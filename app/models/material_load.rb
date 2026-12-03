@@ -6,7 +6,10 @@ class MaterialLoad < ApplicationRecord
     "virgin_coex" => "Virgin Co-Ex",
     "virgin_mainex" => "Virgin Main-Ex",
     "pcw" => "PCW",
-    "regrind" => "Regrind"
+    "regrind" => "Regrind",
+    # Antiblock, silicone and anti-fog masterbatch, loaded as bags like any
+    # other and taken off stock by the recipe's additives share (Q51).
+    "additives" => "Additives"
   }.freeze
 
   # Working assumption, see PLAN.md §11 Q5 and Q49: the Co-Ex capping polymer
@@ -31,13 +34,15 @@ class MaterialLoad < ApplicationRecord
   def self.feed_label(feed) = FEEDS.fetch(feed.to_s)
 
   # The feed a bag usually goes on, from its material: in-house regrind,
-  # recycled flake on PCW, capping polymer on Co-Ex, other virgin on Main-Ex.
+  # recycled flake on PCW, Co-Ex (capping) polymer on Co-Ex, by its name or
+  # category, additives on Additives, other virgin on Main-Ex.
   def self.feed_for(material)
     return if material.nil?
+    return "additives" if material.material_category.additive?
     return "regrind" if material.internal?
     return "pcw" if material.recycled?
 
-    material.material_category.name.match?(/cap|co-?ex/i) ? "virgin_coex" : "virgin_mainex"
+    [ material.name, material.material_category.name ].any? { _1.match?(/cap|co-?ex/i) } ? "virgin_coex" : "virgin_mainex"
   end
 
   # Where else a bag is feeding right now ("line D2 PCW"), or nil. A bag is on

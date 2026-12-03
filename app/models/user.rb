@@ -39,7 +39,10 @@ class User < ApplicationRecord
     [ "PlanDraft", :started_by_id, "draft plan", "draft plans" ],
     [ "Device", :approved_by_id, "computer approved", "computers approved" ],
     [ "Device", :revoked_by_id, "computer revoked", "computers revoked" ],
-    [ "BackupCheck", :requested_by_id, "backup check", "backup checks" ]
+    [ "BackupCheck", :requested_by_id, "backup check", "backup checks" ],
+    [ "MeterReading", :user_id, "meter reading", "meter readings" ],
+    [ "LineStop", :stopped_by_id, "extruder stop recorded", "extruder stops recorded" ],
+    [ "LineStop", :restarted_by_id, "extruder restart recorded", "extruder restarts recorded" ]
   ].freeze
 
   # e.g. ["12 stock movements", "1 production log started"]

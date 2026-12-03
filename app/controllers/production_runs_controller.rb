@@ -46,8 +46,16 @@ class ProductionRunsController < ApplicationController
   end
 
   def update
+    # The End of run tab saves the trim and scrap weight as it's typed (autosave_controller.js).
+    if request.format.json?
+      return render(json: { message: "Saved" }) if @run.update(run_params)
+      return render(json: { error: "Not saved: #{@run.errors.full_messages.to_sentence.downcase_first}" }, status: :unprocessable_content)
+    end
+
     if @run.update(run_params)
       redirect_to return_to_finish? ? production_run_finish_path(@run) : @run, notice: "Despatch #{@run.despatch_number} was updated."
+    elsif return_to_finish? && run_params.key?(:scrap_kg)
+      redirect_to production_run_finish_path(@run), alert: "Trim and scrap #{@run.errors[:scrap_kg].first || "isn't a weight"}.", status: :see_other
     else
       render :edit, status: :unprocessable_content
     end
@@ -74,6 +82,6 @@ class ProductionRunsController < ApplicationController
 
     def run_params
       params.expect(production_run: %i[ technician_days technician_nights antiblock_batch_no silicone_batch_no
-                                        pe_film_batch_no special_instructions comments ])
+                                        pe_film_batch_no special_instructions comments scrap_kg ])
     end
 end

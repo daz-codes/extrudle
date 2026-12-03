@@ -56,16 +56,29 @@ class ImportTest < ActiveSupport::TestCase
     assert_equal supplier, Material.find_by!(name: "Nordic Clear").supplier
   end
 
-  test "product specs: new codes with line rates, paper gauge thickness, yes/no flags" do
-    text = "Code,Customer,Width (mm),Thickness,Silicone,Silicone %,PE,Antiblock,Anti-fog %,Reel limit,Max diameter (mm),Max reel (kg),D1 rate (kg/h),rate_d2\n" \
-           "imp-700-250,Brightform Packaging Ltd,700,.250,Underside,0.5,No,Yes,2,Max diameter,1000,\"1,100\",190,175\n"
+  test "product specs: new codes with line rates, paper gauge thickness, PE and percentages" do
+    text = "Code,Customer,Width (mm),Thickness,Silicone,Silicone %,PE,Antiblock %,Anti-fog %,Reel limit,Max diameter (mm),Max reel (kg),D1 rate (kg/h),rate_d2\n" \
+           "imp-700-250,Brightform Packaging Ltd,700,.250,Underside,0.5,PE peelable,0.3,2,Max diameter,1000,\"1,100\",190,175\n"
     result = import("product_specs", text)
     assert result.ok?, result.results.flat_map(&:errors).to_sentence
 
     spec = ProductSpec.find_by!(code: "IMP-700-250")
-    assert_equal [ 700, 250, "underside", 50, false, true, 200, 1_100_000 ],
-                 [ spec.width_mm, spec.thickness_micron, spec.silicone, spec.silicone_bp, spec.pe, spec.antiblock, spec.antifog_bp, spec.max_reel_g ]
+    assert_equal [ 700, 250, "underside", 50, "peelable", true, 30, 200, 1_100_000 ],
+                 [ spec.width_mm, spec.thickness_micron, spec.silicone, spec.silicone_bp, spec.pe, spec.antiblock, spec.antiblock_bp, spec.antifog_bp, spec.max_reel_g ]
     assert_equal({ "D1" => 190, "D2" => 175 }, spec.line_rates.includes(:line).to_h { [ _1.line.name, _1.kg_per_hour ] })
+  end
+
+  test "product specs: an older sheet's Antiblock Yes or No column" do
+    result = import("product_specs", "Code,Width (mm),Thickness,Max diameter (mm),Antiblock\nNEW-700-250,700,250,1000,Yes\n")
+    assert_not result.ok?
+    assert_includes result.results.flat_map(&:errors), "Antiblock % needs the percentage, like 0.5, not \"Yes\""
+
+    assert import("product_specs", "Code,Width (mm),Thickness,Max diameter (mm),Antiblock\nNEW-700-250,700,250,1000,0.5\n").ok?
+    assert import("product_specs", "Code,Antiblock\nNEW-700-250,Yes\n").ok?, "Yes keeps the percentage it has"
+    assert_equal [ true, 50 ], ProductSpec.find_by!(code: "NEW-700-250").then { [ _1.antiblock, _1.antiblock_bp ] }
+
+    assert import("product_specs", "Code,Antiblock\nNEW-700-250,No\n").ok?
+    assert_equal [ false, nil ], ProductSpec.find_by!(code: "NEW-700-250").then { [ _1.antiblock, _1.antiblock_bp ] }
   end
 
   test "product specs: a spec already on an order gets a new revision" do

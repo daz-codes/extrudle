@@ -36,10 +36,12 @@ class ScheduleBlock < ApplicationRecord
   validates :sales_order_line, presence: true, if: :job?
   validates :planned_g, numericality: { only_integer: true, greater_than: 0 }, if: :job?
   validates :sales_order_line, :planned_g, absence: true, unless: :job?
-  # A job's own bar colour; nil uses the customer's (JobColour.for).
+  # A job's own bar colour; nil is lime (JobColour.for).
   normalizes :colour, with: ->(c) { c.strip.presence }
   validates :colour, inclusion: { in: JobColour::NAMES }, allow_nil: true
   validates :colour, absence: true, unless: :job?
+  validates :recipe_bp, absence: true, unless: :job?
+  validate :recipe_adds_up, if: :recipe_bp
   validates :automatic, absence: { message: "is only for unlocked changeovers" }, unless: -> { changeover? && !locked? }
   validate :locked_blocks_do_not_overlap, if: :locked?
 
@@ -50,6 +52,16 @@ class ScheduleBlock < ApplicationRecord
 
   delegate :product_spec, to: :sales_order_line, allow_nil: true
   delegate :sales_order, to: :sales_order_line, allow_nil: true
+
+  # The job's recipe (3 Dec 2026): its own, else the last one a log used for
+  # the spec, else the standard mix with the spec's additives. A log copies it
+  # when it starts.
+  def recipe
+    return Recipe.new(recipe_bp, source: "Set for this job") if recipe_bp
+
+    last = Recipe.last_used_bp(product_spec)
+    last ? Recipe.new(last, source: "Last used for #{product_spec.code}") : Recipe.standard_for(product_spec)
+  end
 
   # The spec's own rate on this line, if it has one.
   def line_rate
@@ -93,6 +105,10 @@ class ScheduleBlock < ApplicationRecord
   end
 
   private
+    def recipe_adds_up
+      errors.add(:recipe_bp, "must have a share for each feed, adding up to 100%") unless Recipe.valid_shares?(recipe_bp)
+    end
+
     def duration_in_whole_slots
       return if duration_minutes.blank?
 

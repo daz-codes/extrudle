@@ -42,4 +42,10 @@ class ImportsControllerTest < ActionDispatch::IntegrationTest
     get imports_path
     assert_redirected_to floor_root_path
   end
+
+  test "customers can be imported with a short code" do
+    post run_import_path("customers"), params: { csv: "Name,Short code\nLVF Packaging Limited,lvf\n" }
+    assert_redirected_to import_path("customers")
+    assert_equal "LVF", Customer.find_by!(name: "LVF Packaging Limited").short_code
+  end
 end

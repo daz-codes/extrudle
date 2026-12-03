@@ -15,8 +15,8 @@ class StockControllerTest < ActionDispatch::IntegrationTest
   test "stock on hand by category, material and location" do
     get stock_path
     assert_response :success
-    assert_select "tr#stock_material_#{materials(:jade).id}", /1 t/
-    assert_select "tr#stock_material_#{materials(:jade).id}", /1\.1 t/ # on order
+    assert_select "tr#stock_material_#{materials(:jade).id}", /1,000 kg/
+    assert_select "tr#stock_material_#{materials(:jade).id}", /1,100 kg/ # on order
     assert_select "tr#stock_material_#{materials(:regrind).id}", /500 kg/
   end
 
@@ -47,9 +47,24 @@ class StockControllerTest < ActionDispatch::IntegrationTest
     assert_select "[role=alert]", /Quantity/
   end
 
+  test "goods in with each bag weighed (Q26)" do
+    order = purchase_orders(:albion_sent)
+    post purchase_order_receipts_path(order), params: { receipt: { purchase_order_line_id: purchase_order_lines(:albion_jade).id, bag_weights: [ "" ] } }
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /Enter the weight of each bag/
+
+    assert_difference -> { Lot.count } => 2 do
+      post purchase_order_receipts_path(order), params: { receipt: {
+        purchase_order_line_id: purchase_order_lines(:albion_jade).id, bag_weights: [ "612.5", "487.5", "" ],
+        received_on: Date.current, location: "on_site" } }
+    end
+    assert_equal [ 612_500, 487_500 ], Lot.order(:id).last(2).map(&:initial_g)
+    assert order.reload.received?
+  end
+
   test "a large delivery asks for confirmation, then goes through" do
     order = purchase_orders(:albion_sent)
-    params = { purchase_order_line_id: purchase_order_lines(:albion_jade).id, quantity_unit: "t", quantity: "22", bags: "2",
+    params = { purchase_order_line_id: purchase_order_lines(:albion_jade).id, quantity: "22,000", bags: "2",
                received_on: Date.current, location: "on_site" }
     assert_no_difference -> { Lot.count } do
       post purchase_order_receipts_path(order), params: { receipt: params }

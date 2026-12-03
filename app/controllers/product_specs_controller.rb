@@ -48,6 +48,14 @@ class ProductSpecsController < ApplicationController
     end
   end
 
+  # The suggested SKU for what's on the spec form so far, as plain text (blank
+  # until there's a width and thickness). ?id= is the spec being edited.
+  def sku
+    spec = ProductSpec.find_by(id: params[:id]) || ProductSpec.new
+    spec.assign_attributes(params.permit(:customer_id, :width_mm, :thickness_micron))
+    render plain: spec.suggested_sku.to_s
+  end
+
   # Read-only spec details for the order line form (loaded into a Turbo frame).
   def summary
     render partial: "product_specs/summary", locals: { spec: @product_spec }
@@ -60,9 +68,9 @@ class ProductSpecsController < ApplicationController
 
     def product_spec_params
       params.expect(product_spec: %i[
-        code customer_id width_mm thickness_micron material_type pe silicone silicone_pct antiblock antifog_pct
+        code customer_id width_mm thickness_micron material_type pe silicone silicone_pct antiblock antiblock_pct antifog antifog_pct
         core_inches core_orientation reel_limit max_diameter_mm max_reel_kg pallet_type reels_per_pallet
-        label_inside_core packaging_notes customer_part_no customer_tool_no customer_product_code
+        label_inside_core packaging_notes customer_part_no customer_tool_no
         customer_description active
       ])
     end

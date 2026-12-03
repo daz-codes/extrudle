@@ -7,8 +7,7 @@ module MaterialTestHelper
   end
 
   def capping_polymer
-    category = MaterialCategory.find_or_create_by!(name: "Capping polymer") { _1.position = 3 }
-    Material.find_or_create_by!(name: "EuroCap Co-Ex") { _1.material_category = category }
+    Material.find_or_create_by!(name: "EuroCap Co-Ex") { _1.material_category = material_categories(:virgin) } # Co-Ex by its name
   end
 
   def pcw_flake
@@ -33,10 +32,18 @@ module MaterialTestHelper
     run.reels.reset
   end
 
+  # set_recipe(run, "virgin_mainex" => "90", "regrind" => "10"), in percent.
+  def set_recipe(record, percentages)
+    shares = Recipe.new.parse(percentages)
+    assert shares, "the recipe adds up to 100%"
+    record.update!(recipe_bp: shares)
+  end
+
   def finish_cleanly(run)
     run.record_measurement(stage: "end_of_run", item: "width", actual: run.product_spec.width_mm.to_s)
     run.record_measurement(stage: "end_of_run", item: "thickness", actual: run.product_spec.thickness_micron.to_s)
     ProductionRun::Checklist.items("line_clearance").each_key { run.record_check(stage: "line_clearance", item: _1, passed: true) }
+    run.update!(scrap_g: 0) if run.scrap_g.nil?
     run.reload.finish!
   end
 end

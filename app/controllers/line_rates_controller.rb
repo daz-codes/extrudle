@@ -28,11 +28,24 @@ class LineRatesController < ApplicationController
       @product_spec = ProductSpec.find(params[:product_spec_id])
     end
 
+    # The spec page saves each rate as it's typed (autosave_controller.js, JSON).
     def save_and_redirect
-      if @line_rate.save
-        redirect_to @product_spec, notice: "Rate for line #{@line_rate.line.name} saved."
-      else
-        redirect_to @product_spec, alert: "Line #{@line_rate.line.name}: #{@line_rate.errors.full_messages.to_sentence}"
+      saved = @line_rate.save
+      respond_to do |format|
+        format.json do
+          if saved
+            render json: { message: "Saved: #{@line_rate.kg_per_hour} kg/h on #{@line_rate.line.name}" }
+          else
+            render json: { error: "Not saved: #{@line_rate.errors.full_messages.to_sentence.downcase_first}" }, status: :unprocessable_content
+          end
+        end
+        format.html do
+          if saved
+            redirect_to @product_spec, notice: "Rate for line #{@line_rate.line.name} saved."
+          else
+            redirect_to @product_spec, alert: "Line #{@line_rate.line.name}: #{@line_rate.errors.full_messages.to_sentence}"
+          end
+        end
       end
     end
 end

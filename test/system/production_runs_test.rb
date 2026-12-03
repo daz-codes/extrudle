@@ -10,13 +10,13 @@ class ProductionRunsTest < ApplicationSystemTestCase
     within("#production_line_#{lines(:d1).id}") { click_on "Start log" }
     wait_for_turbo
     fill_in "Despatch number", with: "731"
-    fill_in "Technician (days)", with: "Dave Hirst"
+    select "Dave Hirst", from: "Technician (days)"
     click_on "Start log"
 
     assert_text "Despatch 731 started"
-    click_on "Previous documents and labels removed: yes"
+    click_on "Previous documents and labels removed"
     assert_text "Previous documents and labels removed: yes."
-    click_on "Previous product cleared from the line: yes"
+    click_on "Previous product cleared from the line"
     assert_text "All done"
 
     fill_in "Thickness actual", with: ".252"

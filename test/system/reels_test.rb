@@ -13,18 +13,18 @@ class ReelsTest < ApplicationSystemTestCase
     wait_for_turbo
 
     fill_in "Weight", with: "1042.5"
-    fill_in "Initials", with: "dh"
+    select "DH · Dave Hirst", from: "Initials"
     click_on "Add reel"
     assert_text "Reel 1 added: 1,042.5 kg."
     assert_selector "h2", text: "Reel 2"
 
     # The weight box is focused again and the initials carried over.
     assert_equal "reel_weight_kg", page.evaluate_script("document.activeElement.id")
-    assert_field "Initials", with: "DH"
+    assert_select "Initials", selected: "DH · Dave Hirst"
     fill_in "Weight", with: "1061"
     click_on "Add reel"
     assert_text "Reel 2 added"
-    assert_text "2.1035 t"
+    assert_text "2,103.5 kg"
     assert_text "21%"
 
     # A scanner types the lot code and presses Enter.
@@ -45,15 +45,20 @@ class ReelsTest < ApplicationSystemTestCase
     click_on "Record thickness"
     # Each answer reloads the page: wait for it before the next click.
     [ "Materials cleared from the line", "Log, labels and documents removed", "Line cleared for the next micron" ].each do |check|
-      click_on "#{check}: yes"
+      click_on check
       assert_text "#{check}: yes."
     end
     assert_text "All done"
 
+    # Saved as it's typed, and the page refreshes so Finish log can be pressed.
+    fill_in "Weighed", with: "46.5\n"
+    within("section[aria-labelledby=scrap-heading]") { assert_text "Saved" }
+    assert_button "Finish log", disabled: false
     accept_confirm { click_on "Finish log" }
     assert_text "Despatch 731 is finished: 2 reels, 2,103.5 kg."
     assert_no_button "Finish log"
-    within("section[aria-labelledby=use-heading]") { assert_text "2,103.5 kg" }
-    assert_equal 5_000_000 - 2_103_500, jade.reload.quantity_g
+    within("section[aria-labelledby=scrap-heading]") { assert_text "46.5 kg" }
+    within("section[aria-labelledby=use-heading]") { assert_text "2,150 kg" } # reels and the trim and scrap (Q46)
+    assert_equal 5_000_000 - 2_150_000, jade.reload.quantity_g
   end
 end

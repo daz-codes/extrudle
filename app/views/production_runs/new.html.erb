@@ -23,8 +23,8 @@
   </div>
 
   <div class="grid gap-5 sm:grid-cols-2">
-    <%= form.text_row :technician_days, label: "Technician (days)" %>
-    <%= form.text_row :technician_nights, label: "Technician (nights)" %>
+    <%= form.select_row :technician_days, StaffMember.name_options(start.technician_days), label: "Technician (days)", select_options: { include_blank: "Choose" } %>
+    <%= form.select_row :technician_nights, StaffMember.name_options(start.technician_nights), label: "Technician (nights)", select_options: { include_blank: "Choose" } %>
   </div>
 
   <fieldset class="space-y-3">
@@ -32,7 +32,7 @@
     <div class="grid gap-5 sm:grid-cols-3">
       <%= form.text_row :antiblock_batch_no, label: "Antiblock", hint: (block.product_spec.antiblock ? nil : "Not on this spec") %>
       <%= form.text_row :silicone_batch_no, label: "Silicone", hint: (block.product_spec.silicone_none? ? "Not on this spec" : nil) %>
-      <%= form.text_row :pe_film_batch_no, label: "PE film", hint: (block.product_spec.pe ? nil : "Not on this spec") %>
+      <%= form.text_row :pe_film_batch_no, label: "PE film", hint: (block.product_spec.pe_none? ? "Not on this spec" : nil) %>
     </div>
     <p class="field-hint">These can be filled in later too.</p>
   </fieldset>

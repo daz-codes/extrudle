@@ -317,7 +317,8 @@
 
   /* Spec form: hide fields that don't apply, without JavaScript. The model clears their values too. */
   .silicone-fields:has(input[value="none"]:checked) .js-silicone-pct,
-  .reel-limit-fields:has(input[value="max_roll_on_side"]:checked) .js-max-diameter {
+  .reel-limit-fields:has(input[value="max_roll_on_side"]:checked) .js-max-diameter,
+  .tick-fields:has(input[type="checkbox"]:not(:checked)) .js-tick-pct {
     display: none;
   }
 }
@@ -560,4 +561,14 @@
   @bottom-right {
     content: none;
   }
+}
+
+/* Charts (Slice 15): a point grows under the pointer; its <title> is the tooltip. */
+@layer components {
+  .chart-point circle:last-of-type { transition: r 120ms; }
+  .chart-point:hover circle:last-of-type,
+  .chart-point:active circle:last-of-type { r: 6; }
+  .chart-bar path { transition: opacity 120ms; }
+  .chart-bar:hover path,
+  .chart-bar:active path { opacity: 0.75; }
 }
