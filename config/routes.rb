@@ -76,6 +76,10 @@ Rails.application.routes.draw do
     resource :recipe, controller: "job_recipes", only: %i[ update destroy ]
   end
 
+  # Production reports (Slice 15): output by year and month, and the daily meter readings.
+  resources :production_reports, path: "reports/production", param: :month, only: %i[ index show ]
+  resource :meter_readings, path: "meter-readings", only: %i[ show update ]
+
   resources :production_runs, path: "production", except: :destroy do
     get :blank, on: :collection
     resources :checks, controller: "run_checks", only: :create
