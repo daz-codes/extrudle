@@ -1,6 +1,6 @@
 class Admin::UsersController < ApplicationController
   require_role :admin
-  before_action :set_user, only: %i[ edit update ]
+  before_action :set_user, only: %i[ edit update destroy ]
 
   def index
     @users = User.by_name
@@ -37,6 +37,18 @@ class Admin::UsersController < ApplicationController
       redirect_to admin_users_path, notice: "#{@user.name} was updated."
     else
       render :edit, status: :unprocessable_content
+    end
+  end
+
+  # Only users with no history can be deleted (User#destroy_unless_used);
+  # anyone else is deactivated, so their records keep their name.
+  def destroy
+    if @user == Current.user
+      redirect_to edit_admin_user_path(@user), alert: "You can't delete yourself. Ask another admin.", status: :see_other
+    elsif @user.destroy_unless_used
+      redirect_to admin_users_path, notice: "#{@user.name} was deleted.", status: :see_other
+    else
+      redirect_to edit_admin_user_path(@user), alert: @user.errors.full_messages.to_sentence, status: :see_other
     end
   end
 
