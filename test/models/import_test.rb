@@ -68,6 +68,19 @@ class ImportTest < ActiveSupport::TestCase
     assert_equal({ "D1" => 190, "D2" => 175 }, spec.line_rates.includes(:line).to_h { [ _1.line.name, _1.kg_per_hour ] })
   end
 
+  test "product specs: an older sheet's Antiblock Yes or No column" do
+    result = import("product_specs", "Code,Width (mm),Thickness,Max diameter (mm),Antiblock\nNEW-700-250,700,250,1000,Yes\n")
+    assert_not result.ok?
+    assert_includes result.results.flat_map(&:errors), "Antiblock % needs the percentage, like 0.5, not \"Yes\""
+
+    assert import("product_specs", "Code,Width (mm),Thickness,Max diameter (mm),Antiblock\nNEW-700-250,700,250,1000,0.5\n").ok?
+    assert import("product_specs", "Code,Antiblock\nNEW-700-250,Yes\n").ok?, "Yes keeps the percentage it has"
+    assert_equal [ true, 50 ], ProductSpec.find_by!(code: "NEW-700-250").then { [ _1.antiblock, _1.antiblock_bp ] }
+
+    assert import("product_specs", "Code,Antiblock\nNEW-700-250,No\n").ok?
+    assert_equal [ false, nil ], ProductSpec.find_by!(code: "NEW-700-250").then { [ _1.antiblock, _1.antiblock_bp ] }
+  end
+
   test "product specs: a spec already on an order gets a new revision" do
     spec = product_specs(:bf_700)
     result = import("product_specs", "Code,Packaging notes\n#{spec.code},Corner boards on every pallet\n")
