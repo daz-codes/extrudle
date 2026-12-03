@@ -7,7 +7,7 @@ class DispatchTest < ApplicationSystemTestCase
   test "make a delivery note from finished pallets, dispatch it and export it to Sage" do
     order_line = sales_order_lines(:bf_open_700)
     order_line.product_spec.update_columns(reels_per_pallet: 2)
-    order_line.update_columns(price_per_tonne_cents: 165_000)
+    order_line.update_columns(price_per_tonne_mills: 1_650_000)
     order_line.sales_order.customer.update!(sage_account_ref: "BRIGHT01")
     run = run_with_pallets(pallets: [ [ 500, 500 ], [ 400 ] ], finish: true)
     sign_in users(:office)

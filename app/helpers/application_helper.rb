@@ -18,6 +18,12 @@ module ApplicationHelper
     number_to_currency(Money.to_major(cents), unit: Money.symbol(currency), precision: 2)
   end
 
+  # A price per tonne in mills, to 3 places: price_per_tonne(1_234_567, "GBP") => "£1,234.567"
+  def price_per_tonne(mills, currency)
+    return "—" if mills.nil?
+    number_to_currency(BigDecimal(mills) / Money::MILLS, unit: Money.symbol(currency), precision: 3)
+  end
+
   def nav_link(label, path, active: current_page?(path))
     link_to label, path, class: "nav-link", aria: { current: (active ? "page" : nil) }
   end

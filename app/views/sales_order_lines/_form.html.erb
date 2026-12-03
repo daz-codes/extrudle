@@ -17,7 +17,7 @@
     <%= form.text_row :customer_batch_no, hint: "If the customer sends one." %>
     <% currency = line.persisted? ? line.currency : order.customer.currency %>
     <%= form.text_row :price_per_tonne, inputmode: "decimal", suffix: "#{Money.symbol(currency)}/t",
-          hint: "Optional. In #{currency}." %>
+          hint: "Optional. In #{currency}, up to 3 decimal places." %>
   </div>
 
   <div class="flex flex-wrap gap-3">

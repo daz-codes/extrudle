@@ -2,7 +2,7 @@ bf_open_700:
   sales_order: bf_open
   product_spec: bf_700
   quantity_g: 10000000
-  price_per_tonne_cents: 185000
+  price_per_tonne_mills: 1850000
 
 bf_overdue_700:
   sales_order: bf_overdue
