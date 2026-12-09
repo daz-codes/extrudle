@@ -1,3 +1,31 @@
 <% content_for :title, "Edit #{@user.name}" %>
 <h1 class="page-title mb-6">Edit <%= @user.name %></h1>
 <%= render "form", user: @user %>
+
+<% unless @user == Current.user %>
+  <section class="card mt-6 max-w-2xl space-y-4 p-6" aria-labelledby="remove_user">
+    <h2 id="remove_user" class="section-title">Remove <%= @user.name %></h2>
+    <% if @user.active? %>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-ink-700">Deactivating stops them signing in and signs them out everywhere. Their records keep their name, and they can be reactivated.</p>
+        <%= button_to "Deactivate", admin_user_path(@user), method: :patch, params: { user: { active: "0" } }, class: "btn btn-secondary",
+              form: { data: { turbo_confirm: "Deactivate #{@user.name}? They'll be signed out everywhere." } } %>
+      </div>
+    <% else %>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-ink-700"><%= @user.name %> is deactivated and can't sign in.</p>
+        <%= button_to "Reactivate", admin_user_path(@user), method: :patch, params: { user: { active: "1" } }, class: "btn btn-secondary" %>
+      </div>
+    <% end %>
+    <% history = @user.history %>
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-4">
+      <% if history.empty? %>
+        <p class="text-ink-700">They haven't recorded anything, so they can be deleted for good.</p>
+        <%= button_to "Delete user", admin_user_path(@user), method: :delete, class: "btn btn-danger",
+              form: { data: { turbo_confirm: "Delete #{@user.name} for good? This can't be undone." } } %>
+      <% else %>
+        <p class="text-ink-700">Can't be deleted: they have <%= history.to_sentence %>. Deactivate them instead.</p>
+      <% end %>
+    </div>
+  </section>
+<% end %>

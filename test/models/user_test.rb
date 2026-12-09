@@ -41,4 +41,21 @@ class UserTest < ActiveSupport::TestCase
   test "initials" do
     assert_equal "EA", users(:floor).initials
   end
+
+  test "history covers every table that records a user, apart from sign-in sessions" do
+    recorded = ActiveRecord::Base.connection.tables.flat_map do |table|
+      ActiveRecord::Base.connection.foreign_keys(table).select { _1.to_table == "users" }.map { [ table, _1.column ] }
+    end
+    listed = User::HISTORY.map { |model, column| [ model.constantize.table_name, column.to_s ] }
+    assert_equal (recorded - [ [ "sessions", "user_id" ] ]).sort, listed.sort
+  end
+
+  test "history lists what a user has recorded" do
+    user = users(:office)
+    assert user.deletable?
+    PlanDraft.start!(user:)
+    assert_equal [ "1 draft plan" ], user.history
+    assert_not user.destroy_unless_used
+    assert User.exists?(user.id)
+  end
 end
