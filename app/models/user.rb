@@ -41,8 +41,7 @@ class User < ApplicationRecord
     [ "Device", :revoked_by_id, "computer revoked", "computers revoked" ],
     [ "BackupCheck", :requested_by_id, "backup check", "backup checks" ],
     [ "MeterReading", :user_id, "meter reading", "meter readings" ],
-    [ "LineStop", :stopped_by_id, "extruder stop recorded", "extruder stops recorded" ],
-    [ "LineStop", :restarted_by_id, "extruder restart recorded", "extruder restarts recorded" ]
+    [ "FloorSwap", :user_id, "move on the floor plan", "moves on the floor plan" ]
   ].freeze
 
   # e.g. ["12 stock movements", "1 production log started"]
