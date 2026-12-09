@@ -19,7 +19,7 @@ class Stock::OnHand
       end
       rows.reject { _1.empty? && !_1.material.active? }
           .group_by { _1.material.material_category }
-          .sort_by { |category, _| [ category.position, category.name ] }
+          .sort_by { |category, _| [ MaterialCategory::KINDS.keys.index(category.kind), category.position, category.name ] }
           .map { |category, category_rows| Group.new(category:, rows: category_rows) }
     end
   end
