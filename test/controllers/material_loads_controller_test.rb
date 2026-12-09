@@ -23,7 +23,7 @@ class MaterialLoadsControllerTest < ActionDispatch::IntegrationTest
   test "a floor user loads a bag by its code" do
     post production_run_material_loads_path(@run), params: { material_load: { lot_code: lots(:regrind_bag).code.downcase, initials: "dh" } }
     assert_redirected_to production_run_material_loads_path(@run)
-    assert_equal "#{lots(:regrind_bag).code} (Regrind chip) is on Regrind from reel 1.", flash[:notice]
+    assert_equal "#{lots(:regrind_bag).code} (Regrind chip) is on Regrind, #{ApplicationController.helpers.kg(lots(:regrind_bag).quantity_g)} as it went on.", flash[:notice]
     load = @run.material_loads.sole
     assert_equal [ "regrind", "DH", users(:floor) ], [ load.feed, load.initials, load.user ]
   end

@@ -1,0 +1,72 @@
+<%# locals: (board:) %>
+<%# One line's queue: a card per job with the same details as the production manager's paper plan (form 5.4.1.1), plus our times.
+    Cards drag (from anywhere but their buttons) within the line or onto the other line (plan_list_controller.js);
+    ▲ ▼ and "→ D2" do the same from the keyboard. %>
+<% line = board.line %>
+<% movable = @read_only ? [] : board.blocks.reject { _1.locked? || _1.automatic? || _1.started? } %>
+<% queue = board.blocks.reject { _1.locked? || _1.automatic? } %>
+<% others = @lines - [ line ] %>
+<%# Only this week onwards: anything finished before this Monday's day shift is left out (Daz, 4 Dec 2026). %>
+<% week_from = ProductionDay.start_of(Date.current.beginning_of_week) %>
+<% shown = board.blocks.reject { _1.ends_at <= week_from && plan_card_state(_1).in?(%w[ done paused ]) } %>
+<section class="card min-w-0 p-4" aria-labelledby="<%= dom_id(line, :list_heading) %>">
+  <div class="mb-3 flex flex-wrap items-baseline justify-between gap-3">
+    <h2 id="<%= dom_id(line, :list_heading) %>" class="section-title-lg">Line <%= line.name %></h2>
+    <p class="font-mono text-sm text-ink-600">
+      <%= pluralize(board.blocks.count(&:job?), "job") %><% if board.blocks.any? %> · until <%= plan_time(board.blocks.map(&:ends_at).max) %><% end %>
+    </p>
+  </div>
+
+  <% if @read_only %>
+    <p class="mb-3 rounded-[11px] border border-lemon-400 bg-lemon-100 p-3 text-sm text-ink-900">
+      <strong>Read only:</strong> this is the live plan, and a new plan is being drafted. To move jobs, <%= link_to "go back to the draft", planner_path_for(@line, @week_start), class: "link font-semibold" %>.
+    </p>
+  <% end %>
+  <ol class="space-y-2" data-plan-list-target="body" data-line-id="<%= line.id %>" data-line-name="<%= line.name %>" aria-label="Line <%= line.name %> queue">
+    <% if (earlier = board.blocks.size - shown.size).positive? %>
+      <li class="px-1 text-sm text-ink-600"><%= earlier %> finished before this week, not shown.</li>
+    <% end %>
+    <% shown.each do |block| %>
+      <% warnings = board.warnings[block] || [] %>
+      <% late = warnings.any? { _1.code == :late } %>
+      <% can_drag = movable.include?(block) && draggable_block?(block) %>
+      <% state = plan_card_state(block, late:) %>
+      <li id="<%= dom_id(block) %>" data-block-id="<%= block.id %>" data-label="<%= block %>" data-state="<%= state %>"
+          <% if can_drag %>data-place-url="<%= place_schedule_block_path(block) %>" data-action="pointerdown->plan-list#press"<% end %>
+          <%= "data-fixed=true" if block.locked? %> <%= "data-started=true" if block.started? %>
+          class="plan-card plan-card-<%= state %> <%= "plan-card-draggable" if can_drag %> flex gap-2 rounded-[14px] border p-4 <%= block.job? ? "border-ink-200 bg-surface" : "border-dashed border-ink-300 bg-ink-50" %> <%= "bg-lemon-50" if block.job? && block.sales_order.urgent? && state == "planned" %>"
+          <% if block.job? && (colour = plan_card_colour(block)) %>style="border-left: 12px solid var(--color-<%= colour %>)"<% end %>>
+        <% if block.locked? %>
+          <span class="flex w-6 shrink-0 justify-center pt-0.5 text-ink-500" title="Fixed at a time"><%= lock_icon %></span>
+        <% end %>
+
+        <div class="min-w-0 flex-1">
+          <% actions = capture do %>
+            <% if movable.include?(block) %>
+              <% index = queue.index(block) %>
+              <%= button_to "▲ Earlier", place_schedule_block_path(block, line_id: line.id, before_id: queue[index - 1].id, week: @week_start.iso8601, view: "list"), method: :patch,
+                    class: "btn btn-secondary px-3", disabled: index.zero?, aria: { label: "Move #{block_title(block)} earlier" } %>
+              <%= button_to "▼ Later", place_schedule_block_path(block, line_id: line.id, before_id: queue[index + 2]&.id, week: @week_start.iso8601, view: "list"), method: :patch,
+                    class: "btn btn-secondary px-3", disabled: index == queue.size - 1, aria: { label: "Move #{block_title(block)} later" } %>
+              <% others.each do |other| %>
+                <%= button_to "→ #{other.name}", place_schedule_block_path(block, line_id: other.id, week: @week_start.iso8601, view: "list"), method: :patch,
+                      class: "btn btn-secondary px-3", aria: { label: "Move #{block_title(block)} to line #{other.name}" } %>
+              <% end %>
+            <% end %>
+            <% unless block.automatic? || @read_only %>
+              <%= link_to "Edit", edit_schedule_block_path(block, week: @week_start.iso8601), class: "btn btn-secondary px-3",
+                    data: { turbo_frame: "_top" }, aria: { label: "Edit #{block_title(block)}" } %>
+            <% end %>
+          <% end %>
+          <%= render "planner/card_body", block:, state:, late:, warnings:, actions:, detail: true, links: true %>
+        </div>
+      </li>
+    <% end %>
+    <% if board.blocks.empty? %>
+      <li data-empty="true" class="rounded-[14px] border border-dashed border-ink-300 px-5 py-8 text-center text-ink-600">
+        Nothing planned on line <%= line.name %>.<%= " Add a job from Orders to plan, or drag one here." unless @read_only %>
+      </li>
+    <% end %>
+  </ol>
+
+</section>

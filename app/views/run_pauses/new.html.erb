@@ -1,0 +1,21 @@
+<% run = @run %>
+<% content_for :title, "Pause despatch #{run.despatch_number}" %>
+<h1 class="page-title mb-2">Pause despatch <%= run.despatch_number %></h1>
+<p class="mb-6 max-w-3xl text-ink-700">
+  <%= run.customer.name %> · <%= run.product_spec %> on line <%= run.line.name %>: <%= pluralize(run.reels.size, "reel") %>, <%= kg(run.total_g) %> made so far.
+  Pausing ends this log with what's made (the bags used come off stock) and puts the rest of the order back in the queue, so the line can start a more important job.
+</p>
+
+<%= form_with model: @pause, scope: :pause, url: production_run_pause_path(run), class: "card max-w-2xl space-y-5 p-6" do |form| %>
+  <%= form.error_summary %>
+  <div>
+    <%= form.label :at, "Paused at", class: "field-label" %>
+    <%= form.datetime_local_field :at, value: @pause.at&.strftime("%Y-%m-%dT%H:%M"), required: true, class: "field-input max-w-72" %>
+    <p class="field-hint">UK time.</p>
+  </div>
+  <%= form.text_area_row :reason, label: "Why", rows: 2, hint: "Optional, e.g. urgent order for Brightform. It goes on the log." %>
+  <div class="flex flex-wrap gap-3">
+    <%= form.submit "Pause job", class: "btn btn-danger min-h-14 px-8" %>
+    <%= link_to "Cancel", production_home_path, class: "btn btn-secondary min-h-14" %>
+  </div>
+<% end %>

@@ -1,8 +1,52 @@
 <% content_for :title, "Floor" %>
 
-<h1 class="page-title mb-6">Plant floor</h1>
+<h1 class="page-title mb-6">Upcoming Jobs</h1>
 
-<%= render "production_runs/board", board: @board %>
+<div class="grid gap-6 lg:grid-cols-2">
+  <% @lines.each do |line| %>
+    <% blocks = @blocks.fetch(line) %>
+    <% waiting = blocks.reject { _1.locked? || _1.automatic? || _1.started? } %>
+    <% running = blocks.find { _1.production_run&.running? }&.production_run %>
+    <% next_job = running ? nil : waiting.find(&:job?) %>
+    <section id="<%= dom_id(line, :production) %>" class="card p-4" aria-labelledby="<%= dom_id(line, :production_heading) %>">
+      <div class="mb-3 flex items-center justify-between gap-3">
+        <h2 id="<%= dom_id(line, :production_heading) %>" class="section-title-lg">Line <%= line.name %></h2>
+        <% if running %><span class="badge badge-lime">Running</span><% else %><span class="badge badge-quiet">No log open</span><% end %>
+      </div>
+      <ol class="space-y-3">
+        <% blocks.each do |block| %>
+          <% late = block.job? && block.ends_at > block.sales_order.deadline %>
+          <% state = plan_card_state(block, late:) %>
+          <li id="<%= dom_id(block, :floor) %>" class="plan-card plan-card-<%= state %> rounded-[14px] border border-ink-200 bg-surface p-4 text-lg"
+              <% if block.job? && (colour = plan_card_colour(block)) %>style="border-left: 12px solid var(--color-<%= colour %>)"<% end %>>
+            <% actions = capture do %>
+              <% if (run = block.production_run)&.running? %>
+                <%= link_to "Enter reels", production_run_reels_path(run), class: "btn btn-accent min-h-14 px-5" %>
+                <%= link_to "Load material", production_run_material_loads_path(run), class: "btn btn-secondary min-h-14 px-5" %>
+                <%= link_to "Open log", run, class: "btn btn-secondary min-h-14 px-5" %>
+                <%= link_to "Pause job", new_production_run_pause_path(run), class: "btn btn-danger min-h-14 px-5",
+                      aria: { label: "Pause despatch #{run.despatch_number} on line #{line.name}" } %>
+              <% elsif block == next_job %>
+                <%= link_to "Start log", new_production_run_path(block: block.id), class: "btn btn-primary min-h-14 px-5" %>
+              <% end %>
+              <% if (index = waiting.index(block)) %>
+                <%= button_to "▲ Earlier", move_floor_plan_path(id: block.id, direction: "up"), method: :patch, class: "btn btn-secondary min-h-14 px-5",
+                      disabled: index.zero?, aria: { label: "Move #{block_title(block)} earlier" } %>
+                <%= button_to "▼ Later", move_floor_plan_path(id: block.id, direction: "down"), method: :patch, class: "btn btn-secondary min-h-14 px-5",
+                      disabled: index == waiting.size - 1, aria: { label: "Move #{block_title(block)} later" } %>
+              <% end %>
+            <% end %>
+            <%= render "planner/card_body", block:, state:, late:, actions: %>
+            <% if running && block.production_run == running %>
+              <p class="mt-2 text-base text-ink-600 tabular-nums">Despatch <%= running.despatch_number %> · <%= pluralize(running.reels.size, "reel") %>, <%= order_quantity(running.total_g) %> made</p>
+            <% end %>
+          </li>
+        <% end %>
+        <% if blocks.empty? %><li class="rounded-[14px] border border-dashed border-ink-300 p-6 text-center text-ink-600">Nothing planned in the next <%= Floor::PlanSwap::DAYS %> days.</li><% end %>
+      </ol>
+    </section>
+  <% end %>
+</div>
 
 <div class="mt-10 grid gap-4 sm:grid-cols-2">
   <%= link_to "Goods in", floor_deliveries_path, class: "btn btn-primary min-h-20 w-full text-xl" %>

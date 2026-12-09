@@ -100,7 +100,7 @@ class ProductionRunMaterialTest < ActiveSupport::TestCase
 
   # Allocation ---------------------------------------------------------------
 
-  test "output is split by recipe, then across a feed's bags by the reels they fed, to the gram" do
+  test "older loads without a loaded weight split across a feed's bags by the reels they fed, to the gram" do
     set_recipe(@run, "virgin_coex" => "15", "virgin_mainex" => "50", "pcw" => "25", "regrind" => "10")
     capping, flake, regrind = bag(capping_polymer), bag(pcw_flake), bag(materials(:regrind))
     [ @jade, capping, flake, regrind ].each { load_bag(@run, _1) }
@@ -108,11 +108,36 @@ class ProductionRunMaterialTest < ActiveSupport::TestCase
     jade_two = bag(materials(:jade))
     load_bag(@run, jade_two)
     add_reels(@run, "1,000.001")
+    @run.material_loads.update_all(loaded_g: nil) # as recorded before 4 Dec 2026
 
     use = @run.reload.material_use
     assert_equal({ "virgin_coex" => 600_001, "virgin_mainex" => 2_000_002, "pcw" => 1_000_001, "regrind" => 400_000 }, use.feed_totals)
     assert_equal 4_000_004, use.total_g
     assert_equal({ @jade => 1_500_002, jade_two => 500_000, capping => 600_001, flake => 1_000_001, regrind => 400_000 }, use.by_lot)
+  end
+
+  test "bags with their loaded weight are used up in the order they went on, the last taking the rest" do
+    set_recipe(@run, "virgin_mainex" => "100")
+    load_bag(@run, @jade, weight_kg: "640") # a part-used bag
+    add_reels(@run, 500)
+    jade_two = bag(materials(:jade))
+    load_bag(@run, jade_two, weight_kg: "1,000")
+    add_reels(@run, 900)
+
+    load = @run.reload.material_loads.first
+    assert_equal 640_000, load.loaded_g
+    assert_equal({ @jade => 640_000, jade_two => 760_000 }, @run.material_use.by_lot)
+
+    @run.update!(scrap_kg: "1000") # more than the last bag held: it still takes the rest
+    assert_equal({ @jade => 640_000, jade_two => 1_760_000 }, ProductionRun.find(@run.id).material_use.by_lot)
+  end
+
+  test "a bag's loaded weight is its weight in stock unless typed" do
+    loaded = load_bag(@run, @jade)
+    assert_equal @jade.quantity_g, loaded.loaded_g
+    bad = ProductionRun::LoadMaterial.new(run: @run, lot_code: bag(materials(:regrind)).code, weight_kg: "lots")
+    assert_not bad.valid?
+    assert_includes bad.errors[:weight_kg], "isn't a weight in kg"
   end
 
   # The only bag recorded, so Main-Ex takes the whole output.

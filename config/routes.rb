@@ -72,16 +72,9 @@ Rails.application.routes.draw do
     member do
       patch :move
       patch :drop
+      patch :place
     end
     resource :recipe, controller: "job_recipes", only: %i[ update destroy ]
-  end
-
-  # An extruder stopped unexpectedly, and running again (Daz, 4 Dec 2026).
-  resources :line_stops, path: "line-stops", only: %i[ new create ] do
-    member do
-      get :restart, action: :edit_restart
-      patch :restart
-    end
   end
 
   # Production reports (Slice 15): output by year and month, and the daily meter readings.
@@ -97,6 +90,7 @@ Rails.application.routes.draw do
     resources :reels, only: %i[ index create edit update destroy ]
     resource :finish, controller: "run_finishes", only: %i[ show create ]
     resource :recipe, controller: "run_recipes", only: :update
+    resource :pause, controller: "run_pauses", only: %i[ new create ]
   end
 
   get "dispatch" => "dispatch#show", as: :dispatch
@@ -111,6 +105,10 @@ Rails.application.routes.draw do
   get "floor" => "floor#show", as: :floor_root
   namespace :floor do
     resources :deliveries, only: %i[ index show ]
+    # The next few days of each line's plan; the floor can swap jobs (Daz, 4 Dec 2026).
+    resource :plan, only: :show do
+      patch "blocks/:id/move", action: :move, as: :move
+    end
   end
   get "help" => "help#show", as: :help
 

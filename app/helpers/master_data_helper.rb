@@ -45,11 +45,11 @@ module MasterDataHelper
 
   def silicone_summary(spec)
     return "None" if spec.silicone_none?
-    "#{spec.silicone.humanize} #{spec.silicone_pct}%"
+    [ spec.silicone.humanize, ("#{spec.silicone_pct}%" if spec.silicone_bp) ].compact.join(" ")
   end
 
   def reel_size_summary(spec)
-    limit = spec.max_roll_on_side? ? "Max roll on side" : "Max #{mm(spec.max_diameter_mm)} dia."
+    limit = spec.max_roll_on_side? ? "Max roll on side" : ("Max #{mm(spec.max_diameter_mm)} dia." if spec.max_diameter_mm)
     [ limit, (kg(spec.max_reel_g) if spec.max_reel_g) ].compact.join(" · ")
   end
 end

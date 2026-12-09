@@ -2,7 +2,7 @@
 <% content_for :title, "End of run · despatch #{run.despatch_number}" %>
 <%= render "production_runs/header", run:, current: :finish %>
 
-<% if run.finished? %>
+<% if run.ended? %>
   <section class="card mb-6 border-ok-600/30 bg-ok-50 p-5">
     <h2 class="section-title mb-2">Finished</h2>
     <p class="text-ink-900">

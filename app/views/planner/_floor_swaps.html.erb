@@ -1,0 +1,20 @@
+<%# Jobs the floor moved in the last week (Floor::PlanSwap), and anything it made late; folded to keep the planner short. %>
+<% swaps = FloorSwap.recent.includes(:user, :line).limit(30).to_a %>
+<% if swaps.any? %>
+  <% made_late = swaps.count(&:made_late) %>
+  <details class="card mb-6 p-5" aria-labelledby="floor-swaps-heading">
+    <summary class="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+      <h2 id="floor-swaps-heading" class="section-title inline">Changes from the floor this week</h2>
+      <span class="ml-2 text-sm text-ink-700"><%= pluralize(swaps.size, "move") %><%= ", #{made_late} making a job late" if made_late.positive? %> · latest <%= l(swaps.first.created_at, format: "%a %H:%M") %>. Show</span>
+    </summary>
+    <ul class="mt-3 space-y-2">
+      <% swaps.each do |swap| %>
+        <li class="text-sm">
+          <span class="font-mono text-ink-600"><%= l(swap.created_at, format: "%a %-d %b %H:%M") %></span>
+          · Line <%= swap.line.name %>: <%= swap.summary %><%= " by #{swap.user.name}" if swap.user %>
+          <% if swap.made_late %><div class="mt-1 text-bad-700"><span class="badge bg-bad-50 text-bad-700 mr-1">Late</span><%= swap.made_late.lines.join("; ") %></div><% end %>
+        </li>
+      <% end %>
+    </ul>
+  </details>
+<% end %>

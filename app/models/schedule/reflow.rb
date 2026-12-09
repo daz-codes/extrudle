@@ -1,6 +1,9 @@
 # Recalculates the times on one line's queue (PLAN.md §3).
 #
 # * Locked blocks (e.g. a booked engineer visit) never move.
+# * A job that hasn't started never starts before Schedule.not_before: now, and
+#   a week before its required date (Daz, 4 Dec 2026). The line sits idle
+#   until then if nothing else is queued.
 # * Unlocked blocks run back to back in queue order from the line's start,
 #   flowing around locked blocks. A block that would overlap a locked block
 #   starts after it instead; jobs aren't split (PLAN.md §11 Q15), so the line
@@ -38,6 +41,7 @@ class Schedule::Reflow
     cursor = Schedule.snap_up(anchor)
     queue(flowing).each do |block|
       block.refresh_duration
+      cursor = [ cursor, Schedule.not_before(block) ].compact.max
       cursor = first_free_start(cursor, block.duration_minutes, locked)
       block.place_at(cursor)
       cursor = block.ends_at

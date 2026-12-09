@@ -27,7 +27,7 @@ class Pallet
   # Ready to go: the log is finished, a later pallet has been started, or it
   # holds the spec's reels per pallet. Working assumption, see PLAN.md §11 Q64.
   def complete?
-    return true if run.finished?
+    return true if run.ended?
     return true if run.reels.any? { _1.pallet_no && _1.pallet_no > pallet_no }
 
     per_pallet = product_spec.reels_per_pallet

@@ -18,7 +18,7 @@
         <% if load %>
           <p class="mt-2 font-mono text-lg font-semibold"><%= load.lot.code %></p>
           <p class="text-ink-700"><%= load.lot.material.name %><%= " · #{bag_reference(load.lot)}" if bag_reference(load.lot) %></p>
-          <p class="text-sm text-ink-600 tabular-nums">Reels <%= reel_range_text(run.reel_range(load)) %></p>
+          <p class="text-sm text-ink-600 tabular-nums"><%= load.loaded_g ? "#{kg(load.loaded_g)} when loaded" : load_amount_text(run, load) %></p>
           <% if load.lot.emptied? %>
             <p class="mt-2"><span class="badge badge-quiet">Marked empty</span></p>
           <% elsif run.running? %>
@@ -44,7 +44,8 @@
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr] lg:items-end">
         <%= form.text_row :lot_code, label: "Lot code", autocomplete: "off", list: "loadable_lots", placeholder: "L-#{Date.current.year}-000123",
               class: "field-input font-mono text-xl uppercase", data: { controller: "autofocus" } %>
-        <%= form.number_row :from_reel_no, label: "From reel", min: 1, inputmode: "numeric", class: "field-input font-mono text-xl" %>
+        <%= form.text_row :weight_kg, label: "Weight", suffix: "kg", inputmode: "decimal", autocomplete: "off", class: "field-input font-mono text-xl",
+              hint: "As it goes on. Blank: its weight in stock." %>
         <%= form.select_row :initials, StaffMember.initials_options(@loading.initials), select_options: { include_blank: "Choose" }, class: "field-input text-xl" %>
       </div>
       <datalist id="loadable_lots">
@@ -66,7 +67,7 @@
         <th scope="col" class="px-4 py-3">Lot</th>
         <th scope="col" class="px-4 py-3">Material</th>
         <th scope="col" class="px-4 py-3">Batch and bag</th>
-        <th scope="col" class="px-4 py-3 text-right">Reels</th>
+        <th scope="col" class="px-4 py-3 text-right">Weight loaded</th>
         <th scope="col" class="px-4 py-3">Loaded</th>
         <th scope="col" class="px-4 py-3">Initials</th>
         <th scope="col" class="px-4 py-3"><span class="sr-only">Actions</span></th>
@@ -82,7 +83,7 @@
           </td>
           <td class="px-4 py-3"><%= load.lot.material.name %></td>
           <td class="px-4 py-3"><%= bag_reference(load.lot) || "—" %></td>
-          <td class="px-4 py-3 text-right tabular-nums"><%= reel_range_text(run.reel_range(load)) %></td>
+          <td class="px-4 py-3 text-right tabular-nums"><%= load_amount_text(run, load) %></td>
           <td class="px-4 py-3 tabular-nums"><%= l(load.loaded_at, format: "%a %H:%M") %></td>
           <td class="px-4 py-3"><%= load.initials || "—" %></td>
           <td class="px-4 py-3 text-right">

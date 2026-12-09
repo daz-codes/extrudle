@@ -50,12 +50,15 @@ class ProductionRun::MaterialUse
     end
   end
 
-  # One Share per load, in feed order.
+  # One Share per load, in feed order. Bags with their loaded weight (Daz,
+  # 4 Dec 2026) are used up in the order they went on: each bag but the last
+  # gives up to its loaded weight and the last takes the rest. Older logs,
+  # without loaded weights, split by the reels each bag fed.
   def lines
     @lines ||= feed_totals.flat_map do |feed, total_g|
       loads = loads_by_feed.fetch(feed)
-      weights = loads.map { |load| reels_fed_by(load, loads).sum(&:weight_g) }
-      loads.zip(Allocation.largest_remainder(total_g, weights)).map { |load, grams| Share.new(load:, quantity_g: grams) }
+      grams = loads.all?(&:loaded_g) ? fill_in_order(total_g, loads) : Allocation.largest_remainder(total_g, loads.map { reels_fed_by(_1, loads).sum(&:weight_g) })
+      loads.zip(grams).map { |load, g| Share.new(load:, quantity_g: g) }
     end
   end
 
@@ -75,6 +78,15 @@ class ProductionRun::MaterialUse
   end
 
   private
+    def fill_in_order(total_g, loads)
+      left = total_g
+      loads.each_with_index.map do |load, index|
+        used = index == loads.size - 1 ? left : [ left, load.loaded_g ].min
+        left -= used
+        used
+      end
+    end
+
     def reels_fed_by(load, loads)
       index = loads.index(load)
       from = index.zero? ? 1 : load.from_reel_no

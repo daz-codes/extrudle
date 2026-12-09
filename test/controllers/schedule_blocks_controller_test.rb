@@ -277,32 +277,33 @@ class ScheduleBlocksControllerTest < ActionDispatch::IntegrationTest
 
   test "the timeline lists this week's warnings in full, for touch screens" do
     Schedule::Editor.new(@d1).add_job(stock_order_line, starts_at: at(MONDAY_6AM)) # no rate on D1
-    get planner_path(line: "D1", week: "2026-11-16")
+    get planner_path(line: "D1", week: "2026-11-16", view: "week")
     assert_select "h3", text: "Warnings this week"
     assert_select "h3 + ul a", text: /No rate.*so 30m is an estimate/m
   end
 
-  test "a job's colour: lime by default, its own if picked, and back again" do
+  test "a job's colour: none by default (lime bars on the timeline), its own if picked, and back to none" do
     customers(:brightform).update!(colour: "cherry") # no longer used
     job = Schedule::Editor.new(@d1).add_job(@order_line, planned_g: 1_900_000, starts_at: at(MONDAY_6AM))
-    get planner_path(line: "D1", week: "2026-11-16")
+    get planner_path(line: "D1", week: "2026-11-16", view: "week")
     assert_select ".timeline-block.job-colour-lime"
 
     get edit_schedule_block_path(job)
-    assert_select "input[type=radio][name=colour]", JobColour::NAMES.size
-    assert_select "input[type=radio][name=colour][value=lime][checked]"
+    assert_select "input[type=radio][name=colour]", JobColour::NAMES.size + 1
+    assert_select "input[type=radio][name=colour][value=''][checked]"
 
     patch schedule_block_path(job), params: { colour: "pistachio", planned_kg: "1900" }
     assert_equal "pistachio", job.reload.colour
-    get planner_path(line: "D1", week: "2026-11-16")
+    get planner_path(line: "D1", week: "2026-11-16", view: "week")
     assert_select ".timeline-block.job-colour-pistachio"
 
     get edit_schedule_block_path(job)
     assert_select "input[type=radio][name=colour][value=pistachio][checked]"
 
-    # Back to lime: stored as nil.
+    # Lime is an ordinary choice now; "No colour" goes back to nil.
     patch schedule_block_path(job), params: { colour: "lime", planned_kg: "1900" }
+    assert_equal "lime", job.reload.colour
+    patch schedule_block_path(job), params: { colour: "", planned_kg: "1900" }
     assert_nil job.reload.colour
-    assert_equal "lime", JobColour.for(job.reload)
   end
 end

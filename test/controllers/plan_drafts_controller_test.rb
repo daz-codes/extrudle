@@ -106,7 +106,7 @@ class PlanDraftsControllerTest < ActionDispatch::IntegrationTest
     Schedule::Editor.new(lines(:d1), plan: draft.plan).remove(draft.blocks.sole)
     sign_in_as users(:floor)
     get floor_root_path
-    assert_select "#production_line_#{lines(:d1).id}", /Next on the plan/
+    assert_select "#production_line_#{lines(:d1).id}", /SO-00001/
 
     post plan_draft_path
     assert_redirected_to floor_root_path

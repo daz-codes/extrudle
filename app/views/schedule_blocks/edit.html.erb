@@ -59,8 +59,8 @@
     </div>
 
     <% if block.job? && !order_locked %>
-      <%= colour_picker :colour, JobColour.for(block), legend: "Colour on the planner",
-            hint: "Lime unless you pick another colour for this job." %>
+      <%= colour_picker :colour, block.colour, legend: "Colour on the planner", none: true,
+            hint: "Shown down the side of the job's card. No colour unless you pick one." %>
     <% end %>
 
     <div class="flex flex-wrap gap-3 border-t border-ink-200 pt-5">

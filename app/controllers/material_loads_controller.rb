@@ -16,7 +16,7 @@ class MaterialLoadsController < ApplicationController
 
     if @loading.save
       load = @loading.load
-      notice = "#{load.lot.code} (#{load.lot.material.name}) is on #{load.feed_label} from reel #{load.from_reel_no}."
+      notice = "#{load.lot.code} (#{load.lot.material.name}) is on #{load.feed_label}#{", #{helpers.kg(load.loaded_g)} as it went on" if load.loaded_g}."
       if load.lot.reload.empty?
         redirect_to production_run_material_loads_path(@run), notice:, alert: "#{load.lot.code} has no weight left on the books. Check the bag, and tell the office if it's still full."
       else
@@ -58,6 +58,6 @@ class MaterialLoadsController < ApplicationController
     end
 
     def load_params
-      params.expect(material_load: %i[ lot_code feed from_reel_no initials note previous_empty ]).to_h.symbolize_keys
+      params.expect(material_load: %i[ lot_code feed from_reel_no weight_kg initials note previous_empty ]).to_h.symbolize_keys
     end
 end

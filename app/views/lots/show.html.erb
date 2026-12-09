@@ -76,7 +76,7 @@
           <th scope="col" class="px-4 py-3">Despatch</th>
           <th scope="col" class="px-4 py-3">Line</th>
           <th scope="col" class="px-4 py-3">Feed</th>
-          <th scope="col" class="px-4 py-3 text-right">Reels</th>
+          <th scope="col" class="px-4 py-3 text-right">Weight loaded</th>
           <th scope="col" class="px-4 py-3">Loaded</th>
         </tr>
       </thead>
@@ -87,7 +87,7 @@
             <td class="px-4 py-3 font-mono"><%= link_to run.despatch_number, production_run_material_loads_path(run), class: "link" %></td>
             <td class="px-4 py-3"><%= run.line.name %></td>
             <td class="px-4 py-3"><%= load.feed_label %></td>
-            <td class="px-4 py-3 text-right tabular-nums"><%= reel_range_text(run.reel_range(load)) %></td>
+            <td class="px-4 py-3 text-right tabular-nums"><%= load_amount_text(run, load) %></td>
             <td class="px-4 py-3 tabular-nums"><%= l(load.loaded_at, format: "%-d %b %Y %H:%M") %></td>
           </tr>
         <% end %>

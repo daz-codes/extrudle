@@ -1,0 +1,15 @@
+<% content_for :title, "Move #{@swap.block}?" %>
+<h1 class="page-title mb-4">This would make <%= @swap.made_late.size == 1 ? "a job" : "jobs" %> late</h1>
+<div class="card max-w-3xl space-y-4 p-6">
+  <p class="text-ink-800">Moving <strong><%= block_title(@swap.block) %></strong> <%= @swap.direction == "up" ? "earlier" : "later" %> on line <%= @swap.line.name %> means:</p>
+  <ul class="space-y-2">
+    <% @swap.made_late.each do |text| %>
+      <li class="rounded-[11px] border border-bad-600/40 bg-bad-50 p-3 font-semibold text-bad-700"><%= text %></li>
+    <% end %>
+  </ul>
+  <p class="text-ink-700">If you move it anyway, the office will see it on the planner.</p>
+  <div class="flex flex-wrap gap-3">
+    <%= button_to "Move it anyway", move_floor_plan_path(id: @swap.block.id, direction: @swap.direction, confirm: "1"), method: :patch, class: "btn btn-danger min-h-14 px-6" %>
+    <%= link_to "Keep it as it is", floor_root_path, class: "btn btn-secondary min-h-14 px-6" %>
+  </div>
+</div>
