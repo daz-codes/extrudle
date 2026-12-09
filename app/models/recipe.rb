@@ -5,7 +5,8 @@
 # it on the job (ScheduleBlock#recipe_bp), a log copies it when it starts
 # (ProductionRun#recipe_bp) and the floor can change it until it's finished.
 # A job without its own recipe uses the last one a log used for that spec,
-# else the standard mix. Working assumption for the standard shares, see
+# else the standard mix with the spec's antiblock and anti-fog as additives
+# (Recipe.standard_for, Q51). Working assumption for the standard shares, see
 # PLAN.md §11 Q6.
 #
 #   recipe = Recipe.new(block.recipe_bp)
@@ -20,9 +21,9 @@ class Recipe
   attr_reader :shares_bp
 
   # shares_bp nil is the standard recipe.
-  def initialize(shares_bp = nil, source: nil)
-    @standard = shares_bp.blank?
-    @shares_bp = @standard ? STANDARD_BP : FEEDS.index_with { shares_bp.to_h.fetch(_1, 0).to_i }
+  def initialize(shares_bp = nil, source: nil, standard: false)
+    @standard = standard || shares_bp.blank?
+    @shares_bp = shares_bp.blank? ? STANDARD_BP : FEEDS.index_with { shares_bp.to_h.fetch(_1, 0).to_i }
     @source = source
     @input = {}
   end
@@ -34,6 +35,18 @@ class Recipe
 
     ProductionRun.joins(:product_spec).where(product_specs: { code: spec.code })
                  .order(started_at: :desc, id: :desc).pick(:recipe_bp)
+  end
+
+  # The standard mix for a spec. Its antiblock and anti-fog percentages go on
+  # the Additives feed, taken out of Virgin Main-Ex, so additive bags come off
+  # stock without the planner typing a share on every job (Q51).
+  def self.standard_for(spec)
+    additives_bp = spec ? [ (spec.antiblock_bp if spec.antiblock?), spec.antifog_bp ].compact.sum : 0
+    return new if additives_bp.zero?
+
+    additives_bp = [ additives_bp, STANDARD_BP["virgin_mainex"] ].min
+    shares = STANDARD_BP.merge("additives" => additives_bp, "virgin_mainex" => STANDARD_BP["virgin_mainex"] - additives_bp)
+    new(shares, standard: true, source: "Standard mix, #{DecimalInput.from_scaled_integer(additives_bp, 100)}% additives from the spec")
   end
 
   def standard? = @standard || shares_bp == STANDARD_BP

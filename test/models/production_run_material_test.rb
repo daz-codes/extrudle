@@ -151,7 +151,7 @@ class ProductionRunMaterialTest < ActiveSupport::TestCase
     load_bag(@run, @jade)
     add_reels(@run, 1_000)
     use = @run.reload.material_use
-    assert_equal %w[ virgin_coex pcw regrind ], use.missing_feeds
+    assert_equal %w[ virgin_coex pcw regrind additives ], use.missing_feeds, "the spec has antiblock, so the additives too"
     assert_equal({ "virgin_mainex" => 1_000_000 }, use.feed_totals)
   end
 
