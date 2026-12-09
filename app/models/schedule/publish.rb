@@ -53,6 +53,8 @@ class Schedule::Publish
     ScheduleBlock.transaction do
       draft.lock!
       lines.each { publish_line(_1, orders) }
+      # After every line has its blocks, as a job can move between lines (Daz, 4 Dec 2026).
+      lines.each { reflow_line(_1) }
       draft.destroy!
       orders.each { _1.reload.refresh_schedule_status! }
     end
@@ -71,9 +73,13 @@ class Schedule::Publish
       draft.blocks.where(line:).includes(sales_order_line: :sales_order).order(:position).to_a
     end
 
+    # Live blocks the draft still has, on any line.
+    def drafted_sources
+      @drafted_sources ||= draft.blocks.where.not(source_block_id: nil).pluck(:source_block_id).to_set
+    end
+
     def publish_line(line, orders)
       drafted = draft_blocks(line)
-      sources = drafted.filter_map(&:source_block_id)
 
       # Locked blocks are saved one at a time below; unlock them first so a
       # block moving onto another's old slot doesn't clash for a moment. Load
@@ -82,7 +88,7 @@ class Schedule::Publish
       live = line.schedule_blocks.includes(:production_run, :sales_order_line).to_a.index_by(&:id)
 
       live.each_value do |block|
-        next if sources.include?(block.id)
+        next if drafted_sources.include?(block.id) # kept, maybe moving to another line
 
         orders << block.sales_order if block.job?
         if block.started?
@@ -95,12 +101,15 @@ class Schedule::Publish
       drafted.each do |copy|
         next if copy.job? && !SalesOrder::ACTIVE_STATUSES.include?(copy.sales_order.status)
 
-        block = live[copy.source_block_id] || ScheduleBlock.new
+        # Its live block, even if that's on another line (the draft moved it here).
+        block = live[copy.source_block_id] || (copy.source_block_id && ScheduleBlock.live.find_by(id: copy.source_block_id)) || ScheduleBlock.new
         block.assign_attributes(copy.attributes.slice(*COPIED))
         block.save!
         orders << block.sales_order if block.job?
       end
+    end
 
+    def reflow_line(line)
       started_jobs_first(line)
       editor = Schedule::Editor.new(line)
       (start = draft.queue_start(line)) ? editor.start_at(start) : editor.reflow

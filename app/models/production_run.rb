@@ -20,7 +20,9 @@ class ProductionRun < ApplicationRecord
   class NotFinishable < StandardError; end
 
   # finished is set by finish! on the end-of-run screen.
-  enum :status, { running: "running", finished: "finished" }, default: :running, validate: true
+  # paused: stopped part way for a more important job (ProductionRun::Pause);
+  # the rest of the order goes back in the queue as a new job.
+  enum :status, { running: "running", finished: "finished", paused: "paused" }, default: :running, validate: true
 
   normalizes :antiblock_batch_no, :silicone_batch_no, :pe_film_batch_no, :technician_days, :technician_nights,
              with: ->(text) { text.squish.presence }
@@ -166,6 +168,9 @@ class ProductionRun < ApplicationRecord
     Checklist::MEASUREMENTS.keys.any? { measurements(_1, stage: "end_of_run").last&.passed? == false }
   end
 
+  # Finished or paused: either way the log can't change and its material is off stock.
+  def ended? = finished? || paused?
+
   def finish!(user: nil, ended_at: Time.current)
     raise NotFinishable, "Despatch #{despatch_number} is already finished" unless running?
 
@@ -191,7 +196,7 @@ class ProductionRun < ApplicationRecord
   def reel_range(load)
     loads = material_loads.select { _1.feed == load.feed }
     following = loads[loads.index(load) + 1]
-    last = following ? following.from_reel_no - 1 : (reels.filter_map(&:reel_no).max if finished?)
+    last = following ? following.from_reel_no - 1 : (reels.filter_map(&:reel_no).max if ended?)
     return (load.from_reel_no..) if last.nil?
 
     load.from_reel_no..last if last >= load.from_reel_no

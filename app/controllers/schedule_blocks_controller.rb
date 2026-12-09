@@ -3,8 +3,8 @@
 class ScheduleBlocksController < ApplicationController
   include PlannerBoard
   require_role :admin, :office
-  before_action :set_block, only: %i[ edit update destroy move drop ]
-  before_action :keep_live_plan_while_drafting, only: %i[ edit update destroy move drop ]
+  before_action :set_block, only: %i[ edit update destroy move drop place ]
+  before_action :keep_live_plan_while_drafting, only: %i[ edit update destroy move drop place ]
 
   # Adds to the plan being edited: the draft if there is one.
   def create
@@ -65,6 +65,19 @@ class ScheduleBlocksController < ApplicationController
     done "#{@block} now runs #{helpers.plan_range(@block)}#{" (fixed at that time)" if @block.locked?}."
   rescue Schedule::Error, ArgumentError => e
     failed e.message
+  end
+
+  # Dragged in the planner's list, or "Move to D2" (Daz, 4 Dec 2026): goes
+  # just before before_id on line_id (this line or the other), or at the end.
+  def place
+    to_line = params[:line_id].present? ? Line.active.find(params[:line_id]) : @line
+    before = params[:before_id].present? ? @plan.blocks_for(to_line).find(params[:before_id]) : nil
+    moved = to_line != @line
+    Schedule::Editor.new(to_line, plan: @plan).take(@block, before:)
+    @block.reload
+    done moved ? "#{@block} moved to line #{to_line.name}: #{helpers.plan_range(@block)}." : "#{@block} now runs #{helpers.plan_range(@block)}."
+  rescue Schedule::Error, ActiveRecord::RecordNotFound => e
+    failed e.is_a?(ActiveRecord::RecordNotFound) ? "That place isn't on the plan any more. Try again." : e.message
   end
 
   private
@@ -148,8 +161,8 @@ class ScheduleBlocksController < ApplicationController
       end
     end
 
-    # The default (lime) is stored as nil.
+    # "No colour" is stored as nil (Daz, 4 Dec 2026); lime is an ordinary choice.
     def job_colour(picked)
-      picked.presence unless picked == JobColour::DEFAULT
+      picked.presence
     end
 end

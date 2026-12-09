@@ -1,0 +1,65 @@
+<%# locals: (block:, state:, late:, actions:, warnings: [], detail: false, links: false) %>
+<%# The inside of a job card, shared by the office planner's Plan view and the floor's plan (Daz, 4 Dec 2026):
+    who and what, the planned times, quantity/width/µm pills, then (detail: true) additives, warnings and
+    dispatch notes, then the buttons with the status pill (required date, Done or Paused) on the right. %>
+<div class="flex flex-wrap items-start justify-between gap-3">
+  <div class="min-w-0">
+    <% if block.job? %>
+      <% order, spec = block.sales_order, block.product_spec %>
+      <p class="font-semibold text-ink-900">
+        <%= order.customer.name %><%= " · #{order.delivery_site}" if order.delivery_site %>
+        <% if order.urgent? && state == "planned" %><span class="badge badge-lemon ml-1">Urgent</span><% end %>
+        <% if state == "running" %><span class="badge bg-ok-50 font-semibold text-ok-700 ml-1">In progress</span><% end %>
+      </p>
+      <p class="font-mono">
+        <% if links %><%= link_to spec.to_s, spec, class: "hover:underline" %> · <%= link_to order.number, order, class: "hover:underline" %><% else %><%= spec %> · <%= order.number %><% end %><%= " · PO #{order.customer_po_ref}" if order.customer_po_ref %>
+      </p>
+      <% if detail %>
+        <% refs = [ ("Item #{spec.customer_part_no}" if spec.customer_part_no.present?), ("Tool #{spec.customer_tool_no}" if spec.customer_tool_no.present?),
+                    ("Batch No. #{block.sales_order_line.customer_batch_no}" if block.sales_order_line.customer_batch_no.present?) ].compact %>
+        <% if refs.any? %><p class="text-ink-700"><%= refs.join(" · ") %></p><% end %>
+      <% end %>
+    <% else %>
+      <p class="font-semibold text-ink-900"><%= block_title(block) %><%= " · #{block.notes}" if block.notes.present? %></p>
+    <% end %>
+    <p class="font-mono text-ink-600 tabular-nums"><%= plan_range(block) %> · <%= duration_text(block.duration_minutes) %><%= " · fixed at this time" if block.locked? %></p>
+  </div>
+  <% if block.job? %>
+    <div class="shrink-0 text-right">
+      <ul class="flex flex-wrap justify-end gap-1.5" aria-label="Quantity, width and thickness">
+        <li class="plan-figure"><%= number_with_delimiter(DecimalInput.from_scaled_integer(block.planned_g, Weight::GRAMS_PER_KG)) %> kg</li>
+        <li class="plan-figure"><%= block.product_spec.width_mm %> mm</li>
+        <li class="plan-figure"><%= block.product_spec.thickness_micron %> µm</li>
+      </ul>
+      <% if block.planned_g != block.sales_order_line.quantity_g %>
+        <p class="mt-1 text-sm text-ink-600">of <%= number_with_delimiter(DecimalInput.from_scaled_integer(block.sales_order_line.quantity_g, Weight::GRAMS_PER_KG)) %> kg ordered</p>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+
+<% if block.job? && detail %>
+  <% spec, order = block.product_spec, block.sales_order %>
+  <% additives = [ (spec.pe_label unless spec.pe_none?),
+                   ("Silicone on #{spec.silicone.humanize.downcase}#{" #{spec.silicone_pct}%" if spec.silicone_bp}" unless spec.silicone_none?),
+                   ("Antiblock#{" #{spec.antiblock_pct}%" if spec.antiblock_bp}" if spec.antiblock?),
+                   ("Anti-fog #{spec.antifog_pct}%" if spec.antifog_bp) ].compact %>
+  <% if additives.any? %>
+    <ul class="mt-2 flex flex-wrap gap-1.5" aria-label="Additives">
+      <% additives.each do |additive| %><li class="plan-tag"><%= check_mark("Yes", class: "size-4") %><%= additive %></li><% end %>
+    </ul>
+  <% end %>
+  <% warnings.reject { _1.code == :late }.each do |warning| %>
+    <p class="mt-2 text-sm"><span class="badge badge-lemon mr-1"><%= warning.code.to_s.humanize %></span><%= warning.message %></p>
+  <% end %>
+  <% notes = [ plan_reel_size_text(spec),
+               ("#{spec.euro_pallet? ? "Euros" : "Standard pallets"}, #{pluralize(spec.reels_per_pallet, "reel")} per pallet" if spec.reels_per_pallet),
+               ("Vertical cores" if spec.core_vertical?), ("Label inside core" if spec.label_inside_core),
+               spec.packaging_notes.presence, order.notes.presence ].compact %>
+  <% if notes.any? %><p class="mt-2 border-t border-ink-100 pt-2 text-ink-700"><%= notes.join(" · ") %></p><% end %>
+<% end %>
+
+<div class="mt-3 flex flex-wrap items-center gap-2">
+  <%= actions %>
+  <%= plan_status_pill(block, state) %>
+</div>

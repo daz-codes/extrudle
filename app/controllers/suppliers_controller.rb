@@ -37,6 +37,6 @@ class SuppliersController < ApplicationController
     end
 
     def supplier_params
-      params.expect(supplier: %i[ name country contact_name email phone currency incoterm notes active ])
+      params.expect(supplier: %i[ name country contact_name email phone currency incoterm sage_account_ref notes active ])
     end
 end

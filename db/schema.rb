@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_090000) do
   create_table "backup_checks", force: :cascade do |t|
     t.boolean "ok", null: false
     t.text "message", null: false
@@ -112,6 +112,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
     t.index ["token_digest"], name: "index_devices_on_token_digest", unique: true
   end
 
+  create_table "floor_swaps", force: :cascade do |t|
+    t.integer "line_id", null: false
+    t.integer "schedule_block_id"
+    t.integer "user_id"
+    t.string "direction", null: false
+    t.string "summary", null: false
+    t.text "made_late"
+    t.datetime "created_at", null: false
+    t.index ["line_id"], name: "index_floor_swaps_on_line_id"
+    t.index ["schedule_block_id"], name: "index_floor_swaps_on_schedule_block_id"
+    t.index ["user_id"], name: "index_floor_swaps_on_user_id"
+  end
+
   create_table "line_rates", force: :cascade do |t|
     t.integer "line_id", null: false
     t.integer "product_spec_id", null: false
@@ -122,24 +135,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
     t.index ["product_spec_id", "line_id"], name: "index_line_rates_on_product_spec_id_and_line_id", unique: true
     t.index ["product_spec_id"], name: "index_line_rates_on_product_spec_id"
     t.check_constraint "kg_per_hour > 0", name: "line_rates_kg_per_hour_positive"
-  end
-
-  create_table "line_stops", force: :cascade do |t|
-    t.integer "line_id", null: false
-    t.datetime "stopped_at", null: false
-    t.datetime "restarted_at"
-    t.text "reason"
-    t.integer "stopped_by_id"
-    t.integer "restarted_by_id"
-    t.integer "schedule_block_id"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["line_id"], name: "index_line_stops_on_line_id"
-    t.index ["line_id"], name: "index_line_stops_one_open_per_line", unique: true, where: "restarted_at IS NULL"
-    t.index ["restarted_by_id"], name: "index_line_stops_on_restarted_by_id"
-    t.index ["schedule_block_id"], name: "index_line_stops_on_schedule_block_id"
-    t.index ["stopped_by_id"], name: "index_line_stops_on_stopped_by_id"
-    t.check_constraint "restarted_at IS NULL OR restarted_at >= stopped_at", name: "line_stops_restart_after_stop"
   end
 
   create_table "lines", force: :cascade do |t|
@@ -202,12 +197,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
     t.text "note"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "loaded_g"
     t.index ["lot_id"], name: "index_material_loads_on_lot_id"
     t.index ["production_run_id", "feed", "from_reel_no"], name: "idx_on_production_run_id_feed_from_reel_no_aaf126b47c"
     t.index ["production_run_id"], name: "index_material_loads_on_production_run_id"
     t.index ["user_id"], name: "index_material_loads_on_user_id"
     t.check_constraint "feed IN ('virgin_coex', 'virgin_mainex', 'pcw', 'regrind', 'additives')", name: "material_loads_feed"
     t.check_constraint "from_reel_no > 0", name: "material_loads_from_reel_positive"
+    t.check_constraint "loaded_g IS NULL OR loaded_g > 0", name: "material_loads_loaded_g_positive"
   end
 
   create_table "materials", force: :cascade do |t|
@@ -351,12 +348,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
     t.integer "material_id", null: false
     t.integer "quantity_g", null: false
     t.string "quantity_unit", default: "kg", null: false
-    t.integer "price_per_tonne_cents", null: false
+    t.integer "price_per_tonne_mills", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["material_id"], name: "index_purchase_order_lines_on_material_id"
     t.index ["purchase_order_id"], name: "index_purchase_order_lines_on_purchase_order_id"
-    t.check_constraint "price_per_tonne_cents >= 0", name: "purchase_order_lines_price_non_negative"
+    t.check_constraint "price_per_tonne_mills >= 0", name: "purchase_order_lines_price_non_negative"
     t.check_constraint "quantity_g > 0", name: "purchase_order_lines_quantity_positive"
   end
 
@@ -434,14 +431,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
     t.integer "product_spec_id", null: false
     t.integer "quantity_g", null: false
     t.string "customer_batch_no"
-    t.integer "price_per_tonne_cents"
+    t.integer "price_per_tonne_mills"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "currency", default: "GBP", null: false
     t.string "quantity_unit", default: "kg", null: false
     t.index ["product_spec_id"], name: "index_sales_order_lines_on_product_spec_id"
     t.index ["sales_order_id"], name: "index_sales_order_lines_on_sales_order_id"
-    t.check_constraint "price_per_tonne_cents IS NULL OR price_per_tonne_cents >= 0", name: "sales_order_lines_price_non_negative"
+    t.check_constraint "price_per_tonne_mills IS NULL OR price_per_tonne_mills >= 0", name: "sales_order_lines_price_non_negative"
     t.check_constraint "quantity_g > 0", name: "sales_order_lines_quantity_positive"
   end
 
@@ -542,6 +539,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
     t.boolean "active", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "sage_account_ref"
     t.index ["name"], name: "index_suppliers_on_name", unique: true
   end
 
@@ -567,12 +565,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
   add_foreign_key "delivery_sites", "customers"
   add_foreign_key "devices", "users", column: "approved_by_id"
   add_foreign_key "devices", "users", column: "revoked_by_id"
+  add_foreign_key "floor_swaps", "lines"
+  add_foreign_key "floor_swaps", "schedule_blocks", on_delete: :nullify
+  add_foreign_key "floor_swaps", "users"
   add_foreign_key "line_rates", "lines"
   add_foreign_key "line_rates", "product_specs"
-  add_foreign_key "line_stops", "lines"
-  add_foreign_key "line_stops", "schedule_blocks", on_delete: :nullify
-  add_foreign_key "line_stops", "users", column: "restarted_by_id"
-  add_foreign_key "line_stops", "users", column: "stopped_by_id"
   add_foreign_key "lots", "materials"
   add_foreign_key "lots", "purchase_order_lines"
   add_foreign_key "material_loads", "lots"

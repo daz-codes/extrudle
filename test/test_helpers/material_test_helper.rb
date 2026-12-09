@@ -20,8 +20,9 @@ module MaterialTestHelper
     start.run
   end
 
-  def load_bag(run, lot, feed: nil, from_reel_no: nil, previous_empty: true)
-    loading = ProductionRun::LoadMaterial.new(run:, lot_code: lot.code, feed:, from_reel_no:, previous_empty:)
+  # weight_kg: the bag's weight as it goes on (blank: its weight in stock).
+  def load_bag(run, lot, feed: nil, from_reel_no: nil, previous_empty: true, weight_kg: nil)
+    loading = ProductionRun::LoadMaterial.new(run:, lot_code: lot.code, feed:, from_reel_no:, previous_empty:, weight_kg:)
     assert loading.save, loading.errors.full_messages.to_sentence
     run.material_loads.reset
     loading.load

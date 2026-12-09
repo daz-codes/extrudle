@@ -388,3 +388,14 @@ if DailyOutput.none?
     MeterReading.create!(meter: Meter.find_by!(name: "Total site"), day:, energy_wh: lines_wh - random.rand(0..800) * 1_000)
   end
 end
+
+# --- A busy month ---------------------------------------------------------------
+# Made-up specs, orders and jobs for the customers above, so the planner has
+# about a month of work on both lines (db/demo/busy_month.rb; also
+# `bin/rails demo:busy_month` for a database with other customers). Once only.
+require_relative "demo/busy_month"
+if SalesOrder.where(notes: "Demo order").none?
+  puts Demo::BusyMonth.new.call.log
+end
+# Jobs done earlier this week, and one running on each line (once per week).
+puts Demo::DoneThisWeek.new.call.log

@@ -58,17 +58,18 @@ module PlannerHelper
   # equal-width options: 3 x 4 (two columns on a phone).
   #
   #   colour_picker("customer[colour]", customer.colour)
-  def colour_picker(field_name, selected, legend: "Planner colour", hint: nil)
+  # none: offers "No colour" first (value "", stored as nil).
+  def colour_picker(field_name, selected, legend: "Planner colour", hint: nil, none: false)
     choice = ->(value, swatch, text) do
       tag.label(class: "choice w-full") do
         radio_button_tag(field_name, value, selected.to_s == value, id: nil, class: "size-5 accent-ink-900") +
-          tag.span(class: "colour-swatch #{JobColour.css_class(swatch)}") + tag.span(text)
+          tag.span(class: "colour-swatch #{swatch ? JobColour.css_class(swatch) : "bg-surface"}") + tag.span(text)
       end
     end
     tag.fieldset do
       tag.legend(legend, class: "field-label") +
         tag.div(class: "grid max-w-xl grid-cols-2 gap-2 sm:grid-cols-3") do
-          safe_join(JobColour::NAMES.map { choice.(_1, _1, JobColour.label(_1)) })
+          safe_join((none ? [ choice.("", nil, "No colour") ] : []) + JobColour::NAMES.map { choice.(_1, _1, JobColour.label(_1)) })
         end +
         (hint ? tag.p(hint, class: "field-hint") : "".html_safe)
     end
@@ -99,7 +100,50 @@ module PlannerHelper
     hours.zero? && half.present? ? half : "#{hours}#{half}"
   end
 
-  def plan_time(time)
+  # How a job card in the Plan view looks (Daz, 4 Dec 2026): "done" (finished,
+  # or a block whose time has passed) and "paused" (the rest went back in the queue) are faded, "running" has a green outline,
+  # "late" a red one, otherwise "planned".
+  def plan_card_state(block, late: false)
+    run = block.started_run if block.job?
+    if run&.paused?
+      "paused"
+    elsif run&.finished? || (run.nil? && block.ends_at <= Time.current && !block.job?)
+      "done"
+    elsif run
+      "running"
+    elsif late
+      "late"
+    else
+      "planned"
+    end
+  end
+
+  # The pill on the bottom right of a card: Done, Paused, or the required date (red when late).
+  def plan_status_pill(block, state)
+    case state
+    when "done" then tag.span(safe_join([ check_mark("Done", class: "size-4"), "Done" ]), class: "plan-tag ml-auto")
+    when "paused" then tag.span("Paused · rest back in the queue", class: "plan-tag ml-auto")
+    else
+      return unless block.job?
+
+      late = state == "late"
+      tag.span("Required #{required_on_text(block.sales_order, format: "%-d/%m/%y")}#{" · LATE" if late}", class: "plan-tag ml-auto #{"plan-tag-late" if late}")
+    end
+  end
+
+  # The colour down the left of a job card: the job's own colour, or nil for none (the default).
+  def plan_card_colour(block)
+    name = block.colour or return
+    { "lime" => "lime-400", "lemon" => "lemon-400" }.fetch(name, name)
+  end
+
+  # Reel size as on the production manager's plan: "800mm Dia rolls", "Max roll on side", with any weight limit.
+  def plan_reel_size_text(spec)
+    size = spec.max_roll_on_side? ? "Max roll on side" : ("#{spec.max_diameter_mm}mm Dia rolls" if spec.max_diameter_mm)
+    [ size, ("#{kg(spec.max_reel_g)} max" if spec.max_reel_g) ].compact.join(", ").presence
+  end
+
+    def plan_time(time)
     l(time, format: "%a %-d %b %H:%M")
   end
 

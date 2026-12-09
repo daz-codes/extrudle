@@ -57,7 +57,7 @@ class DeliveryNoteTest < ActiveSupport::TestCase
   end
 
   test "lines group pallets by order line and value them at the price per tonne, to the penny" do
-    @order_line.update_columns(price_per_tonne_cents: 165_050)
+    @order_line.update_columns(price_per_tonne_mills: 1_650_500)
     run = run_with_pallets(pallets: [ [ "500.003", 500 ], [ 400 ] ], finish: true)
     line = delivery_note_for(run, [ 1, 2 ]).lines.sole
     assert_equal [ 1_400_003, 3, 2 ], [ line.weight_g, line.reel_count, line.pallets.size ]

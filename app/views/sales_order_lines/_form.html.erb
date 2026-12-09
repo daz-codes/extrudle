@@ -13,11 +13,28 @@
 
   <%= form.text_row :quantity, required: true, inputmode: "decimal", autocomplete: "off", suffix: "kg" %>
 
+  <% if line.new_record? %>
+    <%# New lines go straight on the plan, as close to its required date as it can still finish by (Schedule::AutoPlan). %>
+    <% suggested = Schedule::AutoPlan.suggested_line %>
+    <fieldset>
+      <legend class="field-label">Plan on line</legend>
+      <div class="flex flex-wrap gap-2">
+        <% Line.active.ordered.each do |plan_line| %>
+          <label class="choice">
+            <%= radio_button_tag :line_id, plan_line.id, plan_line == suggested, id: "plan_line_#{plan_line.id}", class: "size-5" %>
+            <span><%= plan_line.name %></span>
+          </label>
+        <% end %>
+      </div>
+      <p class="field-hint">It goes into the line's queue as late as it can while still finishing by its required date<%= " (#{suggested.name} finishes first)" if suggested %>. Move it on the planner.</p>
+    </fieldset>
+  <% end %>
+
   <div class="grid gap-5 sm:grid-cols-2">
     <%= form.text_row :customer_batch_no, hint: "If the customer sends one." %>
     <% currency = line.persisted? ? line.currency : order.customer.currency %>
     <%= form.text_row :price_per_tonne, inputmode: "decimal", suffix: "#{Money.symbol(currency)}/t",
-          hint: "Optional. In #{currency}." %>
+          hint: "Optional. In #{currency}, up to 3 decimal places." %>
   </div>
 
   <div class="flex flex-wrap gap-3">

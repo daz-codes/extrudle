@@ -10,10 +10,10 @@ class SalesOrderLine < ApplicationRecord
   has_many :production_runs, dependent: :restrict_with_error
 
   # The price is agreed in the customer's currency when the line is added, and kept with it.
-  scaled_attribute :price_per_tonne, column: :price_per_tonne_cents, scale: 100, pad: true
+  scaled_attribute :price_per_tonne, column: :price_per_tonne_mills, scale: Money::MILLS, pad: true
 
   validates :currency, inclusion: { in: Money::CURRENCIES.keys }
-  validates :price_per_tonne_cents, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
+  validates :price_per_tonne_mills, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validate :spec_suits_the_order, if: -> { new_record? || will_save_change_to_product_spec_id? }
   validate :order_is_editable
 

@@ -3,18 +3,18 @@ pacific_jade:
   material: jade
   quantity_g: 22000000
   quantity_unit: t
-  price_per_tonne_cents: 124000
+  price_per_tonne_mills: 1240000
 
 albion_jade:
   purchase_order: albion_sent
   material: jade
   quantity_g: 1100000
   quantity_unit: kg
-  price_per_tonne_cents: 118550
+  price_per_tonne_mills: 1185500
 
 received_jade:
   purchase_order: albion_received
   material: jade
   quantity_g: 5000000
   quantity_unit: t
-  price_per_tonne_cents: 120000
+  price_per_tonne_mills: 1200000

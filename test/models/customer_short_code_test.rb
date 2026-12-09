@@ -5,11 +5,11 @@ class CustomerShortCodeTest < ActiveSupport::TestCase
   test "guesses a short code from the name" do
     {
       "KFP Packaging Limited" => "KFP",
-      "Cartwell Ltd" => "CHA",
-      "Northern Falcon Plastics" => "BF",
-      "K & R Associates Ltd" => "BM",
-      "Sandown Aylesham Ltd" => "SA",
-      "QRT-2000 Ltd" => "DMD"
+      "Cartwell Ltd" => "CAR",
+      "Northern Falcon Plastics" => "NF",
+      "K & R Associates Ltd" => "KR",
+      "Sandown Ashby Ltd" => "SA",
+      "QRT-2000 Ltd" => "QRT"
     }.each { |name, code| assert_equal code, Customer.guess_short_code(name), name }
     assert_equal "", Customer.guess_short_code("")
   end

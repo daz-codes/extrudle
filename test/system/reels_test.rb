@@ -33,8 +33,8 @@ class ReelsTest < ApplicationSystemTestCase
     assert_selector "h2", text: "Load a bag"
     assert_equal "material_load_lot_code", page.evaluate_script("document.activeElement.id")
     find_field("Lot code").send_keys(jade.code, :enter)
-    assert_text "#{jade.code} (JADE) is on Virgin Main-Ex from reel 3."
-    within("#feed_virgin_mainex") { assert_text "Reels 3 onwards" }
+    assert_text "#{jade.code} (JADE) is on Virgin Main-Ex, 5,000 kg as it went on."
+    within("#feed_virgin_mainex") { assert_text "5,000 kg when loaded" }
     assert_text "Material used so far (estimate)"
 
     click_on "End of run and finish"

@@ -32,8 +32,11 @@ class ProductSpecTest < ActiveSupport::TestCase
     assert_not valid_spec(core_inches: 4).valid?
   end
 
-  test "silicone needs a percentage, stored in basis points" do
+  test "silicone's percentage is optional, stored in basis points" do
     spec = valid_spec(silicone: "underside")
+    assert spec.valid?, "a tick alone is fine, as on the production manager's plans"
+
+    spec.silicone_pct = "0"
     assert_not spec.valid?
     assert spec.errors.include?(:silicone_pct), "column errors are reported on the form field"
     assert_not spec.errors.include?(:silicone_bp)
@@ -97,8 +100,8 @@ class ProductSpecTest < ActiveSupport::TestCase
     assert_not spec.errors.include?(:max_reel_g)
   end
 
-  test "max diameter is required for a diameter limit and dropped for max roll on side" do
-    assert_not valid_spec(max_diameter_mm: nil).valid?
+  test "max diameter is optional, and dropped for max roll on side" do
+    assert valid_spec(max_diameter_mm: nil).valid?
 
     spec = valid_spec(reel_limit: "max_roll_on_side", max_diameter_mm: 900)
     assert spec.valid?
@@ -188,7 +191,7 @@ class ProductSpecTest < ActiveSupport::TestCase
     assert_nil spec.antifog_bp
   end
 
-  test "anti-fog and antiblock are tick boxes that need a percentage when ticked" do
+  test "anti-fog needs a percentage when ticked; antiblock's is optional" do
     spec = product_specs(:bf_700)
     spec.assign_attributes(antifog: "1", antifog_pct: "")
     assert_not spec.valid?
@@ -199,8 +202,7 @@ class ProductSpecTest < ActiveSupport::TestCase
     assert_nil spec.antifog_bp, "unticked clears the percentage"
 
     spec.assign_attributes(antiblock: "1", antiblock_pct: "")
-    assert_not spec.valid?
-    assert_includes spec.errors[:antiblock_pct], "is needed when the spec has antiblock"
+    assert spec.valid?, "a tick alone is fine, as on the production manager's plans"
     spec.antiblock_pct = "0.3"
     assert spec.valid?
     assert_equal 30, spec.antiblock_bp

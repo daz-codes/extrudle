@@ -46,7 +46,7 @@ class Schedule::OptimiseTest < ActiveSupport::TestCase
     late = order_line(a, kg: 1_000, due: "2026-11-20")
     soon = order_line(a, kg: 1_000, due: "2026-11-16") # 10 hours, due today
     @live.add_job(late)
-    @live.add_job(soon)
+    append_job(@live, soon) # after the later order, so it's late before optimising
 
     result = optimise
     assert_equal [ "16 A-1", "20 A-1" ], draft_jobs(@d1)
@@ -157,8 +157,8 @@ class Schedule::OptimiseTest < ActiveSupport::TestCase
     b = spec("B-1")
     started = @live.add_job(order_line(b, kg: 200, due: "2026-11-30"))
     @live.add(block("changeover", 120))
-    @live.add_job(order_line(a, kg: 200, due: "2026-11-30"))
-    @live.add_job(order_line(a, kg: 200, due: "2026-11-16"))
+    append_job(@live, order_line(a, kg: 200, due: "2026-11-30"))
+    append_job(@live, order_line(a, kg: 200, due: "2026-11-16"))
     visit = @live.add(block("planned_maintenance", 240, locked: true, starts_at: at("2026-11-16 12:00")))
     assert ProductionRun::Start.new(schedule_block: started).save
 

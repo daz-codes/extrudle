@@ -1,6 +1,8 @@
-# Records a bag going on a feed: the log's "JADE bag 939, reels 1–5". The bag
-# is found by its lot code, typed or scanned (a scanner types the code and
-# presses Enter). The feed is picked from the bag's material if not chosen.
+# Records a bag going on a feed, with its weight as it goes on (Daz, 4 Dec
+# 2026: the floor types the weight, not the reel it started at; blank is the
+# bag's weight in stock). from_reel_no is set to the next reel for the paper
+# log. The bag is found by its lot code, typed or scanned (a scanner types the
+# code and presses Enter). The feed is picked from the bag's material if not chosen.
 #
 # The bag that was on the feed before is marked empty, unless the operator
 # says it isn't (a part-used bag taken off goes back to stock as it is).
@@ -14,6 +16,7 @@ class ProductionRun::LoadMaterial
   attribute :lot_code, :string
   attribute :feed, :string
   attribute :from_reel_no, :integer
+  attribute :weight_kg, :string
   attribute :initials, :string
   attribute :note, :string
   attribute :previous_empty, :boolean, default: true
@@ -23,6 +26,7 @@ class ProductionRun::LoadMaterial
 
   validates :lot_code, presence: true
   validates :from_reel_no, numericality: { only_integer: true, greater_than: 0 }
+  validate :weight_is_a_weight
   validate :run_is_running
   validate :lot_can_go_on
 
@@ -57,7 +61,7 @@ class ProductionRun::LoadMaterial
     MaterialLoad.transaction do
       previous = previous_load
       empties_previous = previous.present? && previous.lot_id != lot.id && previous_empty && !previous.lot.emptied?
-      @load = run.material_loads.create!(lot:, feed: chosen_feed, from_reel_no:, initials:, note:, user:,
+      @load = run.material_loads.create!(lot:, feed: chosen_feed, from_reel_no:, loaded_g:, initials:, note:, user:,
                                          marked_previous_empty: empties_previous)
       Stock::Transfer.call(lot, to: "on_site", user:, note: "Loaded on line #{run.line.name}") if lot.storage?
       Stock::Reconciliation.mark_empty(previous.lot, user:) if empties_previous
@@ -69,7 +73,26 @@ class ProductionRun::LoadMaterial
     false
   end
 
+  # The weight typed, else the bag's weight in stock now (nil if none is left on the books).
+  def loaded_g
+    typed = weight_kg.to_s.strip.presence && DecimalInput.to_scaled_integer(weight_kg, Weight::GRAMS_PER_KG, exact: true)
+    typed || lot&.quantity_g&.then { _1.positive? ? _1 : nil }
+  rescue DecimalInput::Invalid
+    nil
+  end
+
   private
+    def weight_is_a_weight
+      return if weight_kg.to_s.strip.empty?
+
+      grams = DecimalInput.to_scaled_integer(weight_kg, Weight::GRAMS_PER_KG, exact: true)
+      errors.add(:weight_kg, "must be more than 0 kg") unless grams.positive?
+    rescue DecimalInput::TooPrecise
+      errors.add(:weight_kg, "can't be finer than 1 g")
+    rescue DecimalInput::Invalid
+      errors.add(:weight_kg, "isn't a weight in kg")
+    end
+
     def run_is_running
       errors.add(:base, "Despatch #{run.despatch_number} is finished, so its materials can't change") unless run.running?
     end

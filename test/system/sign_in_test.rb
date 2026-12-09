@@ -11,7 +11,7 @@ class SignInTest < ApplicationSystemTestCase
 
   test "floor user lands on the floor screen" do
     sign_in users(:floor)
-    assert_selector "h1", text: "Plant floor"
+    assert_selector "h1", text: "Upcoming Jobs"
   end
 
   test "admin adds a floor user" do

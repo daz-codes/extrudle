@@ -43,6 +43,11 @@ class ImportTest < ActiveSupport::TestCase
     assert_equal [ "There are no rows under the header" ], Import.for("materials", "name,category\n").problems
   end
 
+  test "suppliers take their Sage PL code from the production manager's supplier list" do
+    assert import("suppliers", "PL Code,Raw Material Supplier Name\ns.x001,Albion Polymers Ltd\n").ok?
+    assert_equal "S.X001", Supplier.find_by!(name: "Albion Polymers Ltd").sage_account_ref
+  end
+
   test "suppliers and materials, with categories and suppliers found by name" do
     assert import("suppliers", "Name,Country,Currency,Incoterm\nNordic Resin AB,Sweden,eur,fob\n").ok?
     supplier = Supplier.find_by!(name: "Nordic Resin AB")

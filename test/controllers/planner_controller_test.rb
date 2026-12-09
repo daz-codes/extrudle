@@ -17,19 +17,23 @@ class PlannerControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to floor_root_path
   end
 
-  test "shows the first line's timeline, queue and orders to plan" do
+  test "shows every line's plan and the orders to plan, and the week's timelines" do
     get planner_path
     assert_response :success
-    assert_select ".tab[aria-current=page]", text: "Line D1"
-    assert_select ".timeline-row", 8 # header + 7 days
-    assert_select ".timeline-block[style*='grid-column: 13 / 33']" # Mon 06:00–16:00
-    assert_select "#schedule_block_#{@job.id}", /SO-00001/
+    assert_select ".tab[aria-current=page]", text: "Plan"
+    assert_select "ol[data-line-name=D1] #schedule_block_#{@job.id}", /SO-00001/
+    assert_select "ol[data-line-name=D2]"
     assert_select "#unplanned_sales_order_line_#{sales_order_lines(:bf_open_700).id}", /8,100 kg to plan/
+
+    get planner_path(view: "week")
+    assert_select ".tab[aria-current=page]", text: "Week"
+    assert_select ".timeline-row", 16 # header + 7 days, for each line
+    assert_select ".timeline-block[style*='grid-column: 13 / 33']" # Mon 06:00–16:00
   end
 
-  test "line and week parameters" do
-    get planner_path(line: "d2", week: "2026-11-23")
-    assert_select ".tab[aria-current=page]", text: "Line D2"
+  test "week parameter" do
+    get planner_path(view: "week", week: "2026-11-23")
+    assert_select ".tab[aria-current=page]", text: "Week"
     assert_select "p", /Week of Mon 23 Nov 2026/
     assert_select ".timeline-block", 0
 
@@ -60,6 +64,7 @@ class PlannerControllerTest < ActionDispatch::IntegrationTest
     assert_select "td", /Brightform Packaging Ltd Eastfield/
     assert_select "td", /Required w\/c 30\/11/
     assert_select "td", /Anti-fog 2%/
-    assert_select "tfoot", /Written by A Writer · Authorised by B Approver · Issue no. 1 · Issue date 30-9-25/
+    form = Company.form("5.4.1.1") # the names come from the credentials, not the public repo
+    assert_select "tfoot", /Written by #{form[:written_by]} · Authorised by #{form[:authorised_by]} · Issue no. 1 · Issue date 30-9-25/
   end
 end

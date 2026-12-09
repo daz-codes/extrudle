@@ -37,7 +37,7 @@ class Schedule::Editor
   end
 
   # Puts an order line on this line's queue. planned_g defaults to whatever is still unplanned.
-  def add_job(order_line, planned_g: nil, position: nil, duration_minutes: nil, starts_at: nil)
+  def add_job(order_line, planned_g: nil, position: nil, duration_minutes: nil, starts_at: nil, at_end: false)
     order = order_line.sales_order
     ensure_order_editable!(order)
 
@@ -48,7 +48,63 @@ class Schedule::Editor
 
     job = ScheduleBlock.new(line: line, kind: "job", sales_order_line: order_line, planned_g: planned_g,
                             duration_minutes: duration_minutes || Schedule::SLOT_MINUTES)
-    add(job, position: position, starts_at: starts_at)
+    return add(job, position: position, starts_at: starts_at) if position || at_end
+
+    # Without a position it goes in required-date order (Daz, 4 Dec 2026):
+    # before the first job not started yet that's due later, else at the end.
+    job.plan_draft = plan.draft
+    edit(starts_at: starts_at) do |blocks|
+      later = flowing(blocks).reject(&:automatic?).detect { _1.job? && !_1.started? && _1.sales_order.due_on > order.due_on }
+      job.queue_key = later ? later.queue_key - BigDecimal("0.5") : queue_end(blocks)
+      blocks << job
+    end
+    job
+  end
+
+  # Moves an unlocked block to just before `before` on this line, or to the
+  # end of the queue (the planner's list, dragged; Daz, 4 Dec 2026). It can't
+  # pass a job that has started.
+  def place(block, before: nil)
+    edit do |blocks|
+      block = find_movable(blocks, block)
+      queue = flowing(blocks).reject(&:automatic?)
+      target = before && queue_target(blocks, before)
+      next if target == block # dropped back where it was
+
+      others = queue - [ block ]
+      to = target ? others.index(target) : others.size
+      from = queue.index(block)
+      passed = to < from ? others[to...from] : others[from...to]
+      passed.each { ensure_can_pass!(_1) }
+      block.queue_key = target ? target.queue_key - BigDecimal("0.5") : queue_end(blocks)
+    end
+    block
+  end
+
+  # Moves an unlocked block from another line onto this one, just before
+  # `before` or at the end (Daz, 4 Dec 2026). Both lines reflow, in one
+  # transaction. A job that has started stays on its line.
+  def take(block, before: nil)
+    return place(block, before:) if block.line_id == line.id
+
+    ScheduleBlock.transaction do
+      Schedule::Editor.new(block.line, plan:).release(block)
+      edit do |blocks|
+        target = before && queue_target(blocks, before)
+        block.line = line
+        block.queue_key = target ? target.queue_key - BigDecimal("0.5") : queue_end(blocks)
+        blocks << block
+      end
+    end
+    block
+  end
+
+  # Takes a block off this line's queue so `take` can put it on another line.
+  # Nothing is deleted: the block is saved on its new line.
+  def release(block)
+    edit do |blocks|
+      blocks.delete(find_movable(blocks, block))
+    end
   end
 
   # Adds any block. Unlocked blocks join the queue at position (1-based, among
@@ -64,27 +120,6 @@ class Schedule::Editor
     validate_position!(position) if position
     edit(starts_at: starts_at) do |blocks|
       block.queue_key = position ? queue_key_before(blocks, position) : queue_end(blocks) unless block.locked?
-      blocks << block
-    end
-    block
-  end
-
-  # Puts an extruder stop (LineStop#restart!) in the queue straight after the
-  # job that was running (`after`), or failing that after whatever the plan had
-  # on at `at`, so everything after it moves later. Nothing is passed, so a
-  # started job never moves.
-  def add_stop(block, after:, at:)
-    block.line = line
-    block.plan_draft = plan.draft
-    edit do |blocks|
-      queue = flowing(blocks).reject(&:automatic?)
-      before = (after && queue.detect { _1.id == after.id }) || queue.reverse.detect { _1.starts_at && _1.starts_at <= at }
-      following = before ? queue[queue.index(before) + 1] : queue.first
-      block.queue_key = if before && following then (BigDecimal(before.queue_key) + following.queue_key) / 2
-      elsif before then queue_end(blocks)
-      elsif following then following.queue_key - BigDecimal("0.5")
-      else queue_end(blocks)
-      end
       blocks << block
     end
     block
@@ -316,6 +351,16 @@ class Schedule::Editor
 
     def find(blocks, block)
       blocks.detect { _1.id == block.id } || raise(Schedule::Error, "That block isn't on line #{line.name}")
+    end
+
+    # The queued block a drop goes before: `before` itself, or the next one
+    # after it if it's an automatic changeover. Locked blocks aren't places in the queue.
+    def queue_target(blocks, before)
+      target = find(blocks, before)
+      raise Schedule::Error, "Locked blocks keep their time, so nothing can go before one in the queue" if target.locked?
+
+      queue = flowing(blocks)
+      queue.drop(queue.index(target)).detect { !_1.automatic? }
     end
 
     def find_movable(blocks, block)

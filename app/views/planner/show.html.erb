@@ -1,29 +1,33 @@
-<% content_for :title, "Planner · #{@line.name}" %>
+<% content_for :title, "Planner" %>
+<% content_for :wide, true %>
 
 <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
   <h1 class="page-title">Planner</h1>
   <div class="flex flex-wrap items-center gap-2">
-    <%= link_to "← Previous week", planner_path_for(@line, @week_start - 7, plan: params[:plan]), class: "btn btn-secondary", aria: { label: "Previous week" } %>
-    <%= link_to "This week", planner_path_for(@line, Schedule::Timeline.week_start_for(Date.current), plan: params[:plan]), class: "btn btn-secondary" %>
-    <%= link_to "Next week →", planner_path_for(@line, @week_start + 7, plan: params[:plan]), class: "btn btn-secondary", aria: { label: "Next week" } %>
-    <%= link_to @plan.draft? ? "Print draft" : "Print plan", planner_print_path(line: @line.name, plan: params[:plan]), class: "btn btn-primary", target: "_blank", rel: "noopener" %>
+    <% if @view == "week" %>
+      <%= link_to "← Previous week", planner_path_for(@line, @week_start - 7, plan: params[:plan]), class: "btn btn-secondary", aria: { label: "Previous week" } %>
+      <%= link_to "This week", planner_path_for(@line, Schedule::Timeline.week_start_for(Date.current), plan: params[:plan]), class: "btn btn-secondary" %>
+      <%= link_to "Next week →", planner_path_for(@line, @week_start + 7, plan: params[:plan]), class: "btn btn-secondary", aria: { label: "Next week" } %>
+    <% end %>
+    <%= link_to @plan.draft? ? "Print draft" : "Print plan", planner_print_path(plan: params[:plan]), class: "btn btn-primary", target: "_blank", rel: "noopener" %>
   </div>
 </div>
 
 <%= render "planner/plan_status" %>
-<%= render "planner/stops" %>
+<%= render "planner/floor_swaps" %>
 
 <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
-  <nav aria-label="Lines">
+  <nav aria-label="Planner view">
     <ul class="tabs">
-      <% @lines.each do |line| %>
-        <li><%= link_to "Line #{line.name}", planner_path_for(line, @week_start, plan: params[:plan]), class: "tab", aria: { current: (line == @line ? "page" : nil) } %></li>
-      <% end %>
+      <li><%= link_to "Plan", planner_path_for(@line, @week_start, plan: params[:plan], view: "list"), class: "tab", aria: { current: (@view == "list" ? "page" : nil) } %></li>
+      <li><%= link_to "Week", planner_path_for(@line, @week_start, plan: params[:plan], view: "week"), class: "tab", aria: { current: (@view == "week" ? "page" : nil) } %></li>
     </ul>
   </nav>
-  <p class="font-mono text-sm text-ink-600">
-    Week of <%= l(@week_start, format: "%a %-d %b %Y") %>
-  </p>
+  <% if @view == "week" %>
+    <p class="font-mono text-sm text-ink-600">Week of <%= l(@week_start, format: "%a %-d %b %Y") %></p>
+  <% else %>
+    <p class="text-sm text-ink-600">Drag a job card to change the order or move it to the other line (on a touch screen, press and hold it first).</p>
+  <% end %>
 </div>
 
 <%= render "planner/board" %>

@@ -44,7 +44,7 @@ class PurchaseOrdersControllerTest < ActionDispatch::IntegrationTest
       material_id: materials(:jade).id, quantity: "44,000", price_per_tonne: "1,240.50" } }
     assert_redirected_to purchase_order_path(order)
     line = order.lines.sole
-    assert_equal [ 44_000_000, 124_050 ], [ line.quantity_g, line.price_per_tonne_cents ]
+    assert_equal [ 44_000_000, 1_240_500 ], [ line.quantity_g, line.price_per_tonne_mills ]
 
     get purchase_order_path(order)
     assert_select "td", text: "$54,582.00"

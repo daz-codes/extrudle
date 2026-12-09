@@ -1,22 +1,29 @@
 <%# Everything that changes when the plan changes. Replaced as a whole by Turbo Streams. %>
-<%# planner-drag: drag bars on the timeline, or queue rows by their handle (Slice 10). %>
-<div id="planner_board" class="space-y-6" data-controller="planner-drag" data-action="keydown@window->planner-drag#cancelOnEscape turbo:submit-end->planner-drag#submitted"
-     data-planner-drag-queue-value="<%= drag_queue(@blocks).to_json %>">
-  <% unless @read_only %>
-    <%= form_with url: planner_path, method: :patch, class: "hidden", data: { planner_drag_target: "form" } do %>
-      <%= hidden_field_tag :at, nil, id: nil, data: { planner_drag_target: "at" } %>
-      <%= hidden_field_tag :week, @week_start.iso8601, id: nil %>
+<%# Plan view: each line's queue side by side, like paper form 5.4.1.1 (plan-list drags rows between them).
+    Week view: each line's timeline (planner-drag drags bars along it; Slice 10). %>
+<div id="planner_board" class="space-y-6">
+  <% if @view == "week" %>
+    <% @boards.each do |board| %>
+      <%= render "planner/week_line", board: %>
     <% end %>
+  <% else %>
+    <div class="grid gap-4 lg:grid-cols-2" data-controller="plan-list" data-action="keydown@window->plan-list#cancelOnEscape">
+      <% unless @read_only %>
+        <%= form_with url: planner_path, method: :patch, class: "hidden", data: { plan_list_target: "form" } do %>
+          <%= hidden_field_tag :line_id, nil, id: nil, data: { plan_list_target: "line" } %>
+          <%= hidden_field_tag :before_id, nil, id: nil, data: { plan_list_target: "before" } %>
+          <%= hidden_field_tag :week, @week_start.iso8601, id: nil %>
+          <%= hidden_field_tag :view, "list", id: nil %>
+        <% end %>
+      <% end %>
+      <% @boards.each do |board| %>
+        <%= render "planner/line_list", board: %>
+      <% end %>
+    </div>
   <% end %>
-  <%= render "planner/timeline" %>
 
-  <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-    <%= render "planner/queue" %>
-    <% unless @read_only %>
-      <div class="space-y-6">
-        <%= render "planner/add_job" %>
-        <%= render "planner/add_block" %>
-      </div>
-    <% end %>
-  </div>
+  <%# New order lines go on the plan by themselves (Schedule::AutoPlan); anything left off shows here. %>
+  <% if !@read_only && @unplanned.any? %>
+    <%= render "planner/add_job" %>
+  <% end %>
 </div>
