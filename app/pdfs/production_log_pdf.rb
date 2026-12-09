@@ -173,6 +173,8 @@ class ProductionLogPdf
       end
       grid(pdf, [ "Reel", "Time", "Weight (kg)", "Length (m)", "Pallet", "Initials", "Running total (kg)" ], rows,
            right: [ 0, 2, 3, 4, 6 ], total_row: run.reels.any?)
+      pdf.move_down 4
+      pdf.text "Trim and scrap weighed: #{run.scrap_g ? "#{kg_number(run.scrap_g)} kg" : "not yet"}", size: 8.5
     end
 
     def comments(pdf)

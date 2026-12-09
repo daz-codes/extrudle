@@ -2,6 +2,8 @@
 # Started from a planned job with ProductionRun::Start. The spec revision and
 # order line are kept as they were when the run started.
 class ProductionRun < ApplicationRecord
+  include ScaledAttributes
+
   belongs_to :line
   belongs_to :schedule_block, optional: true
   belongs_to :sales_order_line
@@ -25,6 +27,10 @@ class ProductionRun < ApplicationRecord
 
   validates :despatch_number, presence: true, uniqueness: true, numericality: { only_integer: true, greater_than: 0 }
   validates :started_at, presence: true
+  validates :scrap_g, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
+
+  # Edge trim and scrap, weighed at the end of the run (PLAN.md §11 Q46).
+  scaled_attribute :scrap_kg, column: :scrap_g, scale: Weight::GRAMS_PER_KG
   validate :one_running_log_per_line, if: :running?
 
   delegate :sales_order, to: :sales_order_line
@@ -81,6 +87,9 @@ class ProductionRun < ApplicationRecord
 
   def total_g = reels.sum(&:weight_g)
 
+  # Material the run used: the reels plus the trim and scrap weighed (Q46).
+  def material_used_g = total_g + scrap_g.to_i
+
   def order_quantity_g = sales_order_line.quantity_g
 
   # Whole percent of the order line made so far, rounded down (integer maths).
@@ -135,6 +144,7 @@ class ProductionRun < ApplicationRecord
     problems = []
     problems << "Enter at least one reel" if reels.empty?
     problems << "Record the material bags loaded" if material_loads.empty?
+    problems << "Weigh the trim and scrap (0 if there was none)" if scrap_g.nil?
     Checklist::MEASUREMENTS.each do |item, info|
       problems << "Record the end-of-run #{info[:label].downcase}" if measurements(item, stage: "end_of_run").empty?
     end

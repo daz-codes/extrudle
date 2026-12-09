@@ -16,6 +16,7 @@ class ProductionRunFinishTest < ActiveSupport::TestCase
     @run.record_measurement(stage: "end_of_run", item: "width", actual: width)
     @run.record_measurement(stage: "end_of_run", item: "thickness", actual: thickness)
     ProductionRun::Checklist.items("line_clearance").each_key { @run.record_check(stage: "line_clearance", item: _1, passed: true) }
+    @run.update!(scrap_g: 0)
     @run.reload
   end
 
@@ -24,6 +25,7 @@ class ProductionRunFinishTest < ActiveSupport::TestCase
     assert_includes problems, "Enter at least one reel"
     assert_includes problems, "Record the end-of-run width"
     assert_includes problems, "Line clearance: line cleared for the next micron"
+    assert_includes problems, "Weigh the trim and scrap (0 if there was none)"
     assert_raises(ProductionRun::NotFinishable) { @run.finish!(user: users(:floor)) }
   end
 

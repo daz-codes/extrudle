@@ -48,6 +48,8 @@ class ProductionRunsController < ApplicationController
   def update
     if @run.update(run_params)
       redirect_to return_to_finish? ? production_run_finish_path(@run) : @run, notice: "Despatch #{@run.despatch_number} was updated."
+    elsif return_to_finish? && run_params.key?(:scrap_kg)
+      redirect_to production_run_finish_path(@run), alert: "Trim and scrap #{@run.errors[:scrap_kg].first || "isn't a weight"}.", status: :see_other
     else
       render :edit, status: :unprocessable_content
     end
@@ -74,6 +76,6 @@ class ProductionRunsController < ApplicationController
 
     def run_params
       params.expect(production_run: %i[ technician_days technician_nights antiblock_batch_no silicone_batch_no
-                                        pe_film_batch_no special_instructions comments ])
+                                        pe_film_batch_no special_instructions comments scrap_kg ])
     end
 end

@@ -6,7 +6,10 @@ class MaterialLoad < ApplicationRecord
     "virgin_coex" => "Virgin Co-Ex",
     "virgin_mainex" => "Virgin Main-Ex",
     "pcw" => "PCW",
-    "regrind" => "Regrind"
+    "regrind" => "Regrind",
+    # Antiblock, silicone and anti-fog masterbatch, loaded as bags like any
+    # other and taken off stock by the recipe's additives share (Q51).
+    "additives" => "Additives"
   }.freeze
 
   # Working assumption, see PLAN.md §11 Q5 and Q49: the Co-Ex capping polymer
@@ -32,9 +35,10 @@ class MaterialLoad < ApplicationRecord
 
   # The feed a bag usually goes on, from its material: in-house regrind,
   # recycled flake on PCW, Co-Ex (capping) polymer on Co-Ex, by its name or
-  # category, other virgin on Main-Ex.
+  # category, additives on Additives, other virgin on Main-Ex.
   def self.feed_for(material)
     return if material.nil?
+    return "additives" if material.material_category.additive?
     return "regrind" if material.internal?
     return "pcw" if material.recycled?
 

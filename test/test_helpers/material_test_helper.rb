@@ -36,6 +36,7 @@ module MaterialTestHelper
     run.record_measurement(stage: "end_of_run", item: "width", actual: run.product_spec.width_mm.to_s)
     run.record_measurement(stage: "end_of_run", item: "thickness", actual: run.product_spec.thickness_micron.to_s)
     ProductionRun::Checklist.items("line_clearance").each_key { run.record_check(stage: "line_clearance", item: _1, passed: true) }
+    run.update!(scrap_g: 0) if run.scrap_g.nil?
     run.reload.finish!
   end
 end

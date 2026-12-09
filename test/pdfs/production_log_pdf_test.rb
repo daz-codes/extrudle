@@ -36,6 +36,7 @@ class ProductionLogPdfTest < ActiveSupport::TestCase
     text = pdf_text(@run)
     assert_not_includes text, "IN PROGRESS"
     assert_includes text, "Used (kg)"
+    assert_includes text, "Trim and scrap weighed: 0 kg"
     assert_includes text, "1–2"
     assert_includes text, users(:floor).name
     assert_equal "despatch-#{@run.despatch_number}.pdf", ProductionLogPdf.new(@run).filename
