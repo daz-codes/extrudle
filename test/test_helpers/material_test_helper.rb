@@ -32,6 +32,13 @@ module MaterialTestHelper
     run.reels.reset
   end
 
+  # set_recipe(run, "virgin_mainex" => "90", "regrind" => "10"), in percent.
+  def set_recipe(record, percentages)
+    shares = Recipe.new.parse(percentages)
+    assert shares, "the recipe adds up to 100%"
+    record.update!(recipe_bp: shares)
+  end
+
   def finish_cleanly(run)
     run.record_measurement(stage: "end_of_run", item: "width", actual: run.product_spec.width_mm.to_s)
     run.record_measurement(stage: "end_of_run", item: "thickness", actual: run.product_spec.thickness_micron.to_s)

@@ -46,8 +46,7 @@ class PurchaseOrderLinesController < ApplicationController
       @line = @purchase_order.lines.find(params[:id])
     end
 
-    # quantity_unit is listed first so quantity is parsed in the chosen unit.
     def line_params
-      params.expect(purchase_order_line: %i[ material_id quantity_unit quantity price_per_tonne ])
+      params.expect(purchase_order_line: %i[ material_id quantity price_per_tonne ])
     end
 end

@@ -16,8 +16,7 @@ class PurchaseOrdersTest < ApplicationSystemTestCase
     within("section", text: /incoterm/i) { assert_text "CIF" }
 
     select "JADE · CZ-302", from: "Material"
-    fill_in "Quantity", with: "22"
-    choose "tonnes"
+    fill_in "Quantity", with: "22,000" # kg, the only unit
     fill_in "Price per tonne", with: "1,240"
     click_on "Add line"
 

@@ -245,8 +245,8 @@ We're building ahead of some answers. Each question has a **best guess** that th
   - Guess: yes, Co‑Ex is the capping layer, fed from one shared hopper. Seeded as the "Capping polymer" category.
   - Update: §4 allocation design (Slice 7c) if each line has its own hopper.
 - [ ] **Q6. What % of each stream (Co‑Ex / Main‑Ex / PCW / Regrind) goes into a typical spec? Do recipes vary by spec?**
-  - Guess: every spec uses a standard recipe of Co-Ex 15%, Main-Ex 50%, PCW 25%, Regrind 10% until it's given its own on the spec page (Slice 7c). The demo spec BF-700-250 has its own (12/48/30/10).
-  - Update: `ProductSpec::Recipe::STANDARD_BP`, and enter the real recipe on each spec. If a stream's share varies run to run, record it on the log instead.
+  - Guess: a standard recipe of Co-Ex 15%, Main-Ex 50%, PCW 25%, Regrind 10%. **Changed (Daz, 3 Dec 2026):** the recipe goes on the job, not the spec. The planner sets it on each job (a new job starts with the last recipe used for that spec, else the standard mix), the log copies it when it starts, and the floor can change it there. The demo's first BF-700-250 job has its own (12/48/30/10).
+  - Update: `Recipe::STANDARD_BP` for the real standard shares.
 - [ ] **Q7. How is regrind made and labelled today? Is it weighed into bags?**
   - Guess: edge trim is reground into weighed bags with our own lot codes. Seeded as the in-house material "Regrind chip".
   - Update: Slice 6/7c lot handling for regrind.
@@ -312,7 +312,7 @@ We're building ahead of some answers. Each question has a **best guess** that th
 - [ ] **Q48. When a new bag goes on a feed, is the last one always empty?** Guess: usually. The box "The bag it replaces is empty" is ticked by default; untick it for a part-used bag coming off, which stays in stock with its book weight. Update: the default of `ProductionRun::LoadMaterial#previous_empty`.
 - [ ] **Q49. Can the same Co-Ex bag feed both lines at once?** (Follows on from Q5.) Guess: yes, Co-Ex only: the same bag can be recorded on both lines' logs, and each log is allocated its share. Any other bag is on one feed of one line at a time. Update: `MaterialLoad::SHARED_FEEDS`.
 - [ ] **Q50. What variance on a bag is worth looking into, and who checks?** Guess: the office looks at "Bags on the lines and variance" under Stock; more than 5% either way is flagged. Update: `Stock::Variance::FLAG_BP`.
-- [x] **Q51. Are additives (antiblock, silicone, masterbatch) taken off stock too?** Guess: not yet. Their batch numbers are written on the log header (Slice 7a) and they aren't fed through the four feeds, so their stock is corrected by stock counts. Update: add additive feeds and shares to the recipe. **Answered (the owner, 3 Dec 2026):** additives come off stock. Their bags go on a new **Additives** feed (`MaterialLoad::FEEDS`, chosen by the material category kind `additive`), and the spec recipe gives the additives share (0% in the standard recipe).
+- [x] **Q51. Are additives (antiblock, silicone, masterbatch) taken off stock too?** Guess: not yet. Their batch numbers are written on the log header (Slice 7a) and they aren't fed through the four feeds, so their stock is corrected by stock counts. Update: add additive feeds and shares to the recipe. **Answered (the owner, 3 Dec 2026):** additives come off stock. Their bags go on a new **Additives** feed (`MaterialLoad::FEEDS`, chosen by the material category kind `additive`), and the job's recipe gives the additives share. A job with no recipe of its own (and no earlier log for the SKU) starts from the standard mix with the spec's antiblock and anti-fog percentages on Additives, taken out of Virgin Main-Ex (`Recipe.standard_for`; working assumption, check with the owner).
 
 ### Slice 7d (printable log) assumptions
 - [ ] **Q59. Could we have a scan of a filled-in form 5.4.1.2 (both pages)?** Guess: A4 portrait laid out from the fields we know: page 1 is the header boxes, batch numbers, prestart and start-up checks and the material bags; page 2 starts the reel sheet, then the end of run and sign-off. Update: `ProductionLogPdf` to match the paper layout.
@@ -387,3 +387,17 @@ From the owner's 5.4.1.1 plans for D1 and D2, printed 16 Nov 2026 with timings w
 ### Material categories (Daz, 3 Dec 2026)
 - [ ] **Q99. Are these the right material categories?** Set by Daz: extruder feed stock (Virgin polymer, PCW flake, Preform regrind, Sheet chip regrind, PCW pellet, Misc regrind), laminates (PE film) and additives (Silicone masterbatch, Silicone bath, Antifog), each its own list (`material_categories.kind`). Capping polymer is gone: Co-Ex polymer is virgin polymer, and goes on the Co-Ex feed by its name. Update: `STANDARD_CATEGORIES` in `db/seeds.rb`, or Master data › Categories.
 - [ ] **Q100. Where do antiblock and colour masterbatch go?** The old list had "Additives and masterbatch" (antiblock, colour, slip); the new additives list doesn't include them. Guess: antiblock is still bought as a masterbatch, so it may need an "Antiblock masterbatch" additive category. Update: Master data › Categories.
+
+### Feedback (Daz, 3 Dec 2026)
+Built on the `spec-form-staff-kg` branch:
+- Yes/no values show a green tick (nothing when no); a log's yes/no checks are one tick button each.
+- Weights are entered and shown in kg only, never tonnes. Prices stay per tonne.
+- Small inline forms save as they're typed (trim and scrap, line rates, recipes); full edit forms keep their Save button.
+- Customers have no planner colour (the saved colours are kept); jobs are lime unless given their own colour.
+- Users › Staff: people with a name and initials and no sign-in, picked from dropdowns for the technicians and the initials on reels and bags loaded.
+- Delivery sites: each customer has a list; an order picks one from a dropdown. Sites typed on existing orders were added to their customer's list.
+- Spec form: PE is None, PE Lock or PE peelable (specs that had PE became PE Lock); antiblock and anti-fog are tick boxes that ask for a percentage when ticked. Customer product code is off the form.
+- Recipes moved from the spec to the job (see Q6).
+- [ ] **Q101. Specs that had PE: PE Lock or PE peelable?** Guess: PE Lock, as the migration set. Update: edit any that are peelable.
+- [ ] **Q102. Antiblock %: what is it on each spec?** Specs that had antiblock ticked now need the percentage when they're next edited. Update: enter it on each spec.
+

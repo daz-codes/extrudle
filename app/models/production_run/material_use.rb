@@ -2,7 +2,7 @@
 # going into the line, so:
 #
 # 1. The material the run used (its reels plus the trim and scrap weighed at the
-#    end, Q46) is split across the feeds by the spec's recipe.
+#    end, Q46) is split across the feeds by the log's recipe (copied from its job).
 # 2. Each feed's share is split across the bags loaded on that feed, in
 #    proportion to the weight of the reels each bag fed.
 #
@@ -27,7 +27,7 @@ class ProductionRun::MaterialUse
     @run = run
   end
 
-  def recipe = ProductSpec::Recipe.shares_for(run.product_spec)
+  def recipe = run.recipe.shares_bp
 
   def loads_by_feed
     @loads_by_feed ||= run.material_loads.to_a.group_by(&:feed)

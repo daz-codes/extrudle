@@ -8,7 +8,7 @@ class GoodsReceiptsController < ApplicationController
 
   def new
     line = @purchase_order.lines.find_by(id: params[:line]) || @purchase_order.lines.find { !_1.fully_received? } || @purchase_order.lines.first
-    @receipt = Stock::Receipt.new(purchase_order_line: line, quantity_unit: line&.quantity_unit || "kg")
+    @receipt = Stock::Receipt.new(purchase_order_line: line)
   end
 
   def create
@@ -38,9 +38,8 @@ class GoodsReceiptsController < ApplicationController
       redirect_to to, alert: "#{@purchase_order.number} is #{@purchase_order.status.humanize.downcase}, so goods can't be received against it.", status: :see_other
     end
 
-    # quantity_unit is listed first so quantity is parsed in the chosen unit.
     def receipt_params
-      params.expect(receipt: [ *%i[ received_on bags first_bag_no supplier_lot_ref delivery_ref location quantity_unit quantity notes confirm_large_delivery ], bag_weights: [] ]).to_h.symbolize_keys
+      params.expect(receipt: [ *%i[ received_on bags first_bag_no supplier_lot_ref delivery_ref location quantity notes confirm_large_delivery ], bag_weights: [] ]).to_h.symbolize_keys
     end
 
     def back_path

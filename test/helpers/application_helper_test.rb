@@ -7,9 +7,9 @@ class ApplicationHelperTest < ActionView::TestCase
     assert_equal "—", kg(nil)
   end
 
-  test "tonnes formats grams" do
-    assert_equal "12.50 t", tonnes(12_500_000)
-    assert_equal "1,000.00 t", tonnes(1_000_000_000)
+  test "check_mark is a green tick read as Yes" do
+    assert_match 'aria-label="Yes"', check_mark
+    assert_match "text-ok-700", check_mark
   end
 
   test "money formats minor units with the currency symbol" do

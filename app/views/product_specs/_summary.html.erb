@@ -10,9 +10,9 @@
            "Micron" => spec.paper_gauge,
            "Width" => mm(spec.width_mm),
            "Silicone" => silicone_summary(spec),
-           "Antiblock" => yes_no(spec.antiblock),
+           "Antiblock" => antiblock_summary(spec),
            "Anti-fog" => antifog_summary(spec),
-           "PE" => yes_no(spec.pe),
+           "PE" => spec.pe_label,
            "Core" => "#{spec.core_inches}\" #{spec.core_orientation}",
            "Reel size" => reel_size_summary(spec),
            "Rates" => spec.line_rates.includes(:line).map { "#{_1.line.name} #{_1.kg_per_hour} kg/h" }.join(" · ").presence || "None set"

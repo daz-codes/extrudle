@@ -63,6 +63,5 @@ class WeightTest < ActiveSupport::TestCase
 
   test "converts grams back to exact decimals" do
     assert_equal BigDecimal("1250.5"), Weight.to_kg(1_250_500)
-    assert_equal BigDecimal("1.2505"), Weight.to_tonnes(1_250_500)
   end
 end

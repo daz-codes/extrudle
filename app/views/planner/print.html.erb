@@ -53,9 +53,9 @@
               <td class="text-right whitespace-nowrap"><%= kg(block.planned_g) %></td>
               <td class="text-right font-semibold"><%= spec.paper_gauge %></td>
               <td class="text-right font-semibold"><%= spec.width_mm %></td>
-              <td><%= yes_no(spec.pe) %></td>
+              <td><%= spec.pe_label %></td>
               <td><%= silicone_summary(spec) %></td>
-              <td><%= yes_no(spec.antiblock) %><% if spec.antifog_bp %><div class="font-semibold">Anti-fog <%= spec.antifog_pct %>%</div><% end %></td>
+              <td><%= antiblock_summary(spec) %><% if spec.antifog_bp %><div class="font-semibold">Anti-fog <%= spec.antifog_pct %>%</div><% end %></td>
               <td><%= reel_size_summary(spec) %></td>
               <td>
                 <%= spec.core_inches %>" core, <%= spec.core_orientation %>. <%= spec.pallet_type.humanize %> pallet<%= ", #{spec.reels_per_pallet}/pallet" if spec.reels_per_pallet %>.

@@ -27,7 +27,7 @@ class StockTest < ApplicationSystemTestCase
 
     click_on "Stock"
     within "#stock_material_#{materials(:jade).id}" do
-      assert_text "1.55 t" # on site: 1,000 kg opening + 550 kg
+      assert_text "1,550 kg" # on site: 1,000 kg opening + 550 kg
       assert_text "550 kg"   # storage
     end
   end

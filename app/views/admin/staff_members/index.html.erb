@@ -1,0 +1,42 @@
+<% content_for :title, "Staff" %>
+
+<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+  <div>
+    <%= link_to "← Users", admin_users_path, class: "link text-sm" %>
+    <h1 class="page-title mt-2">Staff</h1>
+  </div>
+  <%= link_to "Add staff", new_admin_staff_member_path, class: "btn btn-primary" %>
+</div>
+
+<p class="mb-6 max-w-3xl text-ink-700">
+  People who don't sign in. The log forms offer them in a list for the technician and for the initials on reels and bags loaded.
+</p>
+
+<% if @staff_members.empty? %>
+  <div class="card p-6 text-ink-600">No staff yet. Press <strong>Add staff</strong> to add someone.</div>
+<% else %>
+  <div class="card overflow-x-auto">
+    <table class="data-table w-full text-left">
+      <thead>
+        <tr>
+          <th scope="col" class="px-4 py-3">Name</th>
+          <th scope="col" class="px-4 py-3">Initials</th>
+          <th scope="col" class="px-4 py-3">Status</th>
+          <th scope="col" class="px-4 py-3"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @staff_members.each do |member| %>
+          <tr id="<%= dom_id(member) %>" class="<%= "text-ink-500" unless member.active? %>">
+            <td class="px-4 py-3 font-medium"><%= member.name %></td>
+            <td class="px-4 py-3 font-mono"><%= member.initials %></td>
+            <td class="px-4 py-3"><%= member.active? ? "Active" : "Inactive" %></td>
+            <td class="px-4 py-3 text-right">
+              <%= link_to "Edit", edit_admin_staff_member_path(member), class: "btn btn-secondary", aria: { label: "Edit #{member.name}" } %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

@@ -33,12 +33,16 @@
       <%= form.number_row :width_mm, required: true, min: 1, step: 1, suffix: "mm", data: { sku_target: "width", action: "sku#changed" } %>
     </div>
     <%= form.radio_row :material_type, ProductSpec.material_types.keys %>
-    <div class="flex flex-wrap gap-x-8">
-      <%= form.check_row :pe, label: "PE" %>
+    <%= form.radio_row :pe, ProductSpec.pes.keys, label: "PE", labels: ProductSpec::PE_LABELS %>
+    <div class="space-y-5 tick-fields">
       <%= form.check_row :antiblock %>
+      <%= form.text_row :antiblock_pct, label: "Antiblock %", inputmode: "decimal", suffix: "%", wrapper: "js-tick-pct max-w-48" %>
     </div>
-    <%= form.text_row :antifog_pct, label: "Anti-fog", inputmode: "decimal", suffix: "%", wrapper: "max-w-48",
-          hint: "Blank for none. Say which side in the packaging notes." %>
+    <div class="space-y-5 tick-fields">
+      <%= form.check_row :antifog, label: "Anti-fog" %>
+      <%= form.text_row :antifog_pct, label: "Anti-fog %", inputmode: "decimal", suffix: "%", wrapper: "js-tick-pct max-w-48",
+            hint: "Say which side in the packaging notes." %>
+    </div>
     <div class="space-y-5 silicone-fields">
       <%= form.radio_row :silicone, ProductSpec.silicones.keys %>
       <%= form.text_row :silicone_pct, inputmode: "decimal", suffix: "%", wrapper: "js-silicone-pct max-w-48" %>
@@ -70,10 +74,9 @@
 
   <section class="card space-y-5 p-6">
     <h2 class="section-title">Customer references</h2>
-    <div class="grid gap-5 sm:grid-cols-3">
+    <div class="grid gap-5 sm:grid-cols-2">
       <%= form.text_row :customer_part_no %>
       <%= form.text_row :customer_tool_no %>
-      <%= form.text_row :customer_product_code %>
     </div>
     <%= form.text_row :customer_description %>
   </section>

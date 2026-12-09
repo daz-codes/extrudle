@@ -16,7 +16,7 @@ class ReelsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h2", /Reel\s+2/
     assert_select "input[name='reel[pallet_no]'][value='2']"
-    assert_select "input[name='reel[initials]'][value='DH']"
+    assert_select "select[name='reel[initials]'] option[selected][value='DH']"
     assert_select "[role=progressbar][aria-valuenow='10']"
   end
 
@@ -76,6 +76,9 @@ class ReelsControllerTest < ActionDispatch::IntegrationTest
 
     get production_run_finish_path(@run)
     assert_select "button[disabled]", text: "Finish log"
+    patch production_run_path(@run), params: { return_to: "finish", production_run: { scrap_kg: "x" } }, as: :json
+    assert_response :unprocessable_content
+    assert_match "Not saved: trim and scrap is not a number", response.parsed_body["error"]
     patch production_run_path(@run), params: { return_to: "finish", production_run: { scrap_kg: "x" } }
     assert_match "Trim and scrap is not a number", flash[:alert]
     patch production_run_path(@run), params: { return_to: "finish", production_run: { scrap_kg: "12.5" } }

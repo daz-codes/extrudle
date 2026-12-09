@@ -8,6 +8,7 @@ bf_700:
   silicone: underside
   silicone_bp: 50
   antiblock: true
+  antiblock_bp: 50
   core_inches: 6
   core_orientation: horizontal
   reel_limit: max_diameter
