@@ -411,3 +411,7 @@ Built on the `spec-form-staff-kg` branch:
 - [ ] **Q106. Are the readings the kWh used that day, or the meter's running total?** the production manager's sheet has the kWh used each day, so that's what's entered. Update: if the meters are read as running totals, take the difference from the day before.
 - [ ] **Q107. the production manager's January 2026 sheet is dated 2025.** The import used the sheet's name (January 2026) and its totals match his year sheet. Nothing to change unless that's wrong.
 
+### Extruder stops (Daz, 4 Dec 2026)
+- [x] The floor records an extruder stopping (**Extruder stopped**) and restarting (**Running again**). On restart, an unplanned maintenance block of the stop's length goes on the plan after the job that was running and everything after it moves later; the planner lists the week's stops and the jobs now late. So a weekend breakdown shows on Monday's plan.
+- [x] **Q108. Should a stop shift the plan while the line is still down?** Guess: no, the plan moves once it's running again (when the length is known); until then the planner shows the line as stopped. Update: `LineStop#restart!`. **Answered (Daz, 4 Dec 2026):** yes, update the plan once it starts again.
+- [x] **Q109. Should stops be rounded up to 30 minutes on the plan?** Guess: yes, as every block is in 30-minute slots, so a 7 h 15 m stop takes 7 h 30 m. Update: `LineStop#planned_minutes`. **Answered (Daz, 4 Dec 2026):** rounding to 30 minutes is fine.
