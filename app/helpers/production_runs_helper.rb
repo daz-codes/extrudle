@@ -4,7 +4,10 @@ module ProductionRunsHelper
   end
 
   def run_status_badge(run)
-    run.running? ? tag.span("Running", class: "badge badge-lime") : tag.span("Finished", class: "badge badge-quiet")
+    if run.running? then tag.span("Running", class: "badge badge-lime")
+    elsif run.paused? then tag.span("Paused", class: "badge badge-lemon")
+    else tag.span("Finished", class: "badge badge-quiet")
+    end
   end
 
   # The header boxes of form 5.4.1.2, filled from the order and spec.

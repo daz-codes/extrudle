@@ -31,14 +31,14 @@ class Customer < ApplicationRecord
   # The start of this customer's SKUs: its short code, or one guessed from the name.
   def sku_prefix = short_code.presence || self.class.guess_short_code(name)
 
-  # "KFP Packaging Limited" => "KFP", "Cartwell Ltd" => "CHA", "Northern Falcon Plastics" => "BF",
-  # "K & R Associates Ltd" => "BM". The office can change it on the customer.
+  # "KFP Packaging Limited" => "KFP", "Cartwell Ltd" => "CAR", "Northern Falcon Plastics" => "NF",
+  # "K & R Associates Ltd" => "KR". The office can change it on the customer.
   def self.guess_short_code(name)
     words = name.to_s.split(/[^A-Za-z0-9]+/).reject(&:empty?)
     return "" if words.empty?
 
     first = words.first
-    return first.upcase if first.match?(/\A[A-Z0-9]{2,5}\z/) # already an acronym, like KFP or KXN
+    return first.upcase if first.match?(/\A[A-Z0-9]{2,5}\z/) # already an acronym, like KFP or QRT
 
     distinctive = words.reject { GENERIC_WORDS.include?(_1.downcase) }
     distinctive = words if distinctive.empty?

@@ -40,14 +40,14 @@ class ProductSpec < ApplicationRecord
   validates :width_mm, :thickness_micron, numericality: { only_integer: true, greater_than: 0 }
   validates :core_inches, inclusion: { in: CORE_SIZES }
   validates :max_diameter_mm, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
-  validates :max_diameter_mm, presence: true, if: :max_diameter?
+  # Optional (Daz, 4 Dec 2026): the production manager's plans don't always give a reel size, a
+  # silicone % or an antiblock %, so a tick alone is fine.
   validates :reels_per_pallet, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
   validates :max_reel_g, numericality: { greater_than: 0 }, allow_nil: true
-  validates :silicone_bp, presence: true, numericality: { greater_than: 0, less_than_or_equal_to: 10_000 }, unless: :silicone_none?
+  validates :silicone_bp, numericality: { greater_than: 0, less_than_or_equal_to: 10_000 }, allow_nil: true
   validates :antifog_bp, numericality: { greater_than: 0, less_than_or_equal_to: 10_000 }, allow_nil: true
   validates :antifog_bp, presence: { message: "is needed when the spec has anti-fog" }, if: :antifog?
   validates :antiblock_bp, numericality: { greater_than: 0, less_than_or_equal_to: 10_000 }, allow_nil: true
-  validates :antiblock_bp, presence: { message: "is needed when the spec has antiblock" }, if: :antiblock?
 
   # The form hides these fields when they don't apply; drop any stale values.
   # A new spec left without a SKU gets the suggested one (ProductSpec::Sku).

@@ -7,7 +7,7 @@
      [ "reels", "Enter reels", :floor ],
      [ "finish", "Finish a log", :floor ],
      [ "floor-goods-in", "Goods in on the floor", :floor ],
-     [ "stopped", "If an extruder stops", :floor ],
+     [ "pause", "Pause a job", :floor ],
      [ "down", "If Extrudle is down", :floor ],
      [ "reports", "Production reports and meter readings", :office ],
      [ "orders", "Take an order", :office ],
@@ -33,7 +33,7 @@
   <section id="start-log" class="card scroll-mt-6 p-6">
     <h2 class="section-title mb-4">Start a production log</h2>
     <ol>
-      <li>On the <strong>Floor</strong> page, find your line. Under "Next on the plan", press <strong>Start log</strong>.</li>
+      <li>The <strong>Floor</strong> page shows each line's next 5 days. On the first job waiting on your line, press <strong>Start log</strong>. The running job's card has <strong>Enter reels</strong>, <strong>Load material</strong>, <strong>Open log</strong> and <strong>Pause job</strong>. To run jobs in a better order, use <strong>▲ Earlier</strong> and <strong>▼ Later</strong>; you're asked first if it would make a job late.</li>
       <li>Check the despatch number (it carries on from the last one), and type in the technicians and batch numbers. Press <strong>Start log</strong>.</li>
       <li>Answer each prestart check <strong>Yes</strong> or <strong>No</strong>.</li>
       <li>When the line is up to speed, record the width and thickness. Green is in tolerance, red is out. You can record as many readings as you like.</li>
@@ -44,7 +44,7 @@
     <h2 class="section-title mb-4">Load material</h2>
     <ol>
       <li>Open the log's <strong>Materials</strong> tab (or <strong>Load material</strong> on the Floor page).</li>
-      <li>Scan the bag's label, or type its lot code (like L-2026-000123) and press Enter. It goes on its usual feed (antiblock, silicone and anti-fog masterbatch go on <strong>Additives</strong>); pick another feed first if it's going somewhere else.</li>
+      <li>Scan the bag's label, or type its lot code (like L-2026-000123). Type the bag's weight as it goes on (leave it blank to use its weight in stock), then press Enter. It goes on its usual feed (antiblock, silicone and anti-fog masterbatch go on <strong>Additives</strong>); pick another feed first if it's going somewhere else.</li>
       <li>The bag it replaces is marked empty. If a part-used bag is coming off instead, untick <strong>The bag it replaces is empty</strong> first.</li>
       <li>If a bag runs out and nothing goes on after it, press <strong>Bag empty</strong> on its feed.</li>
       <li>Loaded the wrong bag? Press <strong>Remove</strong> next to it straight away.</li>
@@ -84,12 +84,12 @@
     </ol>
   </section>
 
-  <section id="stopped" class="card scroll-mt-6 p-6">
-    <h2 class="section-title mb-4">If an extruder stops</h2>
+  <section id="pause" class="card scroll-mt-6 p-6">
+    <h2 class="section-title mb-4">Pause a job</h2>
     <ol>
-      <li>On the <strong>Floor</strong> page, press <strong>Extruder stopped</strong> under the line. Change the time if it stopped a while ago, say what happened if you know, and press <strong>Record stop</strong>.</li>
-      <li>When it's running again, press <strong>Running again</strong> on the line's card (change the time if it restarted earlier).</li>
-      <li>The time it was stopped goes on the plan as unplanned maintenance and the jobs after it move later, so the planner can see which jobs are now late.</li>
+      <li>If a more important job has to run first, enter the reels made so far, then press <strong>Pause job</strong> on the line's card on the Floor page.</li>
+      <li>Change the time if you paused a while ago, say why if you like, and press <strong>Pause job</strong>.</li>
+      <li>The log ends with what's made (the bags used come off stock), and the rest of the order goes back in the queue as its own job. Start the other job's log as usual.</li>
     </ol>
   </section>
 
@@ -127,10 +127,12 @@
       <h2 class="section-title mb-4">Plan the lines</h2>
       <ol>
         <li>Open <strong>Planner</strong> and choose the line.</li>
-        <li>Under "Orders to plan", press <strong>Add to D1</strong> (or D2). Change the kg to split an order across lines or jobs.</li>
-        <li>Use ▲ ▼ to change the order, or drag: a bar on the week (on a touch screen, press and hold it first) or a row in the queue by its ⠿ handle. Times work themselves out from each spec's line rate, or the line's default rate (Master data › Lines) for specs without one. Changeovers go in between different specs, unless the line's changeover time is 0.</li>
+        <li>The <strong>Plan</strong> tab shows both lines side by side, laid out like the paper production plan. <strong>Week</strong> shows each line's timeline for the week.</li>
+        <li>When you add a line to an order, pick <strong>D1</strong> or <strong>D2</strong> under "Plan on line": it goes into that line's queue straight away, as late as it can while still finishing by its required date, moving later jobs along (as early as it can if it's already too late). Changing the quantity changes its job; removing the line takes the job off.</li>
+        <li>To change the order, or move a job to the other line, drag its card (on a touch screen, press and hold it first), or use ▲ ▼ and <strong>→ D2</strong>. A job that hasn't started is never planned in the past, nor more than a week before it's required, so later orders don't fill this week.</li>
+        <li>Use ▲ ▼ to change the order, or drag a job card on the Plan tab, or a bar on the Week tab (on a touch screen, press and hold first). Times work themselves out from each spec's line rate, or the line's default rate (Master data › Lines) for specs without one. Changeovers go in between different specs, unless the line's changeover time is 0.</li>
         <li>Dragging a job or maintenance fits it in between two blocks, and everything after it moves along. While you drag, a black line shows where it will go and says which two blocks it goes between. If it can't go there, because it would pass a job that has started, the line turns red and says so. To keep something at an exact time, tick <strong>Fix at a time</strong> on its Edit page; dragging a fixed block moves it to the time you drop it on, and the rest flow round it. Press Esc to cancel a drag.</li>
-        <li>Add maintenance, a changeover or "no orders" from <strong>Add a block</strong>. Tick <strong>Fix at a time</strong> for something booked, like an engineer visit; the queue flows round it.</li>
+        <li>Add maintenance, a changeover or "no orders" with <strong>Add a block</strong> in the plan box at the top. Tick <strong>Fix at a time</strong> for something booked, like an engineer visit; the queue flows round it.</li>
         <li>Late jobs show in red. <strong>Print plan</strong> gives the 5.4.1.1 sheet, with each job's hours and the form's document control at the foot of every page.</li>
         <li>Press a job to set its <strong>Recipe</strong>, the share of each feed. A new job starts with the last recipe used for that spec, or the standard mix. The production log takes the recipe when it starts, and the floor can change it there.</li>
         <li>Jobs show in lime. To colour code the plan, press a job on the planner and pick a colour for it. Urgent jobs have a black double border; if they're also late, its outer line is red.</li>

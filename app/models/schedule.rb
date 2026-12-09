@@ -25,6 +25,26 @@ module Schedule
     time.to_i % SLOT_SECONDS == 0
   end
 
+  # The earliest a job that hasn't started can be planned (Daz, 4 Dec 2026):
+  # never in the past, and not more than `days_before_required` days before
+  # its order's required date (config/company.yml `plan_days_before_required`,
+  # 7; blank for no limit; Q110), so January's jobs don't fill this week.
+  # nil for blocks that aren't held back (started jobs, maintenance…).
+  def not_before(block, now: Time.current)
+    return unless block.job? && !block.started?
+
+    floor = snap_up(now)
+    if (days = days_before_required) && (required = block.sales_order&.required_on)
+      floor = [ floor, ProductionDay.start_of(required - days) ].max
+    end
+    floor
+  end
+
+  def days_before_required
+    value = Company.details[:plan_days_before_required]
+    value.presence && Integer(value)
+  end
+
   # 90 => "1h 30m", 30 => "30m", 0 => "0m"
   def duration_text(minutes)
     hours, mins = minutes.divmod(60)

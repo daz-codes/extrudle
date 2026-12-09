@@ -81,7 +81,7 @@ class ProductionLogPdf
     def job(pdf)
       fields = helpers.run_header_fields(run).merge(
         "Started" => date_time(run.started_at),
-        "Ended" => run.finished? ? date_time(run.ended_at) : "Running"
+        "Ended" => run.ended? ? date_time(run.ended_at) : "Running"
       )
       field_grid(pdf, fields)
     end
@@ -136,17 +136,17 @@ class ProductionLogPdf
         lot = load.lot
         grams = used[lot.id] if shown.add?(lot.id)
         [ load.feed_label, text(lot.material.name), text(lot.supplier_lot_ref || "—"), text(lot.bag_no || "—"), lot.code,
-          helpers.reel_range_text(run.reel_range(load)), text(load.initials || "—"), grams ? kg_number(grams) : "" ]
+          (load.loaded_g ? kg_number(load.loaded_g) : "Reels #{helpers.reel_range_text(run.reel_range(load))}"), text(load.initials || "—"), grams ? kg_number(grams) : "" ]
       end
       rows = [ [ { content: "No bags recorded.", colspan: 8, text_color: MUTED } ] ] if rows.empty?
-      used_heading = run.finished? ? "Used (kg)" : "Used so far, est. (kg)"
-      grid(pdf, [ "Feed", "Material", "Supplier batch", "Bag", "Lot", "Reels", "Initials", used_heading ], rows,
-           right: [ 7 ], column_widths: { 4 => 78, 7 => 70 })
+      used_heading = run.ended? ? "Used (kg)" : "Used so far, est. (kg)"
+      grid(pdf, [ "Feed", "Material", "Supplier batch", "Bag", "Lot", "Loaded (kg)", "Initials", used_heading ], rows,
+           right: [ 5, 7 ], column_widths: { 4 => 78, 7 => 70 })
     end
 
     # { lot_id => grams }: what was posted for a finished log, else the estimate so far.
     def used_by_lot
-      if run.finished?
+      if run.ended?
         run.consumptions.group_by(&:lot_id).transform_values { -_1.sum(&:quantity_g) }
       else
         run.material_use.by_lot.transform_keys(&:id)
@@ -189,7 +189,7 @@ class ProductionLogPdf
       section(pdf, "Sign-off")
       field_grid(pdf, {
         "Started by" => "#{run.started_by&.name || "—"}, #{date_time(run.started_at)}",
-        "Finished by" => run.finished? ? "#{run.finished_by&.name || "—"}, #{date_time(run.ended_at)}" : "Still running",
+        "Finished by" => run.ended? ? "#{run.finished_by&.name || "—"}, #{date_time(run.ended_at)}" : "Still running",
         "No. of deliveries" => (count = run.delivery_notes.count).positive? ? "#{count} (#{run.delivery_notes.pluck(:number).join(", ")})" : ""
       }, per_row: 3)
       pdf.move_down 18

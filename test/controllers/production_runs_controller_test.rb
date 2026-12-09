@@ -16,7 +16,7 @@ class ProductionRunsControllerTest < ActionDispatch::IntegrationTest
 
   test "floor users see the lines on the floor page and use the floor layout" do
     get floor_root_path
-    assert_select "#production_line_#{lines(:d1).id}", /Next on the plan/
+    assert_select "#production_line_#{lines(:d1).id}", /BF-700-250/
     assert_select "a", text: "Start log"
 
     get new_production_run_path(block: @job.id)

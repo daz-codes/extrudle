@@ -408,6 +408,46 @@
   tr.drop-after {
     box-shadow: inset 0 -3px 0 var(--color-ink-900);
   }
+  /* Plan view job cards (planner/_line_list): the whole card drags, and a line shows where a drop goes. */
+  .plan-figure {
+    @apply rounded-full bg-lemon-200 px-3 py-1 font-mono text-sm font-semibold whitespace-nowrap text-ink-900 tabular-nums;
+  }
+  /* Additives (silicone, antiblock…): the same size as the figures, in grey. */
+  .plan-tag {
+    @apply inline-flex items-center gap-1.5 rounded-full bg-ink-100 px-3 py-1 text-sm font-semibold whitespace-nowrap text-ink-900;
+  }
+  .plan-card-done,
+  .plan-card-paused {
+    @apply opacity-55;
+  }
+  .plan-card-running {
+    @apply bg-ok-50 ring-2 ring-ok-600;
+  }
+  /* Late: a red outline round the whole card, and a red "Required … LATE" pill. */
+  .plan-card-late {
+    @apply ring-2 ring-bad-600;
+  }
+  .plan-tag-late {
+    @apply bg-bad-50 text-bad-700 ring-1 ring-bad-600;
+  }
+  .plan-card-draggable {
+    @apply cursor-grab select-none;
+    -webkit-touch-callout: none;
+  }
+  .plan-card.drag-source {
+    @apply opacity-40;
+  }
+  /* Lime, thick enough to see on the light background. */
+  .plan-card.drop-before {
+    box-shadow: 0 -6px 0 -1px var(--color-lime-500);
+  }
+  .plan-card.drop-after {
+    box-shadow: 0 6px 0 -1px var(--color-lime-500);
+  }
+  /* The label that follows the pointer while a row is dragged in the Plan view. */
+  .plan-list-ghost {
+    @apply pointer-events-none fixed z-50 max-w-xs truncate rounded-md bg-ink-900 px-2 py-1 font-mono text-xs text-white shadow-lg;
+  }
 
   /* Urgent: a black double border (black, a white gap, black), which shows on
      every job colour and uses none of them (PLAN.md §11 Q73). */

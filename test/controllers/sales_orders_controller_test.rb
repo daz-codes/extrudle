@@ -51,12 +51,14 @@ class SalesOrdersControllerTest < ActionDispatch::IntegrationTest
     assert_equal "RV-1", order.customer_po_ref
 
     assert_difference "order.lines.count" do
-      post sales_order_lines_path(order), params: { sales_order_line: {
+      post sales_order_lines_path(order), params: { line_id: lines(:d2).id, sales_order_line: {
         product_spec_id: product_specs(:stock).id, quantity: "4,500", price_per_tonne: "1,700.5" } }
     end
     line = order.lines.last
     assert_equal 4_500_000, line.quantity_g
     assert_equal 1_700_500, line.price_per_tonne_mills
+    assert_match "on line D2 from", flash[:notice]
+    assert_equal [ lines(:d2), 4_500_000 ], line.schedule_blocks.sole.then { [ _1.line, _1.planned_g ] }, "planned straight away"
   end
 
   test "adding a bad line re-renders the order with errors" do

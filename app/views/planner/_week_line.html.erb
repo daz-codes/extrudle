@@ -1,0 +1,13 @@
+<%# locals: (board:) %>
+<%# One line's week timeline, with its own drag (planner_drag_controller.js, Slice 10). %>
+<div data-controller="planner-drag" data-action="keydown@window->planner-drag#cancelOnEscape turbo:submit-end->planner-drag#submitted"
+     data-planner-drag-queue-value="<%= drag_queue(board.blocks).to_json %>">
+  <% unless @read_only %>
+    <%= form_with url: planner_path, method: :patch, class: "hidden", data: { planner_drag_target: "form" } do %>
+      <%= hidden_field_tag :at, nil, id: nil, data: { planner_drag_target: "at" } %>
+      <%= hidden_field_tag :week, @week_start.iso8601, id: nil %>
+      <%= hidden_field_tag :view, "week", id: nil %>
+    <% end %>
+  <% end %>
+  <%= render "planner/timeline", board: %>
+</div>

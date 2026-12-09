@@ -7,6 +7,8 @@ class Supplier < ApplicationRecord
   normalizes :name, with: ->(n) { n.squish }
   normalizes :email, with: ->(e) { e.strip.downcase }
   normalizes :incoterm, with: ->(i) { i.strip.upcase.presence }
+  # Their Sage purchase ledger account (the "PL Code", e.g. S.X001).
+  normalizes :sage_account_ref, with: ->(r) { r.strip.upcase.presence }
 
   validates :name, presence: true, uniqueness: { case_sensitive: false }
   validates :currency, inclusion: { in: Currency::CODES }

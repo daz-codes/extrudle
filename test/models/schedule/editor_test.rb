@@ -41,7 +41,7 @@ class Schedule::EditorTest < ActiveSupport::TestCase
 
   test "adds a changeover between jobs for different specs, using the line default" do
     @editor.add_job(@order_line, planned_g: 190_000)
-    @editor.add_job(stock_order_line)
+    append_job(@editor, stock_order_line)
 
     assert_equal %w[job changeover job], @d1.schedule_blocks.ordered.map(&:kind)
     changeover = @d1.schedule_blocks.changeover.first
@@ -298,8 +298,8 @@ class Schedule::EditorTest < ActiveSupport::TestCase
 
   test "removing a job between two of the same spec removes both changeovers" do
     @editor.add_job(@order_line, planned_g: 190_000)
-    middle = @editor.add_job(stock_order_line)
-    @editor.add_job(sales_order_lines(:bf_overdue_700))
+    middle = append_job(@editor, stock_order_line)
+    append_job(@editor, sales_order_lines(:bf_overdue_700))
     assert_equal %w[job changeover job changeover job], @d1.schedule_blocks.ordered.map(&:kind)
 
     @editor.remove(middle)
@@ -327,7 +327,7 @@ class Schedule::EditorTest < ActiveSupport::TestCase
   test "a changeover the planner added counts, so no automatic one is doubled up" do
     @editor.add_job(@order_line, planned_g: 190_000)
     manual = @editor.add(block("changeover", 120))
-    @editor.add_job(stock_order_line)
+    append_job(@editor, stock_order_line)
 
     changeovers = @d1.schedule_blocks.changeover.to_a
     assert_equal [ manual.id ], changeovers.map(&:id)

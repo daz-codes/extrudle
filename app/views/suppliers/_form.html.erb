@@ -10,7 +10,10 @@
     <%= form.telephone_row :phone %>
   </div>
   <%= form.radio_row :currency, Currency::CODES %>
-  <%= form.select_row :incoterm, Currency::INCOTERMS, select_options: { include_blank: "None" }, hint: "Pre-filled on new purchase orders.", wrapper: "max-w-xs" %>
+  <div class="grid gap-5 sm:grid-cols-2">
+    <%= form.select_row :incoterm, Currency::INCOTERMS, select_options: { include_blank: "None" }, hint: "Pre-filled on new purchase orders." %>
+    <%= form.text_row :sage_account_ref, label: "Sage account reference", class: "field-input font-mono uppercase", hint: "Their purchase ledger (PL) code, e.g. S.X001." %>
+  </div>
   <%= form.text_area_row :notes %>
   <%= form.check_row :active %>
   <%= render "master_data/form_actions", form: form, cancel_path: suppliers_path %>

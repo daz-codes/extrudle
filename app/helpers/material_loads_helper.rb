@@ -7,6 +7,12 @@ module MaterialLoadsHelper
     range.begin == range.end ? range.begin.to_s : "#{range.begin}–#{range.end}"
   end
 
+  # How much a bag was when it went on ("1,000 kg"); older loads without a
+  # weight show the reels they fed ("Reels 1–5").
+  def load_amount_text(run, load)
+    load.loaded_g ? kg(load.loaded_g) : "Reels #{reel_range_text(run.reel_range(load))}"
+  end
+
   # The supplier's batch and bag number, as written on the paper log ("bag 939").
   def bag_reference(lot)
     [ lot.supplier_lot_ref, ("bag #{lot.bag_no}" if lot.bag_no) ].compact.join(" · ").presence

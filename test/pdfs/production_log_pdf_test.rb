@@ -25,7 +25,7 @@ class ProductionLogPdfTest < ActiveSupport::TestCase
       "Brightform", "Dave Hirst", "AB-5-2611",
       "Previous documents and labels removed", "Yes", "Not answered",
       "254 µm", "238–262 µm", "Pass",
-      "Virgin Main-Ex", "JADE", "939", @jade.code, "1 onwards", "Used so far, est.", "2,103.5",
+      "Virgin Main-Ex", "JADE", "939", @jade.code, "Loaded (kg)", "5,000", "Used so far, est.", "2,103.5",
       "1,042.5", "2 reels", "Still running", "Technician: signature and date",
       "Printed", users(:office).name, "Page 1 of 2" ].each { assert_includes text, _1 }
   end
@@ -37,7 +37,7 @@ class ProductionLogPdfTest < ActiveSupport::TestCase
     assert_not_includes text, "IN PROGRESS"
     assert_includes text, "Used (kg)"
     assert_includes text, "Trim and scrap weighed: 0 kg"
-    assert_includes text, "1–2"
+    assert_includes text, "Loaded (kg)"
     assert_includes text, users(:floor).name
     assert_equal "despatch-#{@run.despatch_number}.pdf", ProductionLogPdf.new(@run).filename
   end

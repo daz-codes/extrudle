@@ -29,7 +29,7 @@ class PlannerDragTest < ApplicationSystemTestCase
   end
 
   test "drag a bar onto the start of an earlier one and it goes in first" do
-    visit planner_path(line: "D1", week: "2026-11-16")
+    visit planner_path(line: "D1", week: "2026-11-16", view: "week")
     wait_for_turbo
 
     # Over the left half of the first bar (06:00–08:00): before it.
@@ -41,12 +41,11 @@ class PlannerDragTest < ApplicationSystemTestCase
 
     assert_text "No orders now runs Mon 16 Nov 06:00 – 08:00"
     assert_equal [ @c, @a, @b ].map(&:id), queue_order
-    assert_selector "#planner_board tbody tr:first-child", text: "Third"
   end
 
   test "drag maintenance between two blocks and the rest move along" do
     maintenance = Schedule::Editor.new(lines(:d1)).add(block("planned_maintenance", 60)) # 12:00–13:00
-    visit planner_path(line: "D1", week: "2026-11-16")
+    visit planner_path(line: "D1", week: "2026-11-16", view: "week")
     wait_for_turbo
 
     # Over the right half of the first bar: between it and the changeover.
@@ -66,7 +65,7 @@ class PlannerDragTest < ApplicationSystemTestCase
     job = Schedule::Editor.new(lines(:d1)).add_job(sales_order_lines(:bf_open_700), planned_g: 380_000) # 12:00–14:00
     maintenance = Schedule::Editor.new(lines(:d1)).add(block("planned_maintenance", 60))                 # 14:00–15:00
     assert ProductionRun::Start.new(schedule_block: job).tap { _1.user = users(:floor) }.save
-    visit planner_path(line: "D1", week: "2026-11-16")
+    visit planner_path(line: "D1", week: "2026-11-16", view: "week")
     wait_for_turbo
 
     first = bar(@a).native
@@ -81,7 +80,7 @@ class PlannerDragTest < ApplicationSystemTestCase
   end
 
   test "dropping a bar back where it is changes nothing" do
-    visit planner_path(line: "D1", week: "2026-11-16")
+    visit planner_path(line: "D1", week: "2026-11-16", view: "week")
     wait_for_turbo
 
     pointer.click_and_hold(bar(@b).native).move_by(-20, 0).perform
@@ -96,7 +95,12 @@ class PlannerDragTest < ApplicationSystemTestCase
     visit planner_path(line: "D1", week: "2026-11-16")
     wait_for_turbo
 
-    find("#schedule_block_#{@b.id} .queue-handle").drag_to(find("#schedule_block_#{@a.id}"))
+    # In the Plan list, over the top half of the first row: before it.
+    first = find("#schedule_block_#{@a.id}").native
+    pointer.click_and_hold(find("#schedule_block_#{@b.id} p", match: :first).native).move_by(0, -10).perform
+    pointer.move_to(first, 0, -first.size.height / 4).perform
+    assert_selector "#schedule_block_#{@a.id}.drop-before"
+    pointer.release.perform
     assert_text "Changeover now runs Mon 16 Nov 06:00 – 08:00"
     assert_equal [ @b, @a, @c ].map(&:id), queue_order
   end
@@ -106,9 +110,9 @@ class PlannerDragTest < ApplicationSystemTestCase
     visit planner_path(line: "D1", week: "2026-11-16")
     wait_for_turbo
 
-    pointer.click_and_hold(find("#schedule_block_#{@a.id} .queue-handle").native).move_by(0, 20).perform
+    pointer.click_and_hold(find("#schedule_block_#{@a.id} p", match: :first).native).move_by(0, 20).perform
     pointer.move_to(find("#schedule_block_#{maintenance.id}").native).perform
-    assert_no_selector "tr.drop-before, tr.drop-after"
+    assert_no_selector ".drop-before, .drop-after"
     pointer.release.perform
 
     wait_for_turbo
@@ -118,9 +122,9 @@ class PlannerDragTest < ApplicationSystemTestCase
 
   test "resting near the side of a narrow timeline scrolls it" do
     page.driver.browser.manage.window.resize_to(800, 1000)
-    visit planner_path(line: "D1", week: "2026-11-16")
+    visit planner_path(line: "D1", week: "2026-11-16", view: "week")
     wait_for_turbo
-    scroller = find("[data-planner-drag-target=scroller]")
+    scroller = first("[data-planner-drag-target=scroller]") # line D1's
     assert_equal 0, scroller.evaluate_script("this.scrollLeft")
 
     pointer.click_and_hold(bar(@a).native).move_by(10, 0).perform
@@ -141,13 +145,13 @@ class PlannerDragTest < ApplicationSystemTestCase
   end
 
   test "letting go beside the timeline cancels the drag" do
-    visit planner_path(line: "D1", week: "2026-11-16")
+    visit planner_path(line: "D1", week: "2026-11-16", view: "week")
     wait_for_turbo
 
     pointer.click_and_hold(bar(@c).native).move_by(-40, 0).perform
     assert_selector ".timeline-insert"
     # Level with Monday's track, but just past its right-hand end.
-    monday = find(".timeline-track[data-day-start^='2026-11-16']")
+    monday = first(".timeline-track[data-day-start^='2026-11-16']") # line D1's
     pointer.move_to(monday.native, monday.native.size.width / 2 + 6, 0).perform
     assert_no_selector ".timeline-insert"
     pointer.release.perform
@@ -158,7 +162,7 @@ class PlannerDragTest < ApplicationSystemTestCase
   end
 
   test "Esc cancels a drag, and letting go over the bar doesn't open it" do
-    visit planner_path(line: "D1", week: "2026-11-16")
+    visit planner_path(line: "D1", week: "2026-11-16", view: "week")
     wait_for_turbo
 
     pointer.click_and_hold(bar(@a).native).move_by(40, 0).perform
@@ -168,13 +172,13 @@ class PlannerDragTest < ApplicationSystemTestCase
     pointer.move_to(bar(@a).native).release.perform
 
     wait_for_turbo
-    assert_current_path planner_path(line: "D1", week: "2026-11-16")
+    assert_current_path planner_path(line: "D1", week: "2026-11-16", view: "week")
     assert_no_field "Notes", with: "First" # the bar's Edit page
     assert_equal [ @a, @b, @c ].map(&:id), queue_order
   end
 
   test "clicking a bar still opens it, and the live plan can't be dragged while drafting" do
-    visit planner_path(line: "D1", week: "2026-11-16")
+    visit planner_path(line: "D1", week: "2026-11-16", view: "week")
     wait_for_turbo
     bar(@a).click
     assert_field "Notes", with: "First"
@@ -183,6 +187,6 @@ class PlannerDragTest < ApplicationSystemTestCase
     visit planner_path(line: "D1", week: "2026-11-16", plan: "live")
     wait_for_turbo
     assert_no_selector ".timeline-block[data-drop-url]"
-    assert_no_selector ".queue-handle"
+    assert_no_selector ".plan-card-draggable"
   end
 end

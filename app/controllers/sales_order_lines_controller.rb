@@ -8,7 +8,8 @@ class SalesOrderLinesController < ApplicationController
     @line = @sales_order.lines.build(line_params)
 
     if @line.save
-      redirect_to @sales_order, notice: "Added #{@line.product_spec} to #{@sales_order.number}."
+      planned = plan(@line, Line.active.find_by(id: params[:line_id]))
+      redirect_to @sales_order, notice: "Added #{@line.product_spec} to #{@sales_order.number}#{planned}.", alert: @plan_problem
     else
       @sales_order.lines.reset
       render "sales_orders/show", status: :unprocessable_content
@@ -20,13 +21,15 @@ class SalesOrderLinesController < ApplicationController
 
   def update
     if @line.update(line_params)
-      redirect_to @sales_order, notice: "Line for #{@line.product_spec} was updated."
+      plan(@line)
+      redirect_to @sales_order, notice: "Line for #{@line.product_spec} was updated.", alert: @plan_problem
     else
       render :edit, status: :unprocessable_content
     end
   end
 
   def destroy
+    Schedule::AutoPlan.new(@line).unplan
     if @line.destroy
       redirect_to @sales_order, notice: "Removed #{@line.product_spec} from #{@sales_order.number}.", status: :see_other
     else
@@ -35,6 +38,17 @@ class SalesOrderLinesController < ApplicationController
   end
 
   private
+    # Puts the line on the plan (Schedule::AutoPlan): " on line D2 from Mon 7 Dec 06:00", or
+    # nothing if it couldn't, with the reason in @plan_problem.
+    def plan(order_line, line = nil)
+      Schedule::AutoPlan.new(order_line, line:).call
+      job = order_line.schedule_blocks.order(:starts_at).last
+      " on line #{job.line.name} from #{helpers.plan_time(job.reload.starts_at)}" if job && line
+    rescue Schedule::Error => e
+      @plan_problem = "It isn't on the plan: #{e.message}. Add it from the planner."
+      nil
+    end
+
     def set_sales_order
       @sales_order = SalesOrder.find(params[:sales_order_id])
     end

@@ -11,6 +11,11 @@ module ScheduleTestHelper
     order.lines.create!(product_spec: product_specs(:stock), quantity: kg.to_s)
   end
 
+  # Adds a job at the end of the queue (add_job alone puts it in required-date order).
+  def append_job(editor, order_line, **options)
+    editor.place(editor.add_job(order_line, **options))
+  end
+
   def block(kind, minutes, **attrs)
     ScheduleBlock.new(kind: kind, duration_minutes: minutes, **attrs)
   end

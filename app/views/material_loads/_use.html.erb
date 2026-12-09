@@ -1,13 +1,13 @@
 <%# locals: (run:) %>
 <%# A finished run shows what was posted, so a later recipe change doesn't rewrite it. %>
 <% use = run.material_use %>
-<% posted = run.finished? ? run.consumptions.includes(lot: :material).to_a : nil %>
+<% posted = run.ended? ? run.consumptions.includes(lot: :material).to_a : nil %>
 <section class="card overflow-x-auto" aria-labelledby="use-heading">
   <div class="px-5 pt-5">
-    <h2 id="use-heading" class="section-title"><%= run.finished? ? "Material used" : "Material used so far (estimate)" %></h2>
+    <h2 id="use-heading" class="section-title"><%= run.ended? ? "Material used" : "Material used so far (estimate)" %></h2>
     <p class="mt-2 text-sm text-ink-600">
       <%= order_quantity(run.total_g) %> of reels<%= " and #{kg(run.scrap_g)} of trim and scrap" if run.scrap_g.to_i.positive? %>, split by the log's recipe
-      and across each feed's bags by the reels they fed.
+      and through each feed's bags in the order they went on, each up to its weight when loaded.
       <%= "Taken off stock when the log is finished." if run.running? %>
     </p>
     <% if run.running? && use.lines.any? && (missing = use.missing_feeds).any? %>
@@ -20,7 +20,7 @@
         <th scope="col" class="px-4 py-3">Feed</th>
         <th scope="col" class="px-4 py-3">Lot</th>
         <th scope="col" class="px-4 py-3">Material</th>
-        <th scope="col" class="px-4 py-3 text-right">Reels</th>
+        <th scope="col" class="px-4 py-3 text-right">Weight loaded</th>
         <th scope="col" class="px-4 py-3 text-right">Used</th>
       </tr>
     </thead>
@@ -42,7 +42,7 @@
           <td class="px-4 py-3"><%= share.feed_label %></td>
           <td class="px-4 py-3 font-mono"><%= share.lot.code %></td>
           <td class="px-4 py-3"><%= share.lot.material.name %></td>
-          <td class="px-4 py-3 text-right tabular-nums"><%= reel_range_text(run.reel_range(share.load)) %></td>
+          <td class="px-4 py-3 text-right tabular-nums"><%= load_amount_text(run, share.load) %></td>
           <td class="px-4 py-3 text-right tabular-nums"><%= kg(share.quantity_g) %></td>
         </tr>
       <% end %>
