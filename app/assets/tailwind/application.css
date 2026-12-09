@@ -562,3 +562,13 @@
     content: none;
   }
 }
+
+/* Charts (Slice 15): a point grows under the pointer; its <title> is the tooltip. */
+@layer components {
+  .chart-point circle:last-of-type { transition: r 120ms; }
+  .chart-point:hover circle:last-of-type,
+  .chart-point:active circle:last-of-type { r: 6; }
+  .chart-bar path { transition: opacity 120ms; }
+  .chart-bar:hover path,
+  .chart-bar:active path { opacity: 0.75; }
+}

@@ -1,0 +1,8 @@
+<%# locals: (chart:, swatch: "h-0.5 w-5") %>
+<% if chart.series.size > 1 %>
+  <ul class="flex flex-wrap gap-4 text-sm text-ink-700" aria-label="Key">
+    <% chart.series.each do |one| %>
+      <li class="flex items-center gap-2"><span class="inline-block rounded <%= swatch %>" style="background: var(--color-<%= one.colour %>)"></span><%= one.name %></li>
+    <% end %>
+  </ul>
+<% end %>

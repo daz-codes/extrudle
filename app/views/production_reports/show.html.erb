@@ -1,0 +1,75 @@
+<% month = @month %>
+<% content_for :title, "Production output #{month.name}" %>
+<% lines = month.lines %>
+<% meters = month.meters %>
+<% today = ProductionDay.for(Time.current) %>
+<% days = month.days %>
+<% labels = days.map(&:day) %>
+<% past = days.map { _1 <= today } %>
+
+<p class="mb-2"><%= link_to "← #{month.year}", production_reports_path(year: month.year), class: "link text-sm" %></p>
+<div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+  <h1 class="page-title"><%= month.name %></h1>
+  <div class="flex flex-wrap gap-3">
+    <%= link_to "← #{(month.first_day << 1).strftime("%b")}", production_report_path((month.first_day << 1).strftime("%Y-%m")), class: "btn btn-secondary" %>
+    <%= link_to "#{(month.first_day >> 1).strftime("%b")} →", production_report_path((month.first_day >> 1).strftime("%Y-%m")), class: "btn btn-secondary" %>
+    <%= link_to "Meter readings", meter_readings_path, class: "btn btn-primary" %>
+  </div>
+</div>
+
+<div class="mb-6 grid gap-6 xl:grid-cols-2">
+  <%= render "charts/line_chart", id: "daily", title: "Daily output by line", unit: "kg",
+        chart: LineChart.new(labels:, scale: Weight::GRAMS_PER_KG,
+                             series: line_series(lines) { |line| days.each_with_index.map { |d, i| month.grams(line, d) if past[i] } }) %>
+  <% if meters.any? { |meter| meter.line_id } %>
+    <%= render "charts/line_chart", id: "energy", title: "Energy per kg made", unit: "kWh/kg",
+          value_format: ->(v) { (BigDecimal(v) / 1_000).round(3).to_s("F") },
+          chart: LineChart.new(labels:, scale: 1_000,
+                               series: line_series(lines) { |line| days.map { |d| month.kwh_per_kg(line, d)&.*(1_000)&.round&.to_i } }) %>
+  <% end %>
+</div>
+
+<section class="card overflow-x-auto" aria-labelledby="days-heading">
+  <h2 id="days-heading" class="section-title px-5 pt-5">Days</h2>
+  <p class="px-5 pt-2 text-sm text-ink-600">Each production day starts at <%= ProductionDay.starts_at_text %>. Energy is the kWh each meter used that day.</p>
+  <table class="data-table mt-3 w-full text-left text-sm">
+    <thead>
+      <tr>
+        <th scope="col" class="px-3 py-3">Day</th>
+        <% lines.each do |line| %><th scope="col" class="px-3 py-3 text-right"><%= line.name %> (kg)</th><% end %>
+        <th scope="col" class="px-3 py-3 text-right">Combined (kg)</th>
+        <% meters.each do |meter| %><th scope="col" class="px-3 py-3 text-right"><%= meter.name %> (kWh)</th><% end %>
+        <% lines.each do |line| %><th scope="col" class="px-3 py-3 text-right"><%= line.name %> kWh/kg</th><% end %>
+        <th scope="col" class="px-3 py-3"><span class="sr-only">Readings</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% days.each_with_index do |day, index| %>
+        <% next unless past[index] %>
+        <tr id="day_<%= day.iso8601 %>">
+          <th scope="row" class="px-3 py-2 font-medium tabular-nums"><%= l(day, format: "%a %-d") %></th>
+          <% lines.each do |line| %><td class="px-3 py-2 text-right tabular-nums"><%= report_kg(month.grams(line, day)) %></td><% end %>
+          <td class="px-3 py-2 text-right font-semibold tabular-nums"><%= report_kg(month.combined_g(day)) %></td>
+          <% meters.each do |meter| %><td class="px-3 py-2 text-right tabular-nums"><%= report_kwh(month.energy_wh(meter, day)) %></td><% end %>
+          <% lines.each do |line| %><td class="px-3 py-2 text-right tabular-nums"><%= kwh_per_kg_text(month.kwh_per_kg(line, day)) %></td><% end %>
+          <td class="px-3 py-2 text-right"><%= link_to "Readings", meter_readings_path(day: day.iso8601), class: "link", aria: { label: "Meter readings for #{l(day, format: "%-d %B")}" } %></td>
+        </tr>
+      <% end %>
+    </tbody>
+    <tfoot>
+      <tr class="font-semibold">
+        <th scope="row" class="px-3 py-3">Total</th>
+        <% lines.each do |line| %><td class="px-3 py-3 text-right tabular-nums"><%= report_kg(month.total_g(line)) %></td><% end %>
+        <td class="px-3 py-3 text-right tabular-nums"><%= report_kg(month.combined_total_g) %></td>
+        <% meters.each do |meter| %><td class="px-3 py-3 text-right tabular-nums"><%= report_kwh(month.energy_total_wh(meter)) %></td><% end %>
+        <% lines.each do |line| %><td class="px-3 py-3 text-right tabular-nums"><%= kwh_per_kg_text(month.kwh_per_kg(line)) %></td><% end %>
+        <td></td>
+      </tr>
+      <tr class="text-ink-700">
+        <th scope="row" class="px-3 py-2 font-medium">Average per running day</th>
+        <% lines.each do |line| %><td class="px-3 py-2 text-right tabular-nums"><%= report_kg(month.average_g(line)) %></td><% end %>
+        <td colspan="<%= meters.size + lines.size + 2 %>"></td>
+      </tr>
+    </tfoot>
+  </table>
+</section>

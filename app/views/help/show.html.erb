@@ -8,6 +8,7 @@
      [ "finish", "Finish a log", :floor ],
      [ "floor-goods-in", "Goods in on the floor", :floor ],
      [ "down", "If Extrudle is down", :floor ],
+     [ "reports", "Production reports and meter readings", :office ],
      [ "orders", "Take an order", :office ],
      [ "planner", "Plan the lines", :office ],
      [ "draft", "Prepare a new plan", :office ],
@@ -93,6 +94,16 @@
   </section>
 
   <% if office %>
+    <section id="reports" class="card scroll-mt-6 p-6">
+      <h2 class="section-title mb-4">Production reports and meter readings</h2>
+      <ol>
+        <li><strong>Reports</strong> shows each line's output by month for the year, the two lines combined and the average per day a line ran, as charts and a table. Press a month to see each day. Under a chart, <strong>Show the figures</strong> gives its numbers.</li>
+        <li>A production day runs from the start of the day shift (<%= ProductionDay.starts_at_text %>) to the same time the next day, so the night shift counts towards the day it started.</li>
+        <li><strong>Meter readings</strong> (on the Floor page or in Reports): pick the day and type the kWh each meter used. Each one saves as you type it. The month report shows them with the kWh per kg of each line.</li>
+        <li>the production manager's figures from before go-live come in through <strong>Master data</strong> › <strong>Import</strong> › <strong>Production history</strong>, one row per day.</li>
+      </ol>
+    </section>
+
     <section id="orders" class="card scroll-mt-6 p-6">
       <h2 class="section-title mb-4">Take an order</h2>
       <ol>
