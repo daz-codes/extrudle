@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_140100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_160000) do
   create_table "backup_checks", force: :cascade do |t|
     t.boolean "ok", null: false
     t.text "message", null: false
@@ -36,6 +36,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_140100) do
     t.string "sage_account_ref"
     t.string "sage_tax_code", default: "T1", null: false
     t.string "colour", default: "lime", null: false
+    t.string "short_code"
     t.index ["name"], name: "index_customers_on_name", unique: true
   end
 

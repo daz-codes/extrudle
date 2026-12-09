@@ -26,6 +26,7 @@ Rails.application.routes.draw do
   resources :product_specs, except: :destroy do
     resources :line_rates, only: %i[ create update destroy ]
     get :summary, on: :member
+    get :sku, on: :collection
     resource :recipe, controller: "spec_recipes", only: %i[ update destroy ]
   end
 

@@ -154,6 +154,8 @@ end
   [ "OF-700-250", "Orchard Fresh Containers", 700, 250, "underside", "0.5", true, false, nil, nil, { customer_product_code: "OF-PUN-250", antifog_pct: "2", packaging_notes: "Anti-fog on one side only: label which side." } ],
   [ "STK-1000-500", nil, 1000, 500, "none", nil, false, false, nil, nil, { reel_limit: "max_roll_on_side" } ]
 ].each do |code, customer, width, micron, silicone, silicone_pct, antiblock, pe, d1, d2, extras|
+  # The customer's short code starts its SKUs (BF-700-250).
+  customers.fetch(customer).then { _1.update!(short_code: code.split("-").first) if _1.short_code.blank? } if customer
   spec = ProductSpec.find_or_create_by!(code: code, revision: 1) do |s|
     s.assign_attributes({
       customer: customer && customers.fetch(customer), width_mm: width, thickness_micron: micron,

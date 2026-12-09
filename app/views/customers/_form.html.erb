@@ -1,6 +1,9 @@
 <%= form_with model: customer, class: "card max-w-3xl space-y-5 p-6" do |form| %>
   <%= form.error_summary %>
   <%= form.text_row :name, required: true, autofocus: true %>
+  <%= form.text_row :short_code, maxlength: 6, wrapper: "max-w-56", class: "field-input font-mono uppercase",
+        placeholder: Customer.guess_short_code(customer.name).presence,
+        hint: "Starts this customer's SKUs, like KFP in KFP-700-250. Leave blank to use #{Customer.guess_short_code(customer.name).presence || "one made from the name"}." %>
   <div class="grid gap-5 sm:grid-cols-3">
     <%= form.text_row :contact_name %>
     <%= form.email_row :email %>

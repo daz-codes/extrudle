@@ -38,4 +38,13 @@ class CustomersControllerTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "dd .job-colour-blackcurrant"
   end
+
+  test "saves a short code for SKUs" do
+    patch customer_path(customers(:rhine)), params: { customer: { short_code: "rv" } }
+    assert_redirected_to customer_path(customers(:rhine))
+    assert_equal "RV", customers(:rhine).reload.short_code
+
+    get edit_customer_path(customers(:rhine))
+    assert_select "input[name='customer[short_code]'][value=RV]"
+  end
 end

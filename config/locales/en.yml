@@ -21,7 +21,7 @@ en:
         machine_no: Machine no.
         default_changeover_minutes: Default changeover
       product_spec:
-        code: Spec code
+        code: SKU
         customer_id: Customer
         width_mm: Width
         thickness_micron: Thickness

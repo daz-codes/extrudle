@@ -48,6 +48,14 @@ class ProductSpecsController < ApplicationController
     end
   end
 
+  # The suggested SKU for what's on the spec form so far, as plain text (blank
+  # until there's a width and thickness). ?id= is the spec being edited.
+  def sku
+    spec = ProductSpec.find_by(id: params[:id]) || ProductSpec.new
+    spec.assign_attributes(params.permit(:customer_id, :width_mm, :thickness_micron))
+    render plain: spec.suggested_sku.to_s
+  end
+
   # Read-only spec details for the order line form (loaded into a Turbo frame).
   def summary
     render partial: "product_specs/summary", locals: { spec: @product_spec }
