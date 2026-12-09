@@ -113,7 +113,7 @@
               <% end %>
             </td>
           <% end %>
-          <td class="px-4 py-3 text-right tabular-nums"><%= money(line.price_per_tonne_cents, order.currency) %></td>
+          <td class="px-4 py-3 text-right tabular-nums"><%= price_per_tonne(line.price_per_tonne_mills, order.currency) %></td>
           <td class="px-4 py-3 text-right tabular-nums"><%= money(line.total_cents, order.currency) %></td>
           <td class="px-4 py-3">
             <% if order.editable? %>

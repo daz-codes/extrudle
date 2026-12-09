@@ -74,4 +74,4 @@ en:
         quantity_unit: Unit
         customer_batch_no: Customer batch no.
         price_per_tonne: Price per tonne
-        price_per_tonne_cents: Price per tonne
+        price_per_tonne_mills: Price per tonne

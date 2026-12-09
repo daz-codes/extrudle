@@ -56,7 +56,7 @@ class SalesOrdersControllerTest < ActionDispatch::IntegrationTest
     end
     line = order.lines.last
     assert_equal 4_500_000, line.quantity_g
-    assert_equal 170_050, line.price_per_tonne_cents
+    assert_equal 1_700_500, line.price_per_tonne_mills
   end
 
   test "adding a bad line re-renders the order with errors" do

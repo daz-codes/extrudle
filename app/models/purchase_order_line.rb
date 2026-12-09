@@ -7,21 +7,21 @@ class PurchaseOrderLine < ApplicationRecord
   has_many :lots, dependent: :restrict_with_error
 
   # In the PO's currency, per tonne. Working assumption, see PLAN.md §11 Q20.
-  scaled_attribute :price_per_tonne, column: :price_per_tonne_cents, scale: 100, pad: true
+  scaled_attribute :price_per_tonne, column: :price_per_tonne_mills, scale: Money::MILLS, pad: true
 
-  validates :price_per_tonne_cents, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :price_per_tonne_mills, presence: true, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validate :material_can_be_bought, if: -> { new_record? || will_save_change_to_material_id? }
   validate :order_is_editable
 
   delegate :currency, :supplier, to: :purchase_order
 
   # quantity × price per tonne, rounded half up to the nearest penny/cent.
-  # Integer maths only (grams × cents/tonne ÷ 1,000,000). Each line is rounded
+  # Integer maths only (Money.cents_for: grams × mills/tonne). Each line is rounded
   # on its own and the PO total is the sum of the lines, as on the printed PO.
   def total_cents
-    return nil if quantity_g.nil? || price_per_tonne_cents.nil?
+    return nil if quantity_g.nil? || price_per_tonne_mills.nil?
 
-    (quantity_g * price_per_tonne_cents + Weight::GRAMS_PER_TONNE / 2) / Weight::GRAMS_PER_TONNE
+    Money.cents_for(quantity_g, price_per_tonne_mills)
   end
 
   # Weight delivered against this line: what each lot weighed when it arrived.

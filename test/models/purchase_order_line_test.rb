@@ -20,17 +20,19 @@ class PurchaseOrderLineTest < ActiveSupport::TestCase
     assert_not line(quantity: "1.0005").valid?
   end
 
-  test "price per tonne is required and stored in minor units" do
-    assert_equal 124_000, line(quantity: "1").price_per_tonne_cents
+  test "price per tonne is required and stored in mills (3 decimal places)" do
+    assert_equal 1_240_000, line(quantity: "1").price_per_tonne_mills
     assert_not line(quantity: "1", price_per_tonne: "").valid?
     assert_not line(quantity: "1", price_per_tonne: "cheap").valid?
-    assert_not line(quantity: "1", price_per_tonne: "1.234").valid?
+    assert line(quantity: "1", price_per_tonne: "1.234").valid?, "3 decimal places are fine"
+    assert_not line(quantity: "1", price_per_tonne: "1.2345").valid?
   end
 
   test "total is quantity times price per tonne, rounded half up to the penny" do
     assert_equal 2_728_000, line(quantity: "22,000").total_cents # 22,000 kg × 1,240.00 per tonne
     assert_equal 1, line(quantity: "0.005", price_per_tonne: "1000").total_cents  # 0.5 p
     assert_equal 0, line(quantity: "0.004", price_per_tonne: "1000").total_cents  # 0.4 p
+    assert_equal 2_716_047, line(quantity: "22,000", price_per_tonne: "1,234.567").total_cents # £27,160.474 rounds to £27,160.47
     assert_equal 1_364_00, line(quantity: "1100").total_cents
   end
 
