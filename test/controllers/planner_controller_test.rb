@@ -64,6 +64,7 @@ class PlannerControllerTest < ActionDispatch::IntegrationTest
     assert_select "td", /Brightform Packaging Ltd Eastfield/
     assert_select "td", /Required w\/c 30\/11/
     assert_select "td", /Anti-fog 2%/
-    assert_select "tfoot", /Written by A Writer · Authorised by B Approver · Issue no. 1 · Issue date 30-9-25/
+    form = Company.form("5.4.1.1") # the names come from the credentials, not the public repo
+    assert_select "tfoot", /Written by #{form[:written_by]} · Authorised by #{form[:authorised_by]} · Issue no. 1 · Issue date 30-9-25/
   end
 end

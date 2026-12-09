@@ -25,6 +25,7 @@ shared: &shared
   # copies (PLAN.md §11 Q92).
   forms:
     "5.4.1.1":
+      # Placeholders: the real names are in the encrypted credentials (Company.form).
       written_by: "A Writer"
       authorised_by: "B Approver"
       issue_no: "1"
