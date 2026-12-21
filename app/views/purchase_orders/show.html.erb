@@ -8,6 +8,7 @@
     <div class="flex flex-wrap items-center gap-3">
       <h1 class="page-title">Purchase order <%= order.number %></h1>
       <%= po_status_badge(order) %>
+      <%= po_query_badge if order.query? %>
     </div>
     <p class="mt-2 text-ink-600">
       <%= link_to order.supplier.display_name, edit_supplier_path(order.supplier), class: "link" %>
@@ -177,6 +178,49 @@
     <% end %>
   </table>
 </section>
+
+<% if order.goods_receipts.any? %>
+  <section class="card mb-6 overflow-x-auto" aria-labelledby="deliveries-heading">
+    <h2 id="deliveries-heading" class="section-title px-5 pt-5">Deliveries</h2>
+    <table class="data-table mt-3 w-full text-left">
+      <thead>
+        <tr>
+          <th scope="col" class="px-4 py-3">Received</th>
+          <th scope="col" class="px-4 py-3">Unloaded by</th>
+          <th scope="col" class="px-4 py-3">Material</th>
+          <th scope="col" class="px-4 py-3 text-right">Units</th>
+          <th scope="col" class="px-4 py-3 text-right">Weight</th>
+          <th scope="col" class="px-4 py-3">Matches the PO</th>
+          <th scope="col" class="px-4 py-3">Comments</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% order.goods_receipts.sort_by { [ _1.received_on, _1.id ] }.reverse_each do |receipt| %>
+          <tr id="<%= dom_id(receipt) %>" class="align-top">
+            <td class="px-4 py-3 tabular-nums"><%= l(receipt.received_on, format: "%a %-d %b %Y") %></td>
+            <td class="px-4 py-3"><%= receipt.unloaded_by %></td>
+            <td class="px-4 py-3"><%= receipt.lots.map(&:material).uniq.join(", ") %></td>
+            <td class="px-4 py-3 text-right tabular-nums"><%= receipt.units %></td>
+            <td class="px-4 py-3 text-right tabular-nums"><%= order_quantity(receipt.total_g) %></td>
+            <td class="px-4 py-3">
+              <% if receipt.matches_po %>
+                <%= check_mark("Matches") %>
+              <% elsif receipt.query? %>
+                <%= po_query_badge %>
+                <%= button_to "Clear query", goods_receipt_query_path(receipt), method: :delete, class: "btn btn-secondary mt-2",
+                      form: { data: { turbo_confirm: "Has the delivery on #{l(receipt.received_on, format: "%-d %b")} been sorted out with #{order.supplier.display_name}?" } } %>
+              <% else %>
+                <span class="font-semibold text-bad-700">No</span>
+                <div class="text-sm text-ink-600">Cleared <%= l(receipt.query_cleared_at.to_date, format: "%-d %b") %><%= " by #{receipt.query_cleared_by.name}" if receipt.query_cleared_by %></div>
+              <% end %>
+            </td>
+            <td class="px-4 py-3 whitespace-pre-line"><%= receipt.comments || "—" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </section>
+<% end %>
 
 <% if @line %>
   <section class="card max-w-3xl p-6" aria-labelledby="add-line-heading">

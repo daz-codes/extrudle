@@ -2,7 +2,7 @@
 <ul class="mt-3 space-y-1">
   <% purchase_order.lines.each do |line| %>
     <li class="flex flex-wrap justify-between gap-x-4">
-      <span><%= line.material %><% if line.by_pallet? %> <span class="tabular-nums text-ink-700">(<%= pluralize(line.pallets, "pallet") %>)</span><% end %></span>
+      <span><%= line.material %> <span class="text-ink-600">· <%= line.material.material_category.name %></span><% if line.by_pallet? %> <span class="tabular-nums text-ink-700">(<%= pluralize(line.pallets, "pallet") %>)</span><% end %></span>
       <span class="tabular-nums text-ink-700">
         <%= order_quantity(line.received_g) %> of <%= order_quantity(line.quantity_g) %> in
       </span>

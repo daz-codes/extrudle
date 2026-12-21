@@ -9,10 +9,10 @@ class PurchaseOrdersController < ApplicationController
     @query = params[:q].to_s.strip.presence
     @supplier = Supplier.find_by(id: params[:supplier]) if params[:supplier].present?
 
-    orders = PurchaseOrder.includes(:supplier, lines: :material).search(@query)
+    orders = PurchaseOrder.includes(:supplier, :goods_receipts, lines: :material).search(@query)
     orders = orders.where(supplier: @supplier) if @supplier
     @purchase_orders = case @status
-    when "active" then orders.active
+    when "active" then orders.active.or(orders.with_queries)
     when "all" then orders
     else orders.where(status: @status)
     end.by_expected_date
@@ -90,7 +90,8 @@ class PurchaseOrdersController < ApplicationController
 
   private
     def set_purchase_order
-      @purchase_order = PurchaseOrder.includes(:raised_by, :emailed_by, lines: [ :lots, { material: %i[ material_category supplier ] } ]).find(params[:id])
+      @purchase_order = PurchaseOrder.includes(:raised_by, :emailed_by, goods_receipts: [ :query_cleared_by, { lots: :material } ],
+                                               lines: [ :lots, { material: %i[ material_category supplier ] } ]).find(params[:id])
     end
 
     def purchase_order_params

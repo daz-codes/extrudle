@@ -8,6 +8,10 @@ en:
       customer:
         contact_name: Contact
         email: Email
+      goods_receipt:
+        matches_po: Delivery check
+        unloaded_by: Unloaded by
+        comments: Comments
       supplier:
         contact_name: Contact
         incoterm: Default incoterm

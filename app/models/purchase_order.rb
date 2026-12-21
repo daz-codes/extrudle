@@ -6,6 +6,7 @@ class PurchaseOrder < ApplicationRecord
   belongs_to :raised_by, class_name: "User", optional: true
   belongs_to :emailed_by, class_name: "User", optional: true
   has_many :lines, -> { order(:id) }, class_name: "PurchaseOrderLine", inverse_of: :purchase_order, dependent: :destroy
+  has_many :goods_receipts, dependent: :restrict_with_error
 
   # part_received and received are set by goods in (Stock::Receipt).
   enum :status, {
@@ -34,6 +35,8 @@ class PurchaseOrder < ApplicationRecord
   before_validation :take_terms_from_supplier, if: -> { new_record? || supplier_id_changed? }
 
   scope :outstanding, -> { where(status: OUTSTANDING_STATUSES) }
+  # A delivery that didn't match, not yet cleared by the office (Slice 16c).
+  scope :with_queries, -> { where(id: GoodsReceipt.queries.select(:purchase_order_id)) }
   scope :active, -> { where(status: %w[ draft ] + OUTSTANDING_STATUSES) }
   scope :by_expected_date, -> { order(expected_on: :asc, number: :asc) }
   scope :search, ->(q) {
@@ -120,6 +123,8 @@ class PurchaseOrder < ApplicationRecord
   end
 
   def closed_short? = closed_short_at.present?
+
+  def query? = goods_receipts.any?(&:query?)
 
   # { name:, address: [...] } of where it's delivered.
   def delivery_place = Company.delivery_places.fetch(deliver_to)

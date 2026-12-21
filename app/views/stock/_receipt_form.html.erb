@@ -1,5 +1,6 @@
 <%# locals: (receipt:, url:, cancel_path:, order: nil) %>
-<%= form_with model: receipt, scope: :receipt, url: url, method: :post, class: "card max-w-3xl space-y-5 p-6" do |form| %>
+<%= form_with model: receipt, scope: :receipt, url: url, method: :post, class: "card max-w-3xl space-y-5 p-6",
+      data: (receipt.goods_receipt ? { controller: "receipt-check" } : {}) do |form| %>
   <%= form.error_summary %>
 
   <% if order %>
@@ -8,11 +9,12 @@
       <div class="flex flex-wrap gap-2">
         <% order.lines.each do |line| %>
           <label class="choice py-2">
-            <%= form.radio_button :purchase_order_line_id, line.id, checked: receipt.purchase_order_line == line, class: "size-5 shrink-0 accent-ink-900" %>
+            <%= form.radio_button :purchase_order_line_id, line.id, checked: receipt.purchase_order_line == line, class: "size-5 shrink-0 accent-ink-900",
+                  data: { receipt_check_target: "line", due_g: line.outstanding_g, due_units: line.outstanding_units, action: "receipt-check#update" } %>
             <span>
               <span class="font-semibold"><%= line.material %></span>
               <span class="block text-sm text-ink-600 tabular-nums">
-                <%= order_quantity(line.received_g) %> of <%= order_quantity(line.quantity_g) %> received
+                <%= order_quantity(line.received_g) %> of <%= order_quantity(line.quantity_g) %> received<%= " · #{line.outstanding_units} of #{pluralize(line.pallets, "pallet")} to come" if line.by_pallet? %>
               </span>
             </span>
           </label>
@@ -43,6 +45,26 @@
   </fieldset>
   <% if receipt.large_delivery_needs_confirming? %>
     <%= form.check_row :confirm_large_delivery, label: "Yes, this much was delivered" %>
+  <% end %>
+
+  <%# The goods received check (Slice 16c): what came against what the PO expects. %>
+  <% if receipt.goods_receipt %>
+    <%= form.fields_for :goods_receipt, receipt.goods_receipt do |check| %>
+      <fieldset class="space-y-5 rounded-md border border-ink-200 p-4">
+        <legend class="section-title px-1">Check the delivery</legend>
+        <p class="font-mono tabular-nums text-ink-900" data-receipt-check-target="summary" aria-live="polite"></p>
+        <% staff = StaffMember.name_options(check.object.unloaded_by) %>
+        <% if staff.any? %>
+          <%= check.select_row :unloaded_by, staff, label: "Unloaded by", select_options: { include_blank: "Choose" }, required: true %>
+        <% else %>
+          <%= check.text_row :unloaded_by, label: "Unloaded by", required: true, autocomplete: "off", hint: "Your name." %>
+        <% end %>
+        <%= check.radio_row :matches_po, [ true, false ], label: "Do the units and weight match the purchase order?",
+              labels: { "true" => "Yes, it matches", "false" => "No" },
+              hint: "No tells #{receipt.purchase_order&.raised_by&.name || "the office"} by email." %>
+        <%= check.text_area_row :comments, rows: 2, hint: "Needed if it doesn't match: what's different?" %>
+      </fieldset>
+    <% end %>
   <% end %>
 
   <div class="grid gap-5 sm:grid-cols-2">

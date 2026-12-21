@@ -1,0 +1,17 @@
+A delivery against <%= @order.number %> from <%= @order.supplier.display_name %> doesn't match the purchase order.
+
+Received <%= l(@receipt.received_on, format: "%A %-d %B %Y") %>, unloaded by <%= @receipt.unloaded_by %>:
+<% @receipt.lots.group_by(&:material).each do |material, lots| -%>
+- <%= material %>: <%= pluralize(lots.size, "unit") %>, <%= Weight.format_kg(lots.sum(&:initial_g)) %>
+<% end -%>
+
+On the purchase order:
+<% @order.lines.each do |line| -%>
+- <%= line.material %>: <%= "#{pluralize(line.pallets, "pallet")}, " if line.by_pallet? %><%= Weight.format_kg(line.quantity_g) %> ordered, <%= Weight.format_kg(line.received_g) %> received so far
+<% end -%>
+
+What doesn't match:
+<%= @receipt.comments %>
+
+See the purchase order, and clear the query once it's sorted:
+<%= purchase_order_url(@order) %>

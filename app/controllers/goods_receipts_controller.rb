@@ -8,17 +8,18 @@ class GoodsReceiptsController < ApplicationController
 
   def new
     line = @purchase_order.lines.find_by(id: params[:line]) || @purchase_order.lines.find { !_1.fully_received? } || @purchase_order.lines.first
-    @receipt = Stock::Receipt.new(purchase_order_line: line, location: @purchase_order.receipt_location)
+    @receipt = Stock::Receipt.new(purchase_order_line: line, location: @purchase_order.receipt_location, goods_receipt: GoodsReceipt.new)
   end
 
   def create
     line = @purchase_order.lines.find(params.dig(:receipt, :purchase_order_line_id))
-    @receipt = Stock::Receipt.new(purchase_order_line: line, **receipt_params)
+    @receipt = Stock::Receipt.new(purchase_order_line: line, goods_receipt: GoodsReceipt.new(check_params), **receipt_params)
     @receipt.user = Current.user
 
     if @receipt.save
       lots = @receipt.lots
       notice = "Received #{helpers.pluralize(lots.size, "bag")} of #{line.material.name} as #{lot_range(lots)}. Print their labels below."
+      notice += " #{@purchase_order.raised_by&.name || "The office"} has been told it doesn't match." if @receipt.goods_receipt.query?
       to = Current.user.floor? ? floor_delivery_path(@purchase_order) : lots_path(po_line: line.id, received_on: @receipt.received_on)
       redirect_to to, notice:
     else
@@ -40,6 +41,11 @@ class GoodsReceiptsController < ApplicationController
 
     def receipt_params
       params.expect(receipt: [ *%i[ received_on bags first_bag_no supplier_lot_ref delivery_ref location quantity notes confirm_large_delivery ], bag_weights: [] ]).to_h.symbolize_keys
+    end
+
+    # The goods received check (Slice 16c).
+    def check_params
+      params.fetch(:receipt, {}).fetch(:goods_receipt, {}).permit(:unloaded_by, :matches_po, :comments)
     end
 
     def back_path

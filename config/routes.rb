@@ -41,6 +41,9 @@ Rails.application.routes.draw do
     resources :lines, controller: "sales_order_lines", only: %i[ create edit update destroy ]
   end
 
+  resources :goods_receipts, only: [] do
+    resource :query, only: :destroy, controller: "goods_receipt_queries"
+  end
   resources :purchase_orders, path: "purchasing", except: :destroy do
     member do
       patch :mark_sent

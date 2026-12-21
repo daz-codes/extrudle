@@ -49,6 +49,12 @@ class PurchaseOrderLine < ApplicationRecord
 
   def by_pallet? = pallets.present? && per_pallet_g.present?
 
+  # Pallets (units) still to come, for a line bought by the pallet; nil otherwise.
+  # Each bag received is one unit.
+  def outstanding_units
+    [ pallets - (lots.loaded? ? lots.size : lots.count), 0 ].max if by_pallet?
+  end
+
   private
     def quantity_from_pallets
       return unless by_pallet?

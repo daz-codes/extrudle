@@ -16,6 +16,11 @@ module PurchaseOrdersHelper
     tag.span(order.status.humanize, class: "badge #{PO_STATUS_BADGES.fetch(order.status)}")
   end
 
+  # A delivery that didn't match and hasn't been sorted out yet (Slice 16c).
+  def po_query_badge
+    tag.span("Query", class: "badge bg-bad-50 text-bad-700")
+  end
+
   def expected_date(order)
     text = l(order.expected_on, format: "%a %-d %b %Y")
     order.overdue? ? tag.span("#{text} · overdue", class: "font-semibold text-bad-700") : text

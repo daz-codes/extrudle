@@ -16,6 +16,9 @@ class FloorGoodsInTest < ApplicationSystemTestCase
     assert_text "2 bags, 1,100 kg in all"
     fill_in "First bag no.", with: "939"
     fill_in "Supplier batch no.", with: "CZ-77"
+    assert_text "Still due: 1,100 kg. Entered: 2 units, 1,100 kg. Same as the PO."
+    select "Dave Hirst", from: "Unloaded by"
+    choose "Yes, it matches"
     click_on "Receive goods"
 
     assert_text "Received 2 bags of JADE as #{codes.first} to #{codes.last}. Print their labels below."

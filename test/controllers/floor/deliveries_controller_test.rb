@@ -43,7 +43,7 @@ class Floor::DeliveriesControllerTest < ActionDispatch::IntegrationTest
     assert_difference -> { Lot.count } => 2 do
       post purchase_order_receipts_path(order), params: { receipt: {
         purchase_order_line_id: line.id, quantity_unit: "kg", quantity: "1,100", bags: "2",
-        received_on: Date.current, location: "on_site" } }
+        received_on: Date.current, location: "on_site", goods_receipt: { unloaded_by: "Dave Hirst", matches_po: "true" } } }
     end
     assert_redirected_to floor_delivery_path(order)
     assert_equal users(:floor), StockMovement.last.user

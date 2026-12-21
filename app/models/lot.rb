@@ -2,6 +2,7 @@
 # Its weight is the sum of its stock movements and is never edited directly:
 # change it through Stock::Receipt, Stock::Transfer and Stock::Adjustment.
 class Lot < ApplicationRecord
+  belongs_to :goods_receipt, optional: true
   CODE_PREFIX = "L" # L-2026-000123. Working assumption, see PLAN.md §11 Q30.
 
   LOCATIONS = {

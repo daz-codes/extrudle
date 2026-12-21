@@ -36,7 +36,7 @@ class StockControllerTest < ActionDispatch::IntegrationTest
     assert_difference -> { Lot.count } => 2, -> { StockMovement.count } => 2 do
       post purchase_order_receipts_path(order), params: { receipt: {
         purchase_order_line_id: line.id, quantity_unit: "kg", quantity: "1,100", bags: "2", first_bag_no: "939",
-        supplier_lot_ref: "CZ-9", delivery_ref: "DN-1", received_on: Date.current, location: "on_site" } }
+        supplier_lot_ref: "CZ-9", delivery_ref: "DN-1", received_on: Date.current, location: "on_site", goods_receipt: { unloaded_by: "Dave Hirst", matches_po: "true" } } }
     end
     assert_redirected_to lots_path(po_line: line.id, received_on: Date.current)
     assert_equal "Received 2 bags of JADE as L-2026-000004 to L-2026-000005. Print their labels below.", flash[:notice]
@@ -63,7 +63,7 @@ class StockControllerTest < ActionDispatch::IntegrationTest
     assert_difference -> { Lot.count } => 2 do
       post purchase_order_receipts_path(order), params: { receipt: {
         purchase_order_line_id: purchase_order_lines(:albion_jade).id, bag_weights: [ "612.5", "487.5", "" ],
-        received_on: Date.current, location: "on_site" } }
+        received_on: Date.current, location: "on_site", goods_receipt: { unloaded_by: "Dave Hirst", matches_po: "true" } } }
     end
     assert_equal [ 612_500, 487_500 ], Lot.order(:id).last(2).map(&:initial_g)
     assert order.reload.received?
@@ -72,7 +72,7 @@ class StockControllerTest < ActionDispatch::IntegrationTest
   test "a large delivery asks for confirmation, then goes through" do
     order = purchase_orders(:albion_sent)
     params = { purchase_order_line_id: purchase_order_lines(:albion_jade).id, quantity: "22,000", bags: "2",
-               received_on: Date.current, location: "on_site" }
+               received_on: Date.current, location: "on_site", goods_receipt: { unloaded_by: "Dave Hirst", matches_po: "true" } }
     assert_no_difference -> { Lot.count } do
       post purchase_order_receipts_path(order), params: { receipt: params }
     end
@@ -151,5 +151,40 @@ class StockControllerTest < ActionDispatch::IntegrationTest
 
     get labels_lots_path(ids: [ lots(:jade_used_up).id ])
     assert_select "article.lot-label", 1
+  end
+
+  test "a delivery that doesn't match needs comments, then shows as a query until it's cleared (Slice 16c)" do
+    order = purchase_orders(:albion_sent)
+    order.update!(raised_by: users(:admin))
+    params = { purchase_order_line_id: purchase_order_lines(:albion_jade).id, bag_weights: [ "550" ], received_on: Date.current,
+               location: "on_site", goods_receipt: { unloaded_by: "Dave Hirst", matches_po: "false" } }
+
+    get new_purchase_order_receipt_path(order)
+    assert_select "[data-controller=receipt-check]"
+    assert_select "select[name='receipt[goods_receipt][unloaded_by]'] option", text: "Dave Hirst"
+    assert_select "input[type=radio][name='receipt[goods_receipt][matches_po]']", count: 2
+
+    assert_no_difference -> { Lot.count } do
+      post purchase_order_receipts_path(order), params: { receipt: params }
+    end
+    assert_response :unprocessable_content
+    assert_select "[role=alert]", /Comments are needed to say what doesn't match/
+
+    assert_enqueued_emails 1 do
+      post purchase_order_receipts_path(order), params: { receipt: params.deep_merge(goods_receipt: { comments: "One pallet short" }) }
+    end
+    assert_match "#{users(:admin).name} has been told it doesn't match.", flash[:notice]
+
+    get purchase_orders_path
+    assert_select "#purchase_order_#{order.id} .badge", text: "Query"
+    get purchase_order_path(order)
+    assert_select "section[aria-labelledby=deliveries-heading] tr", /Dave Hirst.*JADE.*550 kg.*Query.*One pallet short/m
+
+    receipt = order.goods_receipts.sole
+    delete goods_receipt_query_path(receipt)
+    assert_redirected_to purchase_order_path(order)
+    assert_not receipt.reload.query?
+    follow_redirect!
+    assert_select "section[aria-labelledby=deliveries-heading]", /Cleared .* by #{users(:office).name}/
   end
 end

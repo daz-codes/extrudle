@@ -49,7 +49,7 @@
           </td>
           <td class="px-4 py-3 text-right tabular-nums"><%= order.lines.any? ? order_quantity(order.total_g) : "—" %></td>
           <td class="px-4 py-3 text-right tabular-nums"><%= order.lines.any? ? money(order.total_cents, order.currency) : "—" %></td>
-          <td class="px-4 py-3"><%= po_status_badge(order) %></td>
+          <td class="px-4 py-3"><%= po_status_badge(order) %><%= po_query_badge if order.query? %></td>
         </tr>
       <% end %>
       <% if @purchase_orders.empty? %><%= render "master_data/empty", message: "No purchase orders match.", colspan: 7 %><% end %>
