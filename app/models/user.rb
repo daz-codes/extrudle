@@ -42,7 +42,8 @@ class User < ApplicationRecord
     [ "BackupCheck", :requested_by_id, "backup check", "backup checks" ],
     [ "MeterReading", :user_id, "meter reading", "meter readings" ],
     [ "FloorSwap", :user_id, "move on the floor plan", "moves on the floor plan" ],
-    [ "PurchaseOrder", :raised_by_id, "purchase order raised", "purchase orders raised" ]
+    [ "PurchaseOrder", :raised_by_id, "purchase order raised", "purchase orders raised" ],
+    [ "PurchaseOrder", :emailed_by_id, "purchase order emailed", "purchase orders emailed" ]
   ].freeze
 
   # e.g. ["12 stock movements", "1 production log started"]

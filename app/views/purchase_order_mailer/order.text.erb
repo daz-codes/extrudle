@@ -1,0 +1,14 @@
+Hello<%= " #{@supplier.contact_name}" if @supplier.contact_name.present? %>,
+
+Please find attached our purchase order <%= @order.number %><%= " (your ref #{@order.supplier_ref})" if @order.supplier_ref %>.
+
+Expected delivery: <%= l(@order.expected_on, format: "%A %-d %B %Y") %>
+Deliver to: <%= ([ @order.delivery_place[:name] ] + @order.delivery_place[:address]).join(", ") %>
+
+Please quote <%= @order.number %> on your delivery note and invoice, and reply to this email with any questions.
+
+<%= @sender.name %>
+<%= Company.name %>
+<% Company.contact_lines.each do |line| -%>
+<%= line %>
+<% end -%>

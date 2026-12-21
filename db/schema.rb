@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_160000) do
   create_table "backup_checks", force: :cascade do |t|
     t.boolean "ok", null: false
     t.text "message", null: false
@@ -377,6 +377,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_140000) do
     t.string "payment_terms"
     t.string "deliver_to", default: "site", null: false
     t.integer "raised_by_id"
+    t.datetime "emailed_at"
+    t.string "emailed_to"
+    t.integer "emailed_by_id"
+    t.index ["emailed_by_id"], name: "index_purchase_orders_on_emailed_by_id"
     t.index ["number"], name: "index_purchase_orders_on_number", unique: true
     t.index ["raised_by_id"], name: "index_purchase_orders_on_raised_by_id"
     t.index ["status", "expected_on"], name: "index_purchase_orders_on_status_and_expected_on"
@@ -604,6 +608,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_140000) do
   add_foreign_key "purchase_order_lines", "materials"
   add_foreign_key "purchase_order_lines", "purchase_orders"
   add_foreign_key "purchase_orders", "suppliers"
+  add_foreign_key "purchase_orders", "users", column: "emailed_by_id"
   add_foreign_key "purchase_orders", "users", column: "raised_by_id"
   add_foreign_key "reels", "production_runs"
   add_foreign_key "reels", "users"

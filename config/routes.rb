@@ -44,6 +44,7 @@ Rails.application.routes.draw do
   resources :purchase_orders, path: "purchasing", except: :destroy do
     member do
       patch :mark_sent
+      post :email
       patch :back_to_draft
       patch :cancel
       patch :reopen

@@ -145,4 +145,32 @@ class PurchaseOrdersControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name='purchase_order_line[per_pallet_kg]'][value='1100']"
     assert_select "select[name='purchase_order_line[material_id]'] option[selected][value='#{materials(:jade).id}']"
   end
+
+  test "email a draft to the supplier from its page (Slice 16b)" do
+    order = purchase_orders(:pacific_draft)
+    get purchase_order_path(order)
+    assert_select "button", text: "Email to supplier", count: 0 # no email address yet
+    assert_select "p", /add an email address to Pacific Resin Exports/
+
+    suppliers(:pacific).update!(email: "sales@pacific.example", second_email: "orders@pacific.example")
+    get purchase_order_path(order)
+    assert_select "form[action=?] button", email_purchase_order_path(order), text: "Email to supplier"
+
+    assert_emails 1 do
+      post email_purchase_order_path(order)
+    end
+    assert_redirected_to purchase_order_path(order)
+    assert_equal "PO-00001 was emailed to sales@pacific.example and orders@pacific.example, with a copy to you. It's marked as sent.", flash[:notice]
+    assert order.reload.sent?
+
+    follow_redirect!
+    assert_select "p", /Emailed to sales@pacific.example, orders@pacific.example on .* by #{users(:office).name}/
+    assert_select "form[action=?] button", email_purchase_order_path(order), text: "Email again"
+  end
+
+  test "a PO that can't be emailed says why" do
+    post email_purchase_order_path(purchase_orders(:pacific_draft))
+    assert_redirected_to purchase_order_path(purchase_orders(:pacific_draft))
+    assert_match "has no email address", flash[:alert]
+  end
 end

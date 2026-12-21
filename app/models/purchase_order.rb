@@ -4,6 +4,7 @@ class PurchaseOrder < ApplicationRecord
 
   belongs_to :supplier
   belongs_to :raised_by, class_name: "User", optional: true
+  belongs_to :emailed_by, class_name: "User", optional: true
   has_many :lines, -> { order(:id) }, class_name: "PurchaseOrderLine", inverse_of: :purchase_order, dependent: :destroy
 
   # part_received and received are set by goods in (Stock::Receipt).

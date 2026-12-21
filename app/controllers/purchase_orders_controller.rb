@@ -61,6 +61,17 @@ class PurchaseOrdersController < ApplicationController
     transition(:mark_sent!, "#{@purchase_order.number} is marked as sent. Download the PDF to email it.")
   end
 
+  # Slice 16b: sends the PDF to the supplier, marking a draft as sent.
+  def email
+    email = PurchaseOrder::Email.new(@purchase_order, sender: Current.user)
+    if email.deliver
+      redirect_to @purchase_order, status: :see_other,
+        notice: "#{@purchase_order.number} was emailed to #{email.recipients.to_sentence}, with a copy to you. It's marked as sent."
+    else
+      redirect_to @purchase_order, alert: email.error, status: :see_other
+    end
+  end
+
   def back_to_draft
     transition(:back_to_draft!, "#{@purchase_order.number} is back to draft. Send it again once it's changed.")
   end
@@ -79,7 +90,7 @@ class PurchaseOrdersController < ApplicationController
 
   private
     def set_purchase_order
-      @purchase_order = PurchaseOrder.includes(lines: [ :lots, { material: %i[ material_category supplier ] } ]).find(params[:id])
+      @purchase_order = PurchaseOrder.includes(:raised_by, :emailed_by, lines: [ :lots, { material: %i[ material_category supplier ] } ]).find(params[:id])
     end
 
     def purchase_order_params

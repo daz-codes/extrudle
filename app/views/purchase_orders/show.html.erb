@@ -1,6 +1,7 @@
 <% order = @purchase_order %>
 <% content_for :title, order.number %>
 <% receiving = order.receivable? || order.received? %>
+<% emailing = ApplicationMailer.sending? && PurchaseOrder::Email.sendable?(order) && order.supplier.emails.any? %>
 
 <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
   <div>
@@ -14,17 +15,30 @@
       <% if order.sent_at && !order.draft? %> · Sent <%= l(order.sent_at, format: "%-d %b %Y") %><% end %>
       <% if order.raised_by %> · Raised by <%= order.raised_by.name %><% end %>
     </p>
+    <% if order.emailed_at %>
+      <p class="mt-1 text-sm text-ink-600">
+        Emailed to <%= order.emailed_to %> on <%= l(order.emailed_at, format: "%-d %b %Y at %H:%M") %><%= " by #{order.emailed_by.name}" if order.emailed_by %>
+      </p>
+    <% end %>
   </div>
   <div class="flex flex-wrap gap-3">
     <% if order.draft? %>
       <%= link_to "Edit PO", edit_purchase_order_path(order), class: "btn btn-secondary" %>
       <%= link_to "Preview PDF", purchase_order_path(order, format: :pdf), class: "btn btn-secondary", target: "_blank" %>
+      <% if emailing %>
+        <%= button_to "Email to supplier", email_purchase_order_path(order), class: "btn btn-accent",
+              form: { data: { turbo_confirm: "Email #{order.number} to #{order.supplier.emails.to_sentence}? It will be marked as sent, and you'll get a copy." } } %>
+      <% end %>
       <% if order.lines.any? %>
-        <%= button_to "Mark as sent", mark_sent_purchase_order_path(order), method: :patch, class: "btn btn-accent",
-              form: { data: { turbo_confirm: "Mark #{order.number} as sent to #{order.supplier.name}?" } } %>
+        <%= button_to "Mark as sent", mark_sent_purchase_order_path(order), method: :patch, class: "btn #{emailing ? "btn-secondary" : "btn-accent"}",
+              form: { data: { turbo_confirm: "Mark #{order.number} as sent to #{order.supplier.display_name}#{" without emailing it" if emailing}?" } } %>
       <% end %>
     <% else %>
-      <%= link_to "Download PDF", purchase_order_path(order, format: :pdf), class: "btn #{order.sent? ? "btn-accent" : "btn-secondary"}", target: "_blank" %>
+      <%= link_to "Download PDF", purchase_order_path(order, format: :pdf), class: "btn #{order.sent? && !emailing ? "btn-accent" : "btn-secondary"}", target: "_blank" %>
+      <% if emailing %>
+        <%= button_to "Email again", email_purchase_order_path(order), class: "btn btn-secondary",
+              form: { data: { turbo_confirm: "Email #{order.number} to #{order.supplier.emails.to_sentence} again?" } } %>
+      <% end %>
     <% end %>
     <% if order.receivable? %>
       <%= link_to "Receive goods", new_purchase_order_receipt_path(order), class: "btn btn-primary" %>
@@ -54,7 +68,15 @@
 
 <% if order.draft? && order.lines.any? %>
   <p class="mb-6 rounded-md bg-lemon-100 px-4 py-3 text-ink-900">
-    This PO is a draft. Check it with <strong>Preview PDF</strong>, then <strong>Mark as sent</strong> and email the PDF to <%= order.supplier.display_name %>.
+    This PO is a draft. Check it with <strong>Preview PDF</strong>, then
+    <% if emailing %>
+      <strong>Email to supplier</strong> sends it to <%= order.supplier.emails.to_sentence %> and marks it as sent.
+    <% elsif ApplicationMailer.sending? %>
+      add an email address to <%= link_to order.supplier.display_name, edit_supplier_path(order.supplier), class: "link" %> to email it from here,
+      or <strong>Mark as sent</strong> and email the PDF yourself.
+    <% else %>
+      <strong>Mark as sent</strong> and email the PDF to <%= order.supplier.display_name %>.
+    <% end %>
   </p>
 <% end %>
 

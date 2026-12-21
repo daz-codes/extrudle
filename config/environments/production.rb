@@ -61,8 +61,9 @@ Rails.application.configure do
   # APP_HOST is set in config/deploy.yml (env.clear), e.g. extrudle.example.co.uk.
   config.action_mailer.default_url_options = { host: ENV.fetch("APP_HOST", "localhost"), protocol: "https" }
 
-  # Outgoing SMTP for password-reset emails. Add these via bin/rails credentials:edit:
-  #   smtp: { address:, port:, user_name:, password: }
+  # Outgoing SMTP for password resets and POs emailed to suppliers (docs/go-live.md).
+  # Add these via bin/rails credentials:edit:
+  #   smtp: { address:, port:, user_name:, password:, from: }   (from: see ApplicationMailer)
   # Without them, mail delivery is switched off.
   if (smtp = Rails.application.credentials.smtp)
     config.action_mailer.delivery_method = :smtp
