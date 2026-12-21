@@ -1,0 +1,18 @@
+<section class="card mb-6 space-y-3 p-5" aria-labelledby="email-status">
+  <% if attempt.needs_confirmation? %>
+    <h2 id="email-status" class="section-title">Check email delivery</h2>
+    <p>We couldn't confirm whether the email to <%= attempt.recipients %> arrived. Ask the supplier before sending another copy.</p>
+    <p>Record their answer below. Neither button sends an email.</p>
+    <div class="flex flex-wrap gap-3">
+      <%= button_to "Supplier received it", resolve_email_purchase_order_path(order), method: :patch,
+            params: { attempt_id: attempt.id, outcome: "sent" }, class: "btn btn-primary",
+            form: { data: { turbo_confirm: "Has the supplier confirmed receipt of #{order.number}?" } } %>
+      <%= button_to "Supplier did not receive it", resolve_email_purchase_order_path(order), method: :patch,
+            params: { attempt_id: attempt.id, outcome: "failed" }, class: "btn btn-secondary",
+            form: { data: { turbo_confirm: "Has the supplier confirmed that #{order.number} did not arrive?" } } %>
+    </div>
+  <% else %>
+    <h2 id="email-status" class="section-title">Sending purchase order</h2>
+    <p>Sending to <%= attempt.recipients %>. Refresh to check delivery. If there is no result after ten minutes, you can record the supplier's answer here.</p>
+  <% end %>
+</section>

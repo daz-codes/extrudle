@@ -1,0 +1,63 @@
+<% receiving = order.receivable? || order.received? %>
+<section class="card mb-6 overflow-x-auto" aria-labelledby="lines-heading">
+  <h2 id="lines-heading" class="section-title px-5 pt-5">Lines</h2>
+  <table class="data-table mt-3 w-full text-left">
+    <thead>
+      <tr>
+        <th scope="col" class="px-4 py-3">Material</th>
+        <th scope="col" class="px-4 py-3">Category</th>
+        <th scope="col" class="px-4 py-3 text-right">Pallets</th>
+        <th scope="col" class="px-4 py-3 text-right">Quantity</th>
+        <% if receiving %><th scope="col" class="px-4 py-3 text-right">Received</th><% end %>
+        <th scope="col" class="px-4 py-3 text-right">Price / t</th>
+        <th scope="col" class="px-4 py-3 text-right">Total</th>
+        <th scope="col" class="px-4 py-3"><span class="sr-only">Actions</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% order.lines.each do |line| %>
+        <% material = line.material %>
+        <tr id="<%= dom_id(line) %>">
+          <td class="px-4 py-3 font-semibold"><%= material %></td>
+          <td class="px-4 py-3 text-sm"><%= material.material_category.name %></td>
+          <td class="px-4 py-3 text-right tabular-nums"><%= pallets_text(line) || "—" %></td>
+          <td class="px-4 py-3 text-right tabular-nums"><%= order_quantity(line.quantity_g) %></td>
+          <% if receiving %>
+            <td class="px-4 py-3 text-right tabular-nums">
+              <% if line.received_g.positive? %>
+                <%= link_to order_quantity(line.received_g), lots_path(po_line: line.id, empty: 1), class: "link #{"text-ok-700" if line.fully_received?}" %>
+              <% else %>
+                <span class="text-ink-500">—</span>
+              <% end %>
+            </td>
+          <% end %>
+          <td class="px-4 py-3 text-right tabular-nums"><%= price_per_tonne(line.price_per_tonne_mills, order.currency) %></td>
+          <td class="px-4 py-3 text-right tabular-nums"><%= money(line.total_cents, order.currency) %></td>
+          <td class="px-4 py-3">
+            <% if order.editable? %>
+              <div class="flex justify-end gap-2">
+                <%= link_to "Edit", edit_purchase_order_line_path(order, line), class: "btn btn-secondary", aria: { label: "Edit line for #{material}" } %>
+                <%= link_to "Copy", purchase_order_path(order, copy: line.id, anchor: "add-line-heading"), class: "btn btn-secondary", aria: { label: "Copy line for #{material} into a new line" } %>
+                <%= button_to "Remove", purchase_order_line_path(order, line), method: :delete, class: "btn btn-secondary",
+                      form: { data: { turbo_confirm: "Remove #{material} from this PO?" } }, aria: { label: "Remove line for #{material}" } %>
+              </div>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+      <% if order.lines.none? %><%= render "master_data/empty", message: "No lines yet. Add one below.", colspan: 7 %><% end %>
+    </tbody>
+    <% if order.lines.size > 1 %>
+      <tfoot>
+        <tr class="border-t border-ink-200 font-semibold">
+          <th scope="row" colspan="3" class="px-4 py-3">Total</th>
+          <td class="px-4 py-3 text-right tabular-nums"><%= order_quantity(order.total_g) %></td>
+          <% if receiving %><td class="px-4 py-3 text-right tabular-nums"><%= order_quantity(order.received_g) %></td><% end %>
+          <td></td>
+          <td class="px-4 py-3 text-right tabular-nums"><%= money(order.total_cents, order.currency) %></td>
+          <td></td>
+        </tr>
+      </tfoot>
+    <% end %>
+  </table>
+</section>

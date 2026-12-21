@@ -1,6 +1,23 @@
 require "application_system_test_case"
 
 class SignInTest < ApplicationSystemTestCase
+  test "a reset link accepts a corrected password without putting the token in the request path" do
+    user = users(:office)
+    token = user.password_reset_token
+    visit reset_password_path(anchor: token)
+    assert_selector "h1", text: "Choose a new password"
+    assert_not_includes page.current_url, token
+    fill_in "New password", with: "short"
+    fill_in "Repeat new password", with: "short"
+    click_on "Save password"
+    assert_text "too short"
+    fill_in "New password", with: "corrected-password"
+    fill_in "Repeat new password", with: "corrected-password"
+    click_on "Save password"
+    assert_text "Password has been reset"
+    assert user.reload.authenticate("corrected-password")
+  end
+
   test "office user signs in and out" do
     sign_in users(:office)
     assert_text "Good to see you, Jo"

@@ -3,6 +3,18 @@ require "application_system_test_case"
 class PurchaseOrdersTest < ApplicationSystemTestCase
   setup { sign_in users(:office) }
 
+  test "confirm receipt of an uncertain email without sending another copy" do
+    order = purchase_orders(:pacific_draft)
+    order.email_attempts.create!(sender: users(:office), recipients: "orders@pacific.example", status: :uncertain)
+    visit purchase_order_path(order)
+    assert_text "Check email delivery"
+    assert_no_button "Mark as sent"
+    accept_confirm { click_on "Supplier received it" }
+    assert_text "Email delivery recorded"
+    assert_text "Emailed to orders@pacific.example"
+    assert_button "Back to draft"
+  end
+
   test "raise a PO, add lines, send it and take it back to draft" do
     click_on "Purchasing"
     click_on "New purchase order"

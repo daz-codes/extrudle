@@ -1,6 +1,7 @@
 class PurchaseOrderLinesController < ApplicationController
   require_role :admin, :office
   before_action :set_purchase_order
+  around_action :lock_order, except: :edit
   before_action :require_editable_order
   before_action :set_line, only: %i[ edit update destroy ]
 
@@ -32,6 +33,10 @@ class PurchaseOrderLinesController < ApplicationController
   end
 
   private
+    def lock_order(&action)
+      @purchase_order.with_lock(&action)
+    end
+
     def set_purchase_order
       @purchase_order = PurchaseOrder.find(params[:purchase_order_id])
     end
@@ -39,7 +44,12 @@ class PurchaseOrderLinesController < ApplicationController
     def require_editable_order
       return if @purchase_order.editable?
 
-      redirect_to @purchase_order, alert: "#{@purchase_order.number} is #{@purchase_order.status.humanize.downcase}. Take it back to draft to change it.", status: :see_other
+      message = if @purchase_order.unresolved_email
+        "Check email delivery before changing the order."
+      else
+        "#{@purchase_order.number} is #{@purchase_order.status.humanize.downcase}. Take it back to draft to change it."
+      end
+      redirect_to @purchase_order, alert: message, status: :see_other
     end
 
     def set_line

@@ -10,6 +10,19 @@ class PurchaseOrderEmailTest < ActiveSupport::TestCase
   end
   ActionMailer::Base.add_delivery_method :refusing, RefusingDelivery
 
+  # The server may have accepted the message before the client timed out.
+  class LostReply
+    def initialize(*) = nil
+
+    def deliver!(*)
+      raise "Missing delivery record" unless PurchaseOrderEmail.pending.exists?
+      raise "SMTP inside a transaction" if PurchaseOrder.current_transaction.open?
+
+      raise Net::ReadTimeout
+    end
+  end
+  ActionMailer::Base.add_delivery_method :lost_reply, LostReply
+
   setup { suppliers(:pacific).update!(email: "sales@pacific.example") }
 
   def email(order = purchase_orders(:pacific_draft)) = PurchaseOrder::Email.new(order, sender: users(:office))
@@ -60,12 +73,47 @@ class PurchaseOrderEmailTest < ActiveSupport::TestCase
     ActionMailer::Base.perform_deliveries = true
   end
 
+  test "an ambiguous send blocks retries until someone confirms the outcome" do
+    PurchaseOrderMailer.delivery_method = :lost_reply
+    order = purchase_orders(:pacific_draft)
+    sending = email(order)
+    assert_not sending.deliver
+    assert_match "Check with the supplier", sending.error
+    assert order.reload.draft?
+    assert_nil order.emailed_at
+    attempt = order.email_attempts.sole
+    assert attempt.uncertain?
+
+    PurchaseOrderMailer.delivery_method = :test
+    assert_no_emails { assert_not email(order).deliver }
+    assert_not order.reload.editable?
+    attempt.finish!(:failed, by: users(:admin))
+    assert order.reload.editable?
+    assert_emails(1) { assert email(order).deliver }
+    assert order.reload.sent?
+  ensure
+    PurchaseOrderMailer.delivery_method = :test
+  end
+
+  test "a pending send can only be resolved manually after ten minutes" do
+    order = purchase_orders(:pacific_draft)
+    attempt = order.email_attempts.create!(sender: users(:office), recipients: "sales@pacific.example")
+    assert_raises(ArgumentError) { attempt.finish!(:sent, by: users(:admin)) }
+    travel 11.minutes
+    attempt.finish!(:sent, by: users(:admin))
+    assert order.reload.sent?
+    assert_equal users(:office), order.emailed_by
+    assert_equal users(:admin), attempt.reload.resolved_by
+    assert_raises(ArgumentError) { attempt.finish!(:failed, by: users(:admin)) }
+  end
+
   test "if the mail server turns it away, the PO stays a draft" do
     PurchaseOrderMailer.delivery_method = :refusing
     order = purchase_orders(:pacific_draft)
     sending = email(order)
     assert_not sending.deliver
-    assert_match "couldn't be sent (Connection refused - smtp.example.com)", sending.error
+    assert_match "couldn't be sent", sending.error
+    assert order.email_attempts.sole.failed?
     order.reload
     assert order.draft?
     assert_nil order.emailed_at

@@ -1,6 +1,9 @@
 Rails.application.routes.draw do
   resource :session
-  resources :passwords, param: :token
+  resources :passwords, only: %i[ new create ]
+  get "passwords/reset", to: "passwords#reset", as: :reset_password
+  post "passwords/edit", to: "passwords#edit", as: :edit_password
+  put "passwords", to: "passwords#update", as: :password
 
   namespace :admin do
     resources :users, only: %i[ index new create edit update destroy ]
@@ -48,6 +51,7 @@ Rails.application.routes.draw do
     member do
       patch :mark_sent
       post :email
+      patch :resolve_email
       patch :back_to_draft
       patch :cancel
       patch :reopen

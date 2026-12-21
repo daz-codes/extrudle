@@ -2,7 +2,11 @@
 
 <h1 class="page-title mb-6">Choose a new password</h1>
 
-<%= form_with url: password_path(params[:token]), method: :put, class: "space-y-5" do |form| %>
+<% content_for :head do %>
+  <meta name="turbo-cache-control" content="no-cache">
+<% end %>
+<%= form_with url: password_path, method: :put, class: "space-y-5" do |form| %>
+  <%= hidden_field_tag :token, @token %>
   <div>
     <%= form.label :password, "New password", class: "field-label" %>
     <%= form.password_field :password, required: true, autocomplete: "new-password", maxlength: 72, class: "field-input" %>

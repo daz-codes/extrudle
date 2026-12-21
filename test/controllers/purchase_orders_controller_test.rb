@@ -168,6 +168,39 @@ class PurchaseOrdersControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?] button", email_purchase_order_path(order), text: "Email again"
   end
 
+  test "replaying a send form cannot duplicate an email, but a fresh resend can" do
+    order = purchase_orders(:pacific_draft)
+    suppliers(:pacific).update!(email: "orders@pacific.example")
+    assert_emails 1 do
+      2.times { post email_purchase_order_path(order), params: { previous_attempt: "0" } }
+    end
+    assert_match "Another email", flash[:alert]
+    assert_emails 1 do
+      post email_purchase_order_path(order), params: { previous_attempt: order.email_attempts.sole.id }
+    end
+  end
+
+  test "an uncertain send blocks draft changes and can be confirmed without resending" do
+    order = purchase_orders(:pacific_draft)
+    attempt = order.email_attempts.create!(sender: users(:admin), recipients: "orders@pacific.example", status: :uncertain)
+    get purchase_order_path(order)
+    assert_select "h2", "Check email delivery"
+    assert_select "button", text: "Mark as sent", count: 0
+    assert_select "button", text: "Add line", count: 0
+    patch cancel_purchase_order_path(order)
+    assert_match "Check email delivery", flash[:alert]
+    assert_no_difference "PurchaseOrderLine.count" do
+      delete purchase_order_line_path(order, order.lines.first)
+    end
+    assert_no_emails do
+      patch resolve_email_purchase_order_path(order), params: { attempt_id: attempt.id, outcome: "sent" }
+    end
+    assert_redirected_to purchase_order_path(order)
+    assert order.reload.sent?
+    assert_equal users(:office), attempt.reload.resolved_by
+    assert_equal users(:admin), order.emailed_by
+  end
+
   test "a PO that can't be emailed says why" do
     post email_purchase_order_path(purchase_orders(:pacific_draft))
     assert_redirected_to purchase_order_path(purchase_orders(:pacific_draft))

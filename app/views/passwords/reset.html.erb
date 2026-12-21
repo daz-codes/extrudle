@@ -1,0 +1,7 @@
+<% content_for :title, "Reset password" %>
+
+<%= form_with url: edit_password_path, data: { controller: "password-reset", turbo: false } do %>
+  <%= hidden_field_tag :token, nil, data: { password_reset_target: "token" } %>
+  <p>Checking your reset link…</p>
+  <noscript>Enable JavaScript to open the password reset link.</noscript>
+<% end %>

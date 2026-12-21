@@ -39,6 +39,30 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
+  test "activity extends the idle deadline, then inactivity expires the session" do
+    freeze_time do
+      sign_in_as @user
+      travel Session::IDLE_TIMEOUT / 2
+      get root_path
+      assert_response :success
+      travel Session::IDLE_TIMEOUT / 2
+      get root_path
+      assert_response :success
+      travel Session::IDLE_TIMEOUT
+      get root_path
+      assert_redirected_to new_session_path
+      assert_empty cookies[:session_id].to_s
+      assert_includes Session.expired, @user.sessions.last
+    end
+  end
+
+  test "a recently used session still expires at its absolute deadline" do
+    sign_in_as @user
+    @user.sessions.last.update_columns(created_at: Session::MAX_LIFETIME.ago)
+    get root_path
+    assert_redirected_to new_session_path
+  end
+
   test "create with invalid credentials" do
     post session_path, params: { email_address: @user.email_address, password: "wrong" }
 

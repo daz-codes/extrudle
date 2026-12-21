@@ -16,6 +16,9 @@ class PasswordsController < ApplicationController
     redirect_to new_session_path, notice: "Password reset instructions sent (if user with that email address exists)."
   end
 
+  def reset
+  end
+
   def edit
   end
 
@@ -25,13 +28,16 @@ class PasswordsController < ApplicationController
       redirect_to new_session_path, notice: "Password has been reset."
     else
       alert = @user.errors.of_kind?(:password_confirmation, :confirmation) ? "Passwords did not match." : @user.errors.full_messages.to_sentence
-      redirect_to edit_password_path(params[:token]), alert: alert
+      flash.now[:alert] = alert
+      render :edit, status: :unprocessable_content
     end
   end
 
   private
     def set_user_by_token
-      @user = User.active.find_by_password_reset_token!(params[:token])
+      no_store
+      @token = request.request_parameters["token"].to_s
+      @user = User.active.find_by_password_reset_token!(@token)
     rescue ActiveSupport::MessageVerifier::InvalidSignature, ActiveRecord::RecordNotFound
       redirect_to new_password_path, alert: "Password reset link is invalid or has expired."
     end

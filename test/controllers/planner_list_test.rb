@@ -50,6 +50,7 @@ class PlannerListTest < ActionDispatch::IntegrationTest
     assert start.save
     start.run.update_columns(status: "finished")
     travel_to at("2026-11-24 10:00") # the next week
+    sign_in_as users(:office)
     get planner_path
     assert_select "li##{ActionView::RecordIdentifier.dom_id(@job)}", 0
     assert_select "li", /1 finished before this week, not shown/

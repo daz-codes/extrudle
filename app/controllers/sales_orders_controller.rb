@@ -61,7 +61,7 @@ class SalesOrdersController < ApplicationController
   # Closes an order that went out short, by hand (PLAN.md §11 Q66).
   def mark_dispatched
     @sales_order.mark_dispatched!
-    redirect_to @sales_order, notice: "Order #{@sales_order.number} is dispatched.", status: :see_other
+    redirect_to @sales_order, notice: "Order #{@sales_order.number} is #{@sales_order.status}.", status: :see_other
   rescue ArgumentError => e
     redirect_to @sales_order, alert: e.message, status: :see_other
   end

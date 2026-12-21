@@ -40,6 +40,20 @@ class Schedule::OptimiseTest < ActiveSupport::TestCase
     PlanDraft.current.plan.blocks_for(line).ordered.map(&:kind)
   end
 
+  test "two late jobs on different lines count as one late order" do
+    states = [ 1, 2 ].index_with do
+      Schedule::Optimise::LineState.new(anchor: 0, locked: [], template: [ :job ], trailing: [], changeover_minutes: 30)
+    end
+    sequences = states.keys.index_with do |id|
+      [ Schedule::Optimise::Task.new(order_id: 42, deadline: 30.minutes.to_i, minutes: { id => 60 }) ]
+    end
+
+    score = Schedule::Optimise::Scorer.new(states).total_score(sequences)
+    assert_equal 1, score.late_orders
+    assert_equal 60, score.late_minutes
+    assert_equal 120, score.finish_minutes
+  end
+
   test "puts jobs in required-date order so none is late" do
     @d2.update!(active: false)
     a = spec("A-1")

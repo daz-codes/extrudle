@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { SLOT_MS, slotTime, pinnedBar, insertion, insertionMarker } from "planner_timeline"
 
 // Drag and drop on the planner board (Slice 10).
 //
@@ -20,7 +21,6 @@ import { Controller } from "@hotwired/stimulus"
 // Held near the top or bottom of the window the page scrolls, and near either
 // side of the timeline it scrolls sideways, so a drag can reach anywhere. It
 // waits a moment first, so passing an edge or dropping near one doesn't scroll.
-const SLOT_MS = 30 * 60 * 1000
 const HOLD_MS = 350
 const MOVE_PX = 6
 const EDGE_PX = 48
@@ -173,7 +173,7 @@ export default class extends Controller {
       this.drag.minutes = Number(handle.dataset.minutes)
       this.drag.from = new Date(startsAt).toISOString()
       // Keep the bar's start the same distance from the pointer as where it was picked up.
-      this.drag.offset = pointerAt ? Math.floor((pointerAt - startsAt) / SLOT_MS) * SLOT_MS : 0
+      this.drag.offset = pointerAt !== null ? Math.floor((pointerAt - startsAt) / SLOT_MS) * SLOT_MS : 0
       this.ghost = document.createElement("div")
       this.ghost.className = "timeline-ghost"
       this.ghost.innerHTML = '<span class="timeline-ghost-label"></span>'
@@ -187,13 +187,11 @@ export default class extends Controller {
     if (pointerAt === null) return this.clearTarget()
 
     const start = pointerAt - this.drag.offset
-    const track = this.trackTargets.find((t) => start >= this.dayStart(t) && start < this.dayEnd(t))
-    if (!track) return this.clearTarget()
+    const bar = pinnedBar(this.days, start, this.drag.minutes)
+    if (!bar) return this.clearTarget()
 
-    const slots = Number(track.dataset.slots)
-    const from = Math.round((start - this.dayStart(track)) / SLOT_MS)
-    const span = Math.max(1, Math.min(Math.ceil(this.drag.minutes * 60000 / SLOT_MS), slots - from))
-    this.ghost.style.gridColumn = `${from + 1} / span ${span}`
+    const track = this.trackTargets[bar.index]
+    this.ghost.style.gridColumn = `${bar.column} / span ${bar.span}`
     this.ghost.firstChild.textContent = timeFormat.format(start)
     if (this.ghost.parentElement !== track) track.append(this.ghost)
     this.drag.at = new Date(start).toISOString()
@@ -205,22 +203,11 @@ export default class extends Controller {
     const pointerAt = this.timeAt(event.clientX, event.clientY)
     if (pointerAt === null) return this.clearTarget()
 
-    const queue = this.queueValue
-    const others = queue.filter((b) => b.id !== this.drag.id)
-    const index = others.findIndex((b) => this.midpoint(b) > pointerAt)
-    const before = index === -1 ? others.at(-1) : others[index - 1]
-    const after = index === -1 ? null : others[index]
-    if (!before && !after) return this.clearTarget()
+    const target = insertion(this.queueValue, this.drag.id, pointerAt)
+    if (!target) return this.clearTarget()
 
-    const here = queue.findIndex((b) => b.id === this.drag.id)
-    const unchanged = queue[here - 1]?.id === before?.id && queue[here + 1]?.id === after?.id
-    const join = after ? Date.parse(after.startsAt) : this.endOf(before)
+    const { before, after, join, unchanged, stuck } = target
     const where = !before ? `First, before ${after.label}` : !after ? `Last, after ${before.label}` : `Between ${before.label} and ${after.label}`
-    // The server won't move a block past a job that has started (or whose order
-    // is finished), so say so here rather than after the drop.
-    const to = index === -1 ? others.length : index
-    const passed = to < here ? others.slice(to, here) : others.slice(here, to)
-    const stuck = unchanged ? null : passed.find((b) => b.stuck)
     const label = unchanged ? `Stays here: ${where.toLowerCase()}`
       : stuck ? `Can't go here: ${stuck.label} ${stuck.stuck}`
       : `${where} · ${timeFormat.format(join)}`
@@ -232,31 +219,13 @@ export default class extends Controller {
   // The line goes on the join if it's on this week, or else just the label
   // goes under the pointer.
   placeInsert(join, pointerAt, label) {
-    let track = this.trackTargets.find((t) => join >= this.dayStart(t) && join < this.dayEnd(t))
-    let column, atEnd = false
-    if (track) {
-      column = Math.round((join - this.dayStart(track)) / SLOT_MS) + 1
-    } else if ((track = this.trackTargets.find((t) => join === this.dayEnd(t)))) {
-      column = Number(track.dataset.slots)
-      atEnd = true
-    } else {
-      track = this.trackTargets.find((t) => pointerAt >= this.dayStart(t) && pointerAt < this.dayEnd(t))
-      column = Math.round((pointerAt - this.dayStart(track)) / SLOT_MS) + 1
-    }
-    const offWeek = !this.trackTargets.some((t) => join >= this.dayStart(t) && join <= this.dayEnd(t))
+    const { index, column, atEnd, offWeek } = insertionMarker(this.days, join, pointerAt)
+    const track = this.trackTargets[index]
     this.ghost.classList.toggle("at-end", atEnd)
     this.ghost.classList.toggle("off-week", offWeek)
     this.ghost.style.gridColumn = `${column} / span 1`
     this.ghost.firstChild.textContent = label
     if (this.ghost.parentElement !== track) track.append(this.ghost)
-  }
-
-  midpoint(block) {
-    return Date.parse(block.startsAt) + block.minutes * 30000
-  }
-
-  endOf(block) {
-    return Date.parse(block.startsAt) + block.minutes * 60000
   }
 
   // A row dragged onto another goes before it when moving up and after it when
@@ -283,19 +252,15 @@ export default class extends Controller {
     })
     if (!track) return null
 
-    const rect = track.getBoundingClientRect()
-    if (x < rect.left || x > rect.right) return null
-    const slots = Number(track.dataset.slots)
-    const slot = Math.min(slots - 1, Math.max(0, Math.floor(((x - rect.left) / rect.width) * slots)))
-    return this.dayStart(track) + slot * SLOT_MS
+    return slotTime(this.day(track), x, track.getBoundingClientRect())
   }
 
-  dayStart(track) {
-    return Date.parse(track.dataset.dayStart)
+  day(track) {
+    return { start: Date.parse(track.dataset.dayStart), slots: Number(track.dataset.slots) }
   }
 
-  dayEnd(track) {
-    return this.dayStart(track) + Number(track.dataset.slots) * SLOT_MS
+  get days() {
+    return this.trackTargets.map((track) => this.day(track))
   }
 
   clearTarget() {

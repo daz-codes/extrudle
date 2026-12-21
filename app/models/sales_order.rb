@@ -161,10 +161,13 @@ class SalesOrder < ApplicationRecord
 
   # Closes an order that's gone out short (or over) by hand.
   def mark_dispatched!
-    raise ArgumentError, "Only orders in production can be marked dispatched" unless in_production?
-    raise ArgumentError, "Dispatch at least one delivery note first" unless delivery_notes.dispatched.exists?
+    with_lock do
+      raise ArgumentError, "Only orders in production can be marked dispatched" unless in_production?
+      raise ArgumentError, "Dispatch at least one delivery note first" unless delivery_notes.dispatched.exists?
 
-    dispatched!
+      dispatched!
+      refresh_invoice_status!
+    end
   end
 
   # Invoiced once it's dispatched and every dispatched delivery note has gone

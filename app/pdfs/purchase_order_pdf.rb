@@ -7,8 +7,9 @@ class PurchaseOrderPdf
 
   FOOTER_HEIGHT = 20
 
-  def initialize(order)
+  def initialize(order, draft: order.draft?)
     @order = order
+    @draft = draft
   end
 
   def render
@@ -31,7 +32,7 @@ class PurchaseOrderPdf
     attr_reader :order
 
     def title
-      "Purchase order #{order.number}#{" (draft)" if order.draft?}"
+      "Purchase order #{order.number}#{" (draft)" if @draft}"
     end
 
     def header(pdf)
@@ -43,12 +44,12 @@ class PurchaseOrderPdf
       left_bottom = pdf.cursor
 
       pdf.bounding_box([ pdf.bounds.width / 2, top ], width: pdf.bounds.width / 2) do
-        pdf.text(order.draft? ? "DRAFT PURCHASE ORDER" : "PURCHASE ORDER", size: 16, style: :bold, align: :right)
+        pdf.text(@draft ? "DRAFT PURCHASE ORDER" : "PURCHASE ORDER", size: 16, style: :bold, align: :right)
         pdf.text order.number, size: 14, align: :right
         pdf.move_down 4
         pdf.text "Date: #{date(order.order_date)}", align: :right
         pdf.text text("Contact: #{order.raised_by.name}"), align: :right if order.raised_by
-        pdf.text("Not yet sent: do not supply against this copy.", align: :right, color: BAD, style: :bold) if order.draft?
+        pdf.text("Not yet sent: do not supply against this copy.", align: :right, color: BAD, style: :bold) if @draft
       end
       pdf.move_cursor_to [ left_bottom, pdf.cursor ].min
       pdf.move_down 16

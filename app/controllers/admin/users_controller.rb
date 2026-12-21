@@ -60,7 +60,7 @@ class Admin::UsersController < ApplicationController
     # Deactivating a user or changing their password signs them out everywhere
     # (except the admin's own current session when editing themselves).
     def end_other_sessions
-      return unless !@user.active? || @user.saved_change_to_password_digest?
+      return if @user.active? && !@user.saved_change_to_password_digest?
 
       @user.sessions.where.not(id: Current.session.id).destroy_all
     end

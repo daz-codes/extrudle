@@ -54,8 +54,9 @@ class Schedule::Editor
     # before the first job not started yet that's due later, else at the end.
     job.plan_draft = plan.draft
     edit(starts_at: starts_at) do |blocks|
-      later = flowing(blocks).reject(&:automatic?).detect { _1.job? && !_1.started? && _1.sales_order.due_on > order.due_on }
-      job.queue_key = later ? later.queue_key - BigDecimal("0.5") : queue_end(blocks)
+      queue = Schedule::LineQueue.new(blocks)
+      later = queue.manual.detect { _1.job? && !_1.started? && _1.sales_order.due_on > order.due_on }
+      job.queue_key = queue.key_before(later)
       blocks << job
     end
     job
@@ -67,16 +68,9 @@ class Schedule::Editor
   def place(block, before: nil)
     edit do |blocks|
       block = find_movable(blocks, block)
-      queue = flowing(blocks).reject(&:automatic?)
-      target = before && queue_target(blocks, before)
-      next if target == block # dropped back where it was
-
-      others = queue - [ block ]
-      to = target ? others.index(target) : others.size
-      from = queue.index(block)
-      passed = to < from ? others[to...from] : others[from...to]
-      passed.each { ensure_can_pass!(_1) }
-      block.queue_key = target ? target.queue_key - BigDecimal("0.5") : queue_end(blocks)
+      queue = Schedule::LineQueue.new(blocks)
+      target = before && queue.target(find(blocks, before))
+      queue.place(block, before: target) { ensure_can_pass!(_1) }
     end
     block
   end
@@ -90,9 +84,10 @@ class Schedule::Editor
     ScheduleBlock.transaction do
       Schedule::Editor.new(block.line, plan:).release(block)
       edit do |blocks|
-        target = before && queue_target(blocks, before)
+        queue = Schedule::LineQueue.new(blocks)
+        target = before && queue.target(find(blocks, before))
         block.line = line
-        block.queue_key = target ? target.queue_key - BigDecimal("0.5") : queue_end(blocks)
+        block.queue_key = queue.key_before(target)
         blocks << block
       end
     end
@@ -119,7 +114,7 @@ class Schedule::Editor
     block.starts_at = Schedule.snap_up(block.starts_at) if block.locked? # same as lock: snap to the next slot
     validate_position!(position) if position
     edit(starts_at: starts_at) do |blocks|
-      block.queue_key = position ? queue_key_before(blocks, position) : queue_end(blocks) unless block.locked?
+      block.queue_key = Schedule::LineQueue.new(blocks).key_at(position) unless block.locked?
       blocks << block
     end
     block
@@ -130,7 +125,7 @@ class Schedule::Editor
   def move(block, direction)
     edit do |blocks|
       block = find_movable(blocks, block)
-      queue = flowing(blocks).reject(&:automatic?)
+      queue = Schedule::LineQueue.new(blocks).manual
       index = queue.index(block)
       other_index = direction.to_sym == :up ? index - 1 : index + 1
       next unless other_index.between?(0, queue.size - 1)
@@ -147,7 +142,7 @@ class Schedule::Editor
     validate_position!(position)
     edit do |blocks|
       block = find_movable(blocks, block)
-      block.queue_key = queue_key_before(blocks - [ block ], position)
+      block.queue_key = Schedule::LineQueue.new(blocks - [ block ]).key_at(position)
     end
   end
 
@@ -163,14 +158,9 @@ class Schedule::Editor
 
     edit do |blocks|
       block = find_movable(blocks, block)
-      queue = flowing(blocks).reject(&:automatic?)
-      others = queue - [ block ]
-      to = others.index { _1.starts_at + (_1.duration_minutes * 30).seconds > time } || others.size
-      from = queue.index(block)
-      passed = to < from ? others[to...from] : others[from...to]
-      passed.each { ensure_can_pass!(_1) }
-
-      block.queue_key = to < others.size ? others[to].queue_key - BigDecimal("0.5") : queue_end(blocks)
+      queue = Schedule::LineQueue.new(blocks)
+      target = queue.target_at(time, excluding: block)
+      queue.place(block, before: target) { ensure_can_pass!(_1) }
     end
   end
 
@@ -185,7 +175,7 @@ class Schedule::Editor
       queue = queue.reject(&:automatic?).map { _1.persisted? ? find(blocks, _1) : _1 }
       raise Schedule::Error, "Locked blocks keep their time, so they can't be put in the queue" if queue.any?(&:locked?)
 
-      flowing(blocks).each do |block|
+      Schedule::LineQueue.new(blocks).ordered.each do |block|
         next if block.automatic? || queue.include?(block)
 
         ensure_order_editable!(block.sales_order) if block.job?
@@ -291,7 +281,7 @@ class Schedule::Editor
         blocks.reject(&:locked?).each { _1.queue_key ||= _1.position }
         yield blocks
 
-        rebuild_changeovers(blocks)
+        @removed.concat(Schedule::Changeovers.new(line, plan:).rebuild(blocks))
         @removed.select(&:persisted?).each(&:destroy!)
         @anchor ||= Schedule.snap_up(Time.current) if blocks.any? { !_1.locked? }
         plan.set_queue_start(line, @anchor)
@@ -342,25 +332,16 @@ class Schedule::Editor
         block.starts_at = Schedule.snap_up(starts_at) if starts_at
         ensure_clear_of_started_jobs!(blocks, block)
       elsif block.locked?
-        later = flowing(blocks).detect { _1.starts_at && _1.starts_at >= block.starts_at }
+        queue = Schedule::LineQueue.new(blocks)
+        later = queue.ordered.detect { _1.starts_at && _1.starts_at >= block.starts_at }
         block.locked = false
-        block.queue_key = later ? later.queue_key - BigDecimal("0.5") : queue_end(blocks)
+        block.queue_key = queue.key_before(later)
         @anchor = block.starts_at if @anchor.nil? || block.starts_at < @anchor
       end
     end
 
     def find(blocks, block)
       blocks.detect { _1.id == block.id } || raise(Schedule::Error, "That block isn't on line #{line.name}")
-    end
-
-    # The queued block a drop goes before: `before` itself, or the next one
-    # after it if it's an automatic changeover. Locked blocks aren't places in the queue.
-    def queue_target(blocks, before)
-      target = find(blocks, before)
-      raise Schedule::Error, "Locked blocks keep their time, so nothing can go before one in the queue" if target.locked?
-
-      queue = flowing(blocks)
-      queue.drop(queue.index(target)).detect { !_1.automatic? }
     end
 
     def find_movable(blocks, block)
@@ -423,54 +404,6 @@ class Schedule::Editor
 
     def validate_position!(position)
       raise Schedule::Error, "Position must be 1 or more" unless position.is_a?(Integer) && position >= 1
-    end
-
-    def flowing(blocks)
-      blocks.reject(&:locked?).sort_by { [ _1.queue_key || Float::INFINITY, _1.id || Float::INFINITY ] }
-    end
-
-    def queue_end(blocks)
-      (flowing(blocks).filter_map(&:queue_key).max || 0) + 1
-    end
-
-    # A key that sorts just before the unlocked block currently shown at position.
-    def queue_key_before(blocks, position)
-      in_time_order = blocks.sort_by { [ _1.starts_at || Time.zone.at(0), _1.position || 0 ] }
-      target = in_time_order.drop(position - 1).detect { !_1.locked? }
-      return queue_end(blocks) unless target
-
-      target.queue_key - BigDecimal("0.5")
-    end
-
-    # An automatic changeover before each job whose spec differs from the previous
-    # job in the queue, unless the planner's own changeover already sits between
-    # them (§11 Q17). Existing automatic rows are reused where possible.
-    def rebuild_changeovers(blocks)
-      spare = flowing(blocks).select(&:automatic?)
-      spare.each { blocks.delete(_1) }
-
-      previous_job = nil
-      manual_changeover = false
-      flowing(blocks).each do |block|
-        if block.changeover?
-          manual_changeover = true
-        elsif block.job?
-          if !manual_changeover && needs_changeover?(previous_job, block)
-            changeover = spare.shift || ScheduleBlock.new(line: line, plan_draft: plan.draft, kind: "changeover", automatic: true,
-                                                          duration_minutes: Schedule.round_up_to_slot(line.default_changeover_minutes))
-            changeover.queue_key = block.queue_key - BigDecimal("0.25")
-            blocks << changeover
-          end
-          previous_job = block
-          manual_changeover = false
-        end
-      end
-
-      @removed.concat(spare)
-    end
-
-    def needs_changeover?(first, second)
-      first && first.product_spec&.id != second.product_spec&.id && line.default_changeover_minutes.positive?
     end
 
     def refresh_orders(blocks)

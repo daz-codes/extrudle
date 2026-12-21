@@ -26,11 +26,15 @@ module Authentication
     end
 
     def find_session_by_cookie
-      Session.for_active_users.find_by(id: cookies.signed[:session_id]) if cookies.signed[:session_id]
+      return unless cookies[:session_id]
+
+      Session.resume(cookies.signed[:session_id]).tap do |session|
+        cookies.delete(:session_id) unless session
+      end
     end
 
     def request_authentication
-      session[:return_to_after_authenticating] = request.url
+      session[:return_to_after_authenticating] = request.url if request.get? || request.head?
       redirect_to new_session_path
     end
 
@@ -41,7 +45,7 @@ module Authentication
     def start_new_session_for(user)
       user.sessions.create!(user_agent: request.user_agent, ip_address: request.remote_ip).tap do |session|
         Current.session = session
-        cookies.signed.permanent[:session_id] = { value: session.id, httponly: true, same_site: :lax }
+        cookies.signed[:session_id] = { value: session.id, httponly: true, same_site: :lax, secure: Rails.env.production? }
       end
     end
 

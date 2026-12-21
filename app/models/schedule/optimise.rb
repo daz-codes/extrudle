@@ -39,7 +39,24 @@ class Schedule::Optimise
   # Something on a line's queue that keeps its place: a started job, maintenance, no orders.
   Fixed = Struct.new(:block, :spec_id, :minutes, keyword_init: true)
 
-  LineState = Struct.new(:line, :anchor, :locked, :template, :trailing, :changeover_minutes, keyword_init: true)
+  LineState = Struct.new(:line, :anchor, :locked, :template, :trailing, :changeover_minutes, keyword_init: true) do
+    # Jobs fill the job places in the template; extra jobs go on the end,
+    # then the "no orders" blocks.
+    def queue(sequence)
+      jobs = sequence.each
+      items = template.filter_map do |slot|
+        next slot unless slot == :job
+
+        begin
+          jobs.next
+        rescue StopIteration
+          nil
+        end
+      end
+      loop { items << jobs.next }
+      items + trailing
+    end
+  end
 
   Score = Data.define(:late_orders, :late_minutes, :changeovers, :finish_minutes) do
     include Comparable
@@ -75,7 +92,8 @@ class Schedule::Optimise
 
   def call
     load_plan
-    before = total_score(@current)
+    @scorer = Scorer.new(@states)
+    before = @scorer.total_score(@current)
     @time_up = Process.clock_gettime(Process::CLOCK_MONOTONIC) + @time_limit
     best = nil
     RUNS.times do |run|
@@ -179,91 +197,17 @@ class Schedule::Optimise
                deadline: order.deadline.to_i)
     end
 
-    # ---- Scoring ---------------------------------------------------------
-
-    # Times each block on a line as Schedule::Reflow would, with automatic
-    # changeovers as Schedule::Editor builds them. Returns each task's end.
-    def simulate(line_id, sequence)
-      state = @states.fetch(line_id)
-      cursor = state.anchor
-      previous_spec = nil
-      changeovers = 0
-      ends = {}
-
-      queue(state, sequence).each do |item|
-        if item.is_a?(Task) || item.spec_id
-          if previous_spec && previous_spec != item.spec_id && state.changeover_minutes.positive?
-            cursor = place(state, cursor, state.changeover_minutes)
-            changeovers += 1
-          end
-          previous_spec = item.spec_id
-        end
-        minutes = item.is_a?(Task) ? item.minutes.fetch(line_id) : item.minutes
-        cursor = place(state, cursor, minutes)
-        ends[item] = cursor if item.is_a?(Task)
-      end
-      [ ends, changeovers ]
-    end
-
-    # Jobs fill the job places in the template; extra jobs go on the end,
-    # then the "no orders" blocks.
-    def queue(state, sequence)
-      jobs = sequence.each
-      items = state.template.filter_map do |slot|
-        next slot unless slot == :job
-
-        begin
-          jobs.next
-        rescue StopIteration
-          nil
-        end
-      end
-      loop { items << jobs.next }
-      items + state.trailing
-    end
-
-    # Starts the block at the first time it fits around locked blocks; returns its end.
-    def place(state, cursor, minutes)
-      length = minutes * 60
-      state.locked.each do |from, to|
-        cursor = to if from < cursor + length && to > cursor
-      end
-      cursor + length
-    end
-
-    def line_score(line_id, sequence)
-      ends, changeovers = simulate(line_id, sequence)
-      late = ends.select { |task, finish| finish > task.deadline }
-      Score.new(
-        late_orders: 0, # counted across both lines, as an order may have jobs on each
-        late_minutes: late.sum { |task, finish| (finish - task.deadline) / 60 },
-        changeovers:,
-        finish_minutes: ends.sum { |_task, finish| (finish - @states[line_id].anchor) / 60 }
-      ).then { [ _1, late.keys.map(&:order_id) ] }
-    end
-
-    def total_score(sequences) = combine(sequences.to_h { |line_id, sequence| [ line_id, line_score(line_id, sequence) ] })
-
-    def combine(results)
-      Score.new(
-        late_orders: results.values.flat_map(&:last).uniq.size,
-        late_minutes: results.values.sum { _1.first.late_minutes },
-        changeovers: results.values.sum { _1.first.changeovers },
-        finish_minutes: results.values.sum { _1.first.finish_minutes }
-      )
-    end
-
     # ---- Planning --------------------------------------------------------
 
     # Required-date order, urgent first, ties shuffled; each job on the line
     # where the plan scores best with it on the end.
     def build_first_plan
       sequences = @lines.to_h { [ _1.id, [] ] }
-      results = sequences.to_h { |line_id, sequence| [ line_id, line_score(line_id, sequence) ] }
+      results = @scorer.line_scores(sequences)
       ordered = @tasks.shuffle(random: @random).sort_by.with_index { |task, i| [ task.urgent ? 0 : 1, task.deadline, i ] }
       ordered.each do |task|
-        trials = task.lines.map { |line_id| [ line_id, line_score(line_id, sequences[line_id] + [ task ]) ] }
-        line_id, result = trials.min_by { |id, trial| [ combine(results.merge(id => trial)), @random.rand ] }
+        trials = task.lines.map { |line_id| [ line_id, @scorer.line_score(line_id, sequences[line_id] + [ task ]) ] }
+        line_id, result = trials.min_by { |id, trial| [ @scorer.combine(results.merge(id => trial)), @random.rand ] }
         sequences[line_id] << task
         results[line_id] = result
       end
@@ -271,8 +215,8 @@ class Schedule::Optimise
     end
 
     def improve
-      @results = @sequences.to_h { |line_id, sequence| [ line_id, line_score(line_id, sequence) ] }
-      @best = combine(@results)
+      @results = @scorer.line_scores(@sequences)
+      @best = @scorer.combine(@results)
       loop do
         improved = false
         @tasks.shuffle(random: @random).each do |task|
@@ -339,8 +283,8 @@ class Schedule::Optimise
 
     # The plan's score with some lines changed, scoring only those lines.
     def trial(changes)
-      changed = changes.to_h { |line_id, sequence| [ line_id, line_score(line_id, sequence) ] }
-      [ combine(@results.merge(changed)), changed ]
+      changed = @scorer.line_scores(changes)
+      [ @scorer.combine(@results.merge(changed)), changed ]
     end
 
     def accept((score, changed), changes)
@@ -363,7 +307,7 @@ class Schedule::Optimise
     def write_plan
       @lines.each do |line|
         state = @states[line.id]
-        queue = queue(state, @sequences[line.id]).map { |item| item.is_a?(Task) ? block_for(item, line) : item.block }
+        queue = state.queue(@sequences[line.id]).map { |item| item.is_a?(Task) ? block_for(item, line) : item.block }
         Schedule::Editor.new(line, plan:).rearrange(queue)
       end
     end
@@ -383,7 +327,7 @@ class Schedule::Optimise
     end
 
     def late_order_numbers(sequences)
-      late_ids = sequences.flat_map { |line_id, sequence| line_score(line_id, sequence).last }.uniq
+      late_ids = @scorer.line_scores(sequences).values.flat_map(&:late_order_ids).uniq
       SalesOrder.where(id: late_ids).order(:number).pluck(:number)
     end
 end

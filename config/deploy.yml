@@ -52,6 +52,9 @@ env:
   clear:
     # The public host name: links in emails, and the only Host header the app answers.
     APP_HOST: <%= host %>
+    # Sign in again after inactivity or at the end of a shift, whichever comes first.
+    SESSION_IDLE_MINUTES: <%= ENV.fetch("SESSION_IDLE_MINUTES", "30") %>
+    SESSION_MAX_HOURS: <%= ENV.fetch("SESSION_MAX_HOURS", "12") %>
     # Run the Solid Queue supervisor inside Puma: one server, so no separate job container.
     SOLID_QUEUE_IN_PUMA: true
     # Demo data only for a throwaway demo (DEMO_SEEDS=true bin/kamal deploy), never a box with real data.

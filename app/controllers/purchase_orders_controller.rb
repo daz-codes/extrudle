@@ -2,6 +2,8 @@ class PurchaseOrdersController < ApplicationController
   require_role :admin, :office
   before_action :set_purchase_order, except: %i[ index new create ]
 
+  around_action :guard_email_delivery, only: %i[ update mark_sent back_to_draft cancel reopen ]
+
   STATUS_FILTERS = { "active" => "Open", "all" => "All" }.merge(PurchaseOrder.statuses.keys.index_with(&:humanize)).freeze
 
   def index
@@ -63,13 +65,24 @@ class PurchaseOrdersController < ApplicationController
 
   # Slice 16b: sends the PDF to the supplier, marking a draft as sent.
   def email
-    email = PurchaseOrder::Email.new(@purchase_order, sender: Current.user)
+    email = PurchaseOrder::Email.new(@purchase_order, sender: Current.user, previous_attempt: params.fetch(:previous_attempt, "0"))
     if email.deliver
       redirect_to @purchase_order, status: :see_other,
         notice: "#{@purchase_order.number} was emailed to #{email.recipients.to_sentence}, with a copy to you. It's marked as sent."
     else
       redirect_to @purchase_order, alert: email.error, status: :see_other
     end
+  end
+
+  def resolve_email
+    attempt = @purchase_order.email_attempts.find(params[:attempt_id])
+    outcome = params.expect(:outcome)
+    raise ActionController::BadRequest unless %w[ sent failed ].include?(outcome)
+
+    attempt.finish!(outcome, by: Current.user)
+    redirect_to @purchase_order, notice: "Email delivery recorded. No further email was sent.", status: :see_other
+  rescue ArgumentError => e
+    redirect_to @purchase_order, alert: e.message, status: :see_other
   end
 
   def back_to_draft
@@ -89,6 +102,16 @@ class PurchaseOrdersController < ApplicationController
   end
 
   private
+    def guard_email_delivery
+      @purchase_order.with_lock do
+        if @purchase_order.unresolved_email
+          redirect_to @purchase_order, alert: "Check email delivery before changing the order.", status: :see_other
+        else
+          yield
+        end
+      end
+    end
+
     def set_purchase_order
       @purchase_order = PurchaseOrder.includes(:raised_by, :emailed_by, goods_receipts: [ :query_cleared_by, { lots: :material } ],
                                                lines: [ :lots, { material: %i[ material_category supplier ] } ]).find(params[:id])

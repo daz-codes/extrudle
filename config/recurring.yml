@@ -10,6 +10,9 @@
 #     schedule: at 5am every day
 
 production:
+  clear_expired_sessions:
+    command: "Session.expired.in_batches.delete_all"
+    schedule: every hour at minute 22
   # Restores last night's backup from R2 and checks it (Users › Backups).
   backup_restore_check:
     class: BackupRestoreCheckJob

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_190000) do
   create_table "backup_checks", force: :cascade do |t|
     t.boolean "ok", null: false
     t.text "message", null: false
@@ -361,6 +361,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_180000) do
     t.check_constraint "scrap_g IS NULL OR scrap_g >= 0", name: "production_runs_scrap_g_not_negative"
   end
 
+  create_table "purchase_order_emails", force: :cascade do |t|
+    t.integer "purchase_order_id", null: false
+    t.integer "sender_id", null: false
+    t.integer "resolved_by_id"
+    t.string "recipients", null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["purchase_order_id"], name: "index_purchase_order_emails_on_purchase_order_id"
+    t.index ["purchase_order_id"], name: "one_unresolved_email_per_purchase_order", unique: true, where: "status IN ('pending', 'uncertain')"
+    t.index ["resolved_by_id"], name: "index_purchase_order_emails_on_resolved_by_id"
+    t.index ["sender_id"], name: "index_purchase_order_emails_on_sender_id"
+  end
+
   create_table "purchase_order_lines", force: :cascade do |t|
     t.integer "purchase_order_id", null: false
     t.integer "material_id", null: false
@@ -627,6 +641,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_180000) do
   add_foreign_key "production_runs", "schedule_blocks"
   add_foreign_key "production_runs", "users", column: "finished_by_id"
   add_foreign_key "production_runs", "users", column: "started_by_id"
+  add_foreign_key "purchase_order_emails", "purchase_orders"
+  add_foreign_key "purchase_order_emails", "users", column: "resolved_by_id"
+  add_foreign_key "purchase_order_emails", "users", column: "sender_id"
   add_foreign_key "purchase_order_lines", "materials"
   add_foreign_key "purchase_order_lines", "purchase_orders"
   add_foreign_key "purchase_orders", "suppliers"

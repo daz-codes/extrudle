@@ -6,6 +6,8 @@ class PurchaseOrder < ApplicationRecord
   belongs_to :raised_by, class_name: "User", optional: true
   belongs_to :emailed_by, class_name: "User", optional: true
   has_many :lines, -> { order(:id) }, class_name: "PurchaseOrderLine", inverse_of: :purchase_order, dependent: :destroy
+  has_many :email_attempts, class_name: "PurchaseOrderEmail", inverse_of: :purchase_order, dependent: :restrict_with_error
+  has_one :unresolved_email, -> { unresolved }, class_name: "PurchaseOrderEmail"
   has_many :goods_receipts, dependent: :restrict_with_error
 
   # part_received and received are set by goods in (Stock::Receipt).
@@ -55,7 +57,7 @@ class PurchaseOrder < ApplicationRecord
   end
 
   def editable?
-    EDITABLE_STATUSES.include?(status)
+    EDITABLE_STATUSES.include?(status) && !unresolved_email
   end
 
   def overdue?(today: Date.current)

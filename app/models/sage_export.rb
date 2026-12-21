@@ -18,8 +18,8 @@ class SageExport < ApplicationRecord
   has_many :delivery_notes, dependent: :restrict_with_error
 
   class NothingToExport < StandardError; end
-  # Someone else exported some of the same notes at the same moment.
-  class AlreadyExported < StandardError; end
+  class NotesChanged < StandardError; end
+  class AlreadyExported < NotesChanged; end
 
   def self.settings = Rails.application.config_for(:sage)
 
@@ -33,17 +33,28 @@ class SageExport < ApplicationRecord
   # Exports the notes, marks them exported and their orders invoiced when
   # every note for the order has gone.
   def self.create_from!(notes, user: nil, at: Time.current)
-    notes = notes.to_a
-    raise NothingToExport, "There's nothing ready to export" if notes.empty?
+    ids = notes.map(&:id)
+    raise NothingToExport, "There's nothing ready to export" if ids.empty?
 
-    rows = notes.flat_map { |note| rows_for(note, user:) }
     transaction do
+      # The selection may be stale. Read the invoice data and claim the notes
+      # in the same transaction, preserving the original CSV order.
+      selected = DeliveryNote.where(id: ids).lock.includes(sales_order: :customer).index_by(&:id)
+      if selected.values.any?(&:exported?)
+        raise AlreadyExported, "Some of these delivery notes were exported a moment ago. Check the exports below before trying again."
+      end
+      if selected.size != ids.size || selected.values.any? { !_1.dispatched? || _1.export_problems.any? }
+        raise NotesChanged, "Some delivery notes are no longer ready. Check the list and try again."
+      end
+
+      notes = selected.values_at(*ids)
+      rows = notes.flat_map { |note| rows_for(note, user:) }
       export = create!(created_by: user, rows_count: rows.size, csv: to_csv([ HEADER ] + rows),
                        filename: "sage-invoices-#{at.strftime("%Y%m%d-%H%M")}.csv")
       # Only notes still unexported: if another export took any of them first,
       # roll back rather than send the same invoices to Sage twice.
-      claimed = DeliveryNote.where(id: notes.map(&:id), exported_at: nil).update_all(exported_at: at, sage_export_id: export.id, updated_at: at)
-      raise AlreadyExported, "Some of these delivery notes were exported a moment ago. Check the exports below before trying again." if claimed != notes.size
+      claimed = DeliveryNote.not_exported.where(id: ids).update_all(exported_at: at, sage_export_id: export.id, updated_at: at)
+      raise NotesChanged, "Delivery notes changed during export. Check the list and try again." if claimed != ids.size
       notes.map(&:sales_order).uniq.each(&:refresh_invoice_status!)
       export
     end

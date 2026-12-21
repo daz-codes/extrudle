@@ -42,6 +42,8 @@ class User < ApplicationRecord
     [ "BackupCheck", :requested_by_id, "backup check", "backup checks" ],
     [ "MeterReading", :user_id, "meter reading", "meter readings" ],
     [ "FloorSwap", :user_id, "move on the floor plan", "moves on the floor plan" ],
+    [ "PurchaseOrderEmail", :sender_id, "purchase order email attempt", "purchase order email attempts" ],
+    [ "PurchaseOrderEmail", :resolved_by_id, "purchase order email checked", "purchase order emails checked" ],
     [ "PurchaseOrder", :raised_by_id, "purchase order raised", "purchase orders raised" ],
     [ "PurchaseOrder", :emailed_by_id, "purchase order emailed", "purchase orders emailed" ],
     [ "GoodsReceipt", :user_id, "delivery received", "deliveries received" ],

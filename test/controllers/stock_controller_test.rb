@@ -142,6 +142,20 @@ class StockControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
   end
 
+  test "a stale recount shows the new balance and requires confirmation" do
+    lot = lots(:jade_opening)
+    get new_lot_adjustment_path(lot)
+    assert_select "input[name='stock_adjustment[expected_g]'][value='1000000']"
+    Stock::Adjustment.new(lot:, counted_kg: "990", reason: "Reweighed").save!
+
+    assert_no_difference "StockMovement.count" do
+      post lot_adjustment_path(lot), params: { stock_adjustment: { expected_g: "1000000", counted_kg: "980", reason: "Count" } }
+    end
+    assert_response :unprocessable_content
+    assert_match "The weight changed", response.body
+    assert_select "input[name='stock_adjustment[expected_g]'][value='990000']"
+  end
+
   test "label sheet has two QR labels per lot (Q118)" do
     get labels_lots_path
     assert_response :success

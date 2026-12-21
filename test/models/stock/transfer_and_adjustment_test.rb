@@ -29,6 +29,20 @@ class Stock::TransferAndAdjustmentTest < ActiveSupport::TestCase
     assert lot.reload.empty?
   end
 
+  test "two recounts of the same balance cannot post the difference twice" do
+    lot = lots(:jade_opening)
+    first, second = Array.new(2) do
+      Stock::Adjustment.new(lot: Lot.with_quantity.find(lot.id), counted_kg: "990", reason: "Reweighed")
+    end
+
+    assert first.save
+    assert_no_difference "StockMovement.count" do
+      assert_not second.save
+      assert second.errors[:base].any?
+    end
+    assert_equal 990_000, lot.reload.quantity_g
+  end
+
   test "an adjustment needs a reason, a weight and a change" do
     lot = lots(:jade_opening)
     assert_not Stock::Adjustment.new(lot:, counted_kg: "900").valid?

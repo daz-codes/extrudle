@@ -3,14 +3,11 @@ module ApplicationCable
     identified_by :current_user
 
     def connect
-      set_current_user || reject_unauthorized_connection
-    end
-
-    private
-      def set_current_user
-        if session = Session.for_active_users.find_by(id: cookies.signed[:session_id])
-          self.current_user = session.user
-        end
+      session = Session.resume(cookies.signed[:session_id]) do |user|
+        !Device.required? || user.sign_in_anywhere? || Device.find_by_token(cookies.signed[Device::COOKIE])
       end
+      reject_unauthorized_connection unless session
+      self.current_user = session.user
+    end
   end
 end

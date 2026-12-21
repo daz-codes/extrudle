@@ -7,7 +7,7 @@ class LotAdjustmentsController < ApplicationController
   end
 
   def create
-    @adjustment = Stock::Adjustment.new(lot: @lot, **params.expect(stock_adjustment: %i[ counted_kg reason ]).to_h.symbolize_keys)
+    @adjustment = Stock::Adjustment.new(lot: @lot, **params.expect(stock_adjustment: %i[ counted_kg reason expected_g ]).to_h.symbolize_keys)
     @adjustment.user = Current.user
 
     if @adjustment.save

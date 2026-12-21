@@ -36,6 +36,9 @@ jobs:
         with:
           bundler-cache: true
 
+      - name: Test planner timeline calculations
+        run: node --test test/javascript/*.mjs
+
       - name: Scan for security vulnerabilities in JavaScript dependencies
         run: bin/importmap audit
 

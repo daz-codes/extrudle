@@ -56,9 +56,9 @@ class DeliveryNote < ApplicationRecord
 
   # Replaces the pallets on a draft note: [[run_id, pallet_no], …].
   def set_pallets!(keys)
-    raise ArgumentError, "#{number} has been dispatched, so its pallets can't change" unless draft?
+    with_lock do
+      raise ArgumentError, "#{number} has been dispatched, so its pallets can't change" unless draft?
 
-    transaction do
       note_pallets.destroy_all
       keys.uniq.each { |run_id, pallet_no| note_pallets.create!(production_run_id: run_id, pallet_no:) }
     end
@@ -66,12 +66,12 @@ class DeliveryNote < ApplicationRecord
   end
 
   def mark_dispatched!(user: nil, on: Date.current)
-    raise ArgumentError, "#{number} has already been dispatched" unless draft?
-    raise ArgumentError, "Add at least one pallet first" if note_pallets.none?
-    raise ArgumentError, "Add a delivery address first" if delivery_address_or_customers.blank?
-    raise ArgumentError, "The dispatch date can't be in the future" if on > Date.current
+    with_lock do
+      raise ArgumentError, "#{number} has already been dispatched" unless draft?
+      raise ArgumentError, "Add at least one pallet first" if note_pallets.none?
+      raise ArgumentError, "Add a delivery address first" if delivery_address_or_customers.blank?
+      raise ArgumentError, "The dispatch date can't be in the future" if on > Date.current
 
-    transaction do
       update!(status: "dispatched", dispatched_on: on, dispatched_by: user)
       sales_order.reload.refresh_dispatch_status!
     end
@@ -79,10 +79,10 @@ class DeliveryNote < ApplicationRecord
 
   # A mistake: back to draft, until it's been sent to Sage.
   def undo_dispatch!
-    raise ArgumentError, "#{number} has been exported to Sage, so it can't change" if exported?
-    raise ArgumentError, "#{number} hasn't been dispatched" unless dispatched?
+    with_lock do
+      raise ArgumentError, "#{number} has been exported to Sage, so it can't change" if exported?
+      raise ArgumentError, "#{number} hasn't been dispatched" unless dispatched?
 
-    transaction do
       update!(status: "draft", dispatched_on: nil, dispatched_by: nil)
       sales_order.reload.refresh_dispatch_status!
     end

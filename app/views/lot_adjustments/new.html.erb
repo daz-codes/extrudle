@@ -4,6 +4,7 @@
 
 <%= form_with model: @adjustment, url: lot_adjustment_path(@lot), method: :post, class: "card max-w-3xl space-y-5 p-6" do |form| %>
   <%= form.error_summary %>
+  <%= form.hidden_field :expected_g, value: @lot.quantity_g %>
   <%= form.text_row :counted_kg, label: "Weight now", required: true, inputmode: "decimal", autocomplete: "off", suffix: "kg",
         hint: "What the bag weighs after a recount or reweigh. Enter 0 if it's empty or written off." %>
   <%= form.text_row :reason, required: true, hint: "e.g. Reweighed, Spilt, Damaged bag, Stock count" %>

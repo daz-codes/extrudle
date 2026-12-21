@@ -4,6 +4,7 @@
 class DeliveryNotesController < ApplicationController
   require_role :admin, :office
   before_action :set_note, except: %i[ index new create ]
+  around_action :lock_note, only: %i[ update destroy ]
   before_action :require_draft, only: %i[ edit update destroy ]
 
   def index
@@ -101,6 +102,11 @@ class DeliveryNotesController < ApplicationController
   private
     def set_note
       @note = DeliveryNote.includes(sales_order: [ :customer, :lines ]).find(params[:id])
+    end
+
+    # Keep the draft check and the write together if dispatch races an edit.
+    def lock_note(&action)
+      @note.with_lock(&action)
     end
 
     def require_draft

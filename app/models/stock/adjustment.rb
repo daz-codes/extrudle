@@ -7,6 +7,7 @@ class Stock::Adjustment
   include ScaledAttributes
 
   attribute :counted_g, :integer
+  attribute :expected_g, :integer
   attribute :reason, :string
 
   scaled_attribute :counted_kg, column: :counted_g, scale: Weight::GRAMS_PER_KG
@@ -20,7 +21,7 @@ class Stock::Adjustment
 
   def initialize(lot:, **attributes)
     @lot = lot
-    super(**attributes)
+    super(expected_g: lot.quantity_g, **attributes)
   end
 
   # ScaledAttributes reads and writes the integer column with [].
@@ -36,14 +37,21 @@ class Stock::Adjustment
   end
 
   def save
-    return false unless valid?
+    # Reload under the write lock to discard Lot.with_quantity's snapshot.
+    lot.with_lock do
+      next false unless valid?
 
-    @movement = lot.movements.create!(kind: "adjustment", quantity_g: difference_g, user:, note: reason)
-    true
+      @movement = lot.movements.create!(kind: "adjustment", quantity_g: difference_g, user:, note: reason)
+      true
+    end
   end
 
   private
     def weight_changes
-      errors.add(:counted_kg, "is the same as the current weight") if counted_g && difference_g.zero?
+      if expected_g != lot.quantity_g
+        errors.add(:base, "The weight changed while you were counting. Check the current weight before saving again.")
+      elsif counted_g && difference_g.zero?
+        errors.add(:counted_kg, "is the same as the current weight")
+      end
     end
 end

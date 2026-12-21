@@ -45,6 +45,14 @@ class SageExportTest < ActiveSupport::TestCase
     assert @order.reload.in_production?
   end
 
+  test "closing a short order invoices it when every dispatch was already exported" do
+    delivery_note_for(@run, [ 1 ], dispatch: true)
+    SageExport.create_from!(SageExport.ready_notes)
+    @order.mark_dispatched!
+    assert @order.reload.invoiced?
+    assert_empty SageExport.ready_notes
+  end
+
   test "notes missing a Sage account or a price wait, with the reason" do
     note = delivery_note_for(@run, [ 1 ], dispatch: true)
     @order.customer.update!(sage_account_ref: nil)
@@ -80,6 +88,29 @@ class SageExportTest < ActiveSupport::TestCase
 
     assert_raises(SageExport::AlreadyExported) { SageExport.create_from!(ready) }
     assert_equal 1, SageExport.count
+  end
+
+  test "undoing dispatch after selection blocks the entire export" do
+    first = delivery_note_for(@run, [ 1 ], dispatch: true)
+    second = delivery_note_for(@run, [ 2 ], dispatch: true)
+    ready = SageExport.ready_notes
+    second.undo_dispatch!
+
+    assert_no_difference "SageExport.count" do
+      assert_raises(SageExport::NotesChanged) { SageExport.create_from!(ready) }
+    end
+    assert_not first.reload.exported?
+    assert_not second.reload.exported?
+    assert second.draft?
+  end
+
+  test "a stale undo cannot turn an exported note back into a draft" do
+    stale = delivery_note_for(@run, [ 1, 2 ], dispatch: true)
+    SageExport.create_from!(SageExport.ready_notes)
+
+    assert_raises(ArgumentError) { stale.undo_dispatch! }
+    assert stale.reload.dispatched?
+    assert stale.exported?
   end
 
   test "a draft note left behind doesn't stop the order being invoiced" do
