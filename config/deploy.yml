@@ -1,6 +1,9 @@
 # Kamal 2 deploy. The defaults are the preview for the owner at stu.daz.codes, on the shared
 # daz.codes Hetzner server (ARM, Helsinki) alongside reports.daz.codes and purple.daz.codes.
-# stu.daz.codes holds real data now (17 Dec 2026): no demo seeds, and Litestream backs it up.
+# stu.daz.codes holds real data now (17 Dec 2026): no demo seeds.
+# Litestream backups are off until the R2 bucket and keys are set up (Daz, 21 Dec 2026):
+# add the keys to the credentials, then deploy with LITESTREAM_BUCKET=extrudle-backups
+# (or make that the default below). docs/backups.md has the steps.
 # For the real deploy on its own box, set DEPLOY_HOST and APP_HOST.
 #
 #   KAMAL_REGISTRY_PASSWORD  a GitHub token that can push to ghcr.io/daz-codes (as for the other apps)
@@ -11,6 +14,7 @@
   preview = ENV["DEPLOY_HOST"].to_s.empty?
   server = ENV.fetch("DEPLOY_HOST", "157.180.83.205")
   host = ENV.fetch("APP_HOST", "stu.daz.codes")
+  backups = !ENV["LITESTREAM_BUCKET"].to_s.empty?
 %>
 
 service: extrudle
@@ -39,10 +43,12 @@ registry:
 env:
   secret:
     - RAILS_MASTER_KEY
+<% if backups %>
     # Litestream backups to Cloudflare R2 (docs/backups.md).
     - LITESTREAM_ACCESS_KEY_ID
     - LITESTREAM_SECRET_ACCESS_KEY
     - LITESTREAM_ENDPOINT
+<% end %>
   clear:
     # The public host name: links in emails, and the only Host header the app answers.
     APP_HOST: <%= host %>
@@ -52,8 +58,10 @@ env:
     DEMO_SEEDS: <%= ENV.fetch("DEMO_SEEDS", "false") %>
     # Only approved computers can use the real system; the preview stays open to show people (PLAN.md §11 Q58).
     REQUIRE_APPROVED_COMPUTERS: <%= ENV.fetch("REQUIRE_APPROVED_COMPUTERS", (!preview).to_s) %>
-    # Litestream backups (docs/backups.md): the R2 bucket.
-    LITESTREAM_BUCKET: <%= ENV.fetch("LITESTREAM_BUCKET", "extrudle-backups") %>
+<% if backups %>
+    # Litestream backups (docs/backups.md): the R2 bucket. Without it the app runs without Litestream.
+    LITESTREAM_BUCKET: <%= ENV["LITESTREAM_BUCKET"] %>
+<% end %>
 
 aliases:
   console: app exec --interactive --reuse "bin/rails console"

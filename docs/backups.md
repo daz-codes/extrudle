@@ -10,7 +10,7 @@ The queue, cache and cable databases aren't backed up: they rebuild themselves.
 ## How it runs
 
 - The Docker image includes Litestream 0.3.13 (`Dockerfile`).
-- `bin/docker-entrypoint` uses it when `LITESTREAM_BUCKET` is set, which `config/deploy.yml` does on every deploy (stu.daz.codes too, since 17 Dec 2026). It:
+- `bin/docker-entrypoint` uses it when `LITESTREAM_BUCKET` is set, which `config/deploy.yml` passes on only when you deploy with `LITESTREAM_BUCKET` set in the shell. **Backups are off on stu.daz.codes until R2 is set up** (Daz, 21 Dec 2026). It:
   1. restores the database from R2 if there isn't one yet (a new server, or a lost volume)
   2. runs `db:prepare`
   3. runs the app under `litestream replicate`, which streams every change and passes stop signals on to the app
@@ -33,8 +33,7 @@ The queue, cache and cable databases aren't backed up: they rebuild themselves.
      secret_access_key: ...
      endpoint: https://<account id>.r2.cloudflarestorage.com
    ```
-   The bucket name defaults to `extrudle-backups`; set `LITESTREAM_BUCKET` in the shell when deploying to use another.
-5. Deploy: `bin/kamal deploy`.
+5. Deploy with the bucket name: `LITESTREAM_BUCKET=extrudle-backups bin/kamal deploy`. To stop having to type it, make it the default in `config/deploy.yml` (`backups = true` and `LITESTREAM_BUCKET: extrudle-backups`). Deploying without it turns backups off again.
 6. Check **Users › Backups** after a few minutes and press **Check now**.
 
 ## Restoring
