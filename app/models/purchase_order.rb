@@ -136,13 +136,22 @@ class PurchaseOrder < ApplicationRecord
 
   def to_s = number
 
+  # A currency picked on the form wins over the supplier's, even when it's the
+  # column's default (GBP). Blank keeps what's there (a new PO: the supplier's).
+  def currency=(value)
+    @currency_picked = value.present?
+    super(value.presence || currency)
+  end
+
+  def currency_picked? = !!@currency_picked
+
   private
     # On create, and when a PO without lines moves to another supplier. A currency,
     # incoterm or payment terms chosen in the same edit win over the supplier's.
     def take_terms_from_supplier
       return unless supplier
 
-      self.currency = supplier.currency unless currency_changed?
+      write_attribute(:currency, supplier.currency) unless @currency_picked
       self.incoterm = supplier.incoterm unless incoterm_changed?
       self.payment_terms = supplier.payment_terms unless payment_terms_changed?
     end

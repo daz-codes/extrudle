@@ -12,7 +12,10 @@
     </div>
   <% end %>
 
-  <% if purchase_order.persisted? %>
+  <% if purchase_order.new_record? %>
+    <%= form.select_row :currency, Currency::CODES, select_options: { include_blank: "Same as the supplier", selected: (purchase_order.currency if purchase_order.currency_picked?) },
+          hint: "Prices on the PO are in this currency." %>
+  <% else %>
     <div class="grid gap-5 sm:grid-cols-2">
       <% if purchase_order.lines.none? %>
         <%= form.select_row :currency, Currency::CODES %>

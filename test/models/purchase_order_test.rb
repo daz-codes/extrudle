@@ -28,6 +28,13 @@ class PurchaseOrderTest < ActiveSupport::TestCase
     assert order.errors.added?(:supplier, "is inactive")
   end
 
+  test "a currency picked for a new PO wins over the supplier's, even GBP, and blank takes the supplier's" do
+    new_po = ->(currency) { PurchaseOrder.new(supplier: suppliers(:pacific), expected_on: Date.current, currency:).tap { assert _1.save_with_number } }
+    assert_equal "GBP", new_po.("GBP").currency
+    assert_equal "EUR", new_po.("EUR").currency
+    assert_equal "USD", new_po.("").currency, "the supplier's"
+  end
+
   test "supplier and currency are fixed once there are lines" do
     order = purchase_orders(:pacific_draft)
     order.currency = "EUR"

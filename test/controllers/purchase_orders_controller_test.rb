@@ -32,6 +32,19 @@ class PurchaseOrdersControllerTest < ActionDispatch::IntegrationTest
     assert_select "a", text: "PO-00001", count: 0
   end
 
+  test "a new PO can be in another currency from its supplier's" do
+    get new_purchase_order_path
+    assert_select "select[name='purchase_order[currency]'] option[selected]", count: 0
+    assert_select "select[name='purchase_order[currency]'] option", text: "Same as the supplier"
+
+    post purchase_orders_path, params: { purchase_order: { supplier_id: suppliers(:pacific).id, expected_on: Date.current + 20, currency: "GBP" } }
+    assert_equal "GBP", PurchaseOrder.order(:id).last.currency
+
+    post purchase_orders_path, params: { purchase_order: { supplier_id: "", expected_on: Date.current + 20, currency: "EUR" } }
+    assert_response :unprocessable_content
+    assert_select "select[name='purchase_order[currency]'] option[selected]", text: "EUR"
+  end
+
   test "create a PO, then add a line in kg" do
     assert_difference "PurchaseOrder.count" do
       post purchase_orders_path, params: { purchase_order: { supplier_id: suppliers(:pacific).id, expected_on: Date.current + 20, supplier_ref: " q-9 " } }
