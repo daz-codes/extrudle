@@ -20,7 +20,7 @@ class PurchaseOrdersController < ApplicationController
 
   def show
     respond_to do |format|
-      format.html { @line = PurchaseOrderLine.new if @purchase_order.editable? } # not linked, so it stays out of @purchase_order.lines
+      format.html { @line = new_line if @purchase_order.editable? }
       format.pdf do
         send_data PurchaseOrderPdf.new(@purchase_order).render, type: "application/pdf", disposition: "inline",
                   filename: "#{@purchase_order.number}#{"-draft" if @purchase_order.draft?}.pdf"
@@ -34,6 +34,7 @@ class PurchaseOrdersController < ApplicationController
 
   def create
     @purchase_order = PurchaseOrder.new(purchase_order_params)
+    @purchase_order.raised_by = Current.user
 
     if @purchase_order.save_with_number
       redirect_to @purchase_order, notice: "#{@purchase_order.number} was created. Add its lines below."
@@ -82,9 +83,16 @@ class PurchaseOrdersController < ApplicationController
     end
 
     def purchase_order_params
-      permitted = %i[ expected_on supplier_ref incoterm notes ]
+      permitted = %i[ expected_on supplier_ref incoterm payment_terms deliver_to notes ]
       permitted += %i[ supplier_id currency ] if @purchase_order.nil? || @purchase_order.lines.none?
       params.expect(purchase_order: permitted)
+    end
+
+    # The Add a line form: blank, or a copy of another line (Copy, for buying
+    # several containers at once). Not linked, so it stays out of @purchase_order.lines.
+    def new_line
+      source = @purchase_order.lines.find { _1.id.to_s == params[:copy].to_s } if params[:copy].present?
+      PurchaseOrderLine.new(source&.attributes&.slice("material_id", "quantity_g", "price_per_tonne_mills", "pallets", "per_pallet_g"))
     end
 
     def transition(action, notice)

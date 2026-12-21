@@ -3,6 +3,7 @@ class PurchaseOrder < ApplicationRecord
   numbered_with "PO" # Working assumption, see PLAN.md §11 Q18.
 
   belongs_to :supplier
+  belongs_to :raised_by, class_name: "User", optional: true
   has_many :lines, -> { order(:id) }, class_name: "PurchaseOrderLine", inverse_of: :purchase_order, dependent: :destroy
 
   # part_received and received are set by goods in (Stock::Receipt).
@@ -16,7 +17,11 @@ class PurchaseOrder < ApplicationRecord
   # sent again. Working assumption, see PLAN.md §11 Q22.
   EDITABLE_STATUSES = %w[ draft ].freeze
 
+  # Our site, or the off-site store (Slice 16a, Q113); the places are in config/company.yml.
+  enum :deliver_to, { site: "site", store: "store" }, prefix: true, default: :site, validate: true
+
   normalizes :supplier_ref, with: ->(ref) { ref.strip.presence }
+  normalizes :payment_terms, with: ->(terms) { terms.squish.presence }
   normalizes :incoterm, with: ->(term) { term.strip.upcase.presence }
 
   validates :expected_on, presence: true
@@ -115,16 +120,23 @@ class PurchaseOrder < ApplicationRecord
 
   def closed_short? = closed_short_at.present?
 
+  # { name:, address: [...] } of where it's delivered.
+  def delivery_place = Company.delivery_places.fetch(deliver_to)
+
+  # Where goods in puts the bags: the off-site store's go in storage.
+  def receipt_location = deliver_to_store? ? "storage" : "on_site"
+
   def to_s = number
 
   private
-    # On create, and when a PO without lines moves to another supplier. A currency
-    # or incoterm chosen in the same edit wins over the supplier's.
+    # On create, and when a PO without lines moves to another supplier. A currency,
+    # incoterm or payment terms chosen in the same edit win over the supplier's.
     def take_terms_from_supplier
       return unless supplier
 
       self.currency = supplier.currency unless currency_changed?
       self.incoterm = supplier.incoterm unless incoterm_changed?
+      self.payment_terms = supplier.payment_terms unless payment_terms_changed?
     end
 
     def supplier_is_active

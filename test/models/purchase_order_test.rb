@@ -117,4 +117,26 @@ class PurchaseOrderTest < ActiveSupport::TestCase
     assert order.closed_short?
     assert_raises(ArgumentError) { order.close_short! }
   end
+
+  test "payment terms come from the supplier, unless chosen (Slice 16a)" do
+    suppliers(:pacific).update!(payment_terms: " 30 days  end of month ")
+    order = PurchaseOrder.new(supplier: suppliers(:pacific), expected_on: Date.current)
+    order.validate
+    assert_equal "30 days end of month", order.payment_terms
+
+    order = PurchaseOrder.new(supplier: suppliers(:pacific), expected_on: Date.current, payment_terms: "Cash with order")
+    order.validate
+    assert_equal "Cash with order", order.payment_terms
+  end
+
+  test "delivered to our site unless it's for the off-site store, whose bags go in storage (Q113)" do
+    order = PurchaseOrder.new(supplier: suppliers(:pacific), expected_on: Date.current)
+    assert order.deliver_to_site?
+    assert_equal [ Company.name, "on_site" ], [ order.delivery_place[:name], order.receipt_location ]
+
+    order.deliver_to = "store"
+    assert_equal [ "Off-site store", "storage" ], [ order.delivery_place[:name], order.receipt_location ]
+    assert_equal "Unit 9, Canal Road", order.delivery_place[:address].first
+    assert_not PurchaseOrder.new(deliver_to: "moon").tap(&:validate).errors[:deliver_to].empty?
+  end
 end

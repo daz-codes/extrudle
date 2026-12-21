@@ -48,6 +48,11 @@ class ImportTest < ActiveSupport::TestCase
     assert_equal "S.X001", Supplier.find_by!(name: "Albion Polymers Ltd").sage_account_ref
   end
 
+  test "suppliers take a known-as name from a trade name column" do
+    assert import("suppliers", "Name,Trade Name\nPolymers Trading International AG,Neopet\n").ok?
+    assert_equal "Neopet", Supplier.find_by!(name: "Polymers Trading International AG").known_as
+  end
+
   test "suppliers and materials, with categories and suppliers found by name" do
     assert import("suppliers", "Name,Country,Currency,Incoterm\nNordic Resin AB,Sweden,eur,fob\n").ok?
     supplier = Supplier.find_by!(name: "Nordic Resin AB")

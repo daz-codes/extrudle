@@ -1,4 +1,9 @@
 module PurchaseOrdersHelper
+  # "4 × 1,100 kg" for a line bought by the pallet, else nil.
+  def pallets_text(line)
+    "#{line.pallets} × #{order_quantity(line.per_pallet_g)}" if line.by_pallet?
+  end
+
   PO_STATUS_BADGES = {
     "draft" => "badge-quiet",
     "sent" => "badge-lime",
@@ -22,13 +27,13 @@ module PurchaseOrdersHelper
     scope = Material.purchased.active.or(Material.where(id: selected_id)).includes(:supplier).by_name
     own, other = scope.partition { _1.supplier_id == order.supplier_id }
     groups = []
-    groups << [ "#{order.supplier.name} materials", own.map { [ _1.to_s, _1.id ] } ] if own.any?
+    groups << [ "#{order.supplier.display_name} materials", own.map { [ _1.to_s, _1.id ] } ] if own.any?
     groups << [ "Other materials", other.map { [ material_option_label(_1), _1.id ] } ] if other.any?
     grouped_options_for_select(groups, selected_id)
   end
 
   def material_option_label(material)
-    [ material.to_s, material.supplier&.name ].compact.join(" · ")
+    [ material.to_s, material.supplier&.display_name ].compact.join(" · ")
   end
 
   def incoterm_options

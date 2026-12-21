@@ -47,6 +47,7 @@ class PurchaseOrderPdf
         pdf.text order.number, size: 14, align: :right
         pdf.move_down 4
         pdf.text "Date: #{date(order.order_date)}", align: :right
+        pdf.text text("Contact: #{order.raised_by.name}"), align: :right if order.raised_by
         pdf.text("Not yet sent: do not supply against this copy.", align: :right, color: BAD, style: :bold) if order.draft?
       end
       pdf.move_cursor_to [ left_bottom, pdf.cursor ].min
@@ -56,13 +57,14 @@ class PurchaseOrderPdf
     def parties(pdf)
       supplier = order.supplier
       supplier_lines = [ supplier.name, supplier.contact_name.presence && "Attn: #{supplier.contact_name}",
-                         supplier.country, supplier.email, supplier.phone ].compact_blank
+                         supplier.country, *supplier.emails, supplier.phone ].compact_blank
 
-      boxes(pdf, [ [ "Supplier", supplier_lines ], [ "Deliver to", [ Company.name ] + Company.delivery_address ] ])
+      place = order.delivery_place
+      boxes(pdf, [ [ "Supplier", supplier_lines ], [ "Deliver to", [ place[:name] ] + place[:address] ] ])
     end
 
     def terms(pdf)
-      rows = [ [ "Currency", order.currency ], [ "Incoterm", order.incoterm || "—" ],
+      rows = [ [ "Currency", order.currency ], [ "Incoterm", order.incoterm || "—" ], [ "Payment terms", order.payment_terms || "—" ],
                [ "Expected delivery", date(order.expected_on) ], [ "Your ref", order.supplier_ref || "—" ] ]
       pdf.table([ rows.map(&:first), rows.map { text(_1.last) } ], width: pdf.bounds.width,
                 cell_style: { borders: [], padding: [ 2, 6 ] }) do |table|
@@ -74,21 +76,22 @@ class PurchaseOrderPdf
     end
 
     def lines(pdf)
-      header = [ "Material", "Grade", "Quantity", "Price / t (#{order.currency})", "Total (#{order.currency})" ]
+      header = [ "Material", "Grade", "Pallets", "Quantity", "Price / t (#{order.currency})", "Total (#{order.currency})" ]
       body = order.lines.map do |line|
-        [ text(line.material.name), text(line.material.grade.to_s), quantity(line.quantity_g),
+        pallets = line.by_pallet? ? "#{line.pallets} × #{quantity(line.per_pallet_g)}" : ""
+        [ text(line.material.name), text(line.material.grade.to_s), pallets, quantity(line.quantity_g),
           money(line.price_per_tonne_mills, Money::MILLS), money(line.total_cents) ]
       end
-      total = [ { content: "Total", colspan: 2, font_style: :bold }, quantity(order.total_g),
+      total = [ { content: "Total", colspan: 3, font_style: :bold }, quantity(order.total_g),
                 "", { content: money(order.total_cents), font_style: :bold } ]
 
       pdf.table([ header ] + body + [ total ], header: true, width: pdf.bounds.width,
-                column_widths: { 2 => 80, 3 => 95, 4 => 95 },
+                column_widths: { 2 => 80, 3 => 70, 4 => 85, 5 => 85 },
                 cell_style: { borders: [ :bottom ], border_color: RULE, padding: [ 6, 6 ] }) do |table|
         table.row(0).font_style = :bold
         table.row(0).background_color = FILL
         table.row(0).size = 9
-        table.columns(2..4).align = :right
+        table.columns(2..5).align = :right
         table.row(-1).borders = [ :top ]
         table.row(-1).border_width = 1.5
         table.row(-1).border_color = INK

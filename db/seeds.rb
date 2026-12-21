@@ -10,18 +10,21 @@ demo_in_production = Rails.env.production? && ENV["DEMO_SEEDS"] == "true"
 
 # The material categories every install needs (also on a real production
 # database, so materials can be imported at go-live).
-# Extruder feed stock, laminates and additives (PLAN.md §11 Q99).
+# Extruder feed stock, laminates and additives (PLAN.md §11 Q99), named as on
+# the production manager's PO template (21 Dec 2026), plus Misc regrind and
+# Antifog. Admins can change the list under Master data › Material categories.
 STANDARD_CATEGORIES = [
-  [ "Virgin polymer", "feedstock", "Main-Ex and Co-Ex virgin resin" ],
-  [ "PCW flake", "feedstock", "Post-consumer flake" ],
-  [ "Preform regrind", "feedstock", "Reground preforms" ],
-  [ "Sheet chip regrind", "feedstock", "Chipped sheet and edge trim" ],
-  [ "PCW pellet", "feedstock", "Post-consumer pellet" ],
-  [ "Misc regrind", "feedstock", "Other regrind" ],
-  [ "PE film", "laminate", "PE film laminated on" ],
-  [ "Silicone masterbatch", "additive", nil ],
-  [ "Silicone bath", "additive", "Silicone coating" ],
-  [ "Antifog", "additive", nil ]
+  [ "Virgin Polymer", "feedstock", "Main-Ex and Co-Ex virgin resin" ],
+  [ "rPET Pellet", "feedstock", "Post-consumer pellet" ],
+  [ "rPET Flake", "feedstock", "Post-consumer flake" ],
+  [ "Tray / Trim Regrind", "feedstock", "Chipped trays, sheet and edge trim" ],
+  [ "Preform Regrind", "feedstock", "Reground preforms" ],
+  [ "Misc Regrind", "feedstock", "Other regrind" ],
+  [ "PE Film for Laminating", "laminate", "PE film laminated on" ],
+  [ "Silicone Antiblock", "additive", "Silicone antiblock masterbatch" ],
+  [ "Silicone Emulsion", "additive", "Silicone coating bath" ],
+  [ "Antifog", "additive", nil ],
+  [ "Other", "additive", nil ]
 ].freeze
 
 def seed_categories
@@ -124,23 +127,23 @@ suppliers = [
   [ "Pacific Resin Exports", "Malaysia", "USD", "CIF" ],
   [ "Silcoat Chemicals", "United Kingdom", "GBP", "EXW" ]
 ].to_h do |name, country, currency, incoterm|
-  [ name, Supplier.find_or_create_by!(name: name) { _1.assign_attributes(country:, currency:, incoterm:) } ]
+  [ name, Supplier.find_or_create_by!(name: name) { _1.assign_attributes(country:, currency:, incoterm:, payment_terms: "30 days end of month") } ]
 end
 
 # --- Material categories and materials ---------------------------------------
 categories = seed_categories
 
 [
-  [ "JADE", "CZ-302", "Virgin polymer", "Pacific Resin Exports", "virgin", "purchased" ],
-  [ "Albion Clear", "AC-80", "Virgin polymer", "Albion Polymers", "virgin", "purchased" ],
-  [ "Baltic Virgin", "BV-76", "Virgin polymer", "Baltic Resin Trading", "virgin", "purchased" ],
-  [ "EuroCap Co-Ex", "EC-200", "Virgin polymer", "EuroCap Polymers BV", "virgin", "purchased" ],
-  [ "Clear PCW flake", "Hot-washed", "PCW flake", "Circular Flake Co", "recycled", "purchased" ],
-  [ "Iberia PCW flake", "Grade A", "PCW flake", "Iberia Recycling SL", "recycled", "purchased" ],
-  [ "Regrind chip", nil, "Sheet chip regrind", nil, "recycled", "internal" ],
-  [ "Silicone masterbatch", "SM-10", "Silicone masterbatch", "Midlands Masterbatch", "virgin", "purchased" ],
+  [ "JADE", "CZ-302", "Virgin Polymer", "Pacific Resin Exports", "virgin", "purchased" ],
+  [ "Albion Clear", "AC-80", "Virgin Polymer", "Albion Polymers", "virgin", "purchased" ],
+  [ "Baltic Virgin", "BV-76", "Virgin Polymer", "Baltic Resin Trading", "virgin", "purchased" ],
+  [ "EuroCap Co-Ex", "EC-200", "Virgin Polymer", "EuroCap Polymers BV", "virgin", "purchased" ],
+  [ "Clear PCW flake", "Hot-washed", "rPET Flake", "Circular Flake Co", "recycled", "purchased" ],
+  [ "Iberia PCW flake", "Grade A", "rPET Flake", "Iberia Recycling SL", "recycled", "purchased" ],
+  [ "Regrind chip", nil, "Tray / Trim Regrind", nil, "recycled", "internal" ],
+  [ "Silicone masterbatch", "SM-10", "Silicone Antiblock", "Midlands Masterbatch", "virgin", "purchased" ],
   [ "Antifog masterbatch", "AF-2", "Antifog", "Midlands Masterbatch", "virgin", "purchased" ],
-  [ "Silicone emulsion", "SE-35", "Silicone bath", "Silcoat Chemicals", "virgin", "purchased" ]
+  [ "Silicone emulsion", "SE-35", "Silicone Emulsion", "Silcoat Chemicals", "virgin", "purchased" ]
 ].each do |name, grade, category, supplier, origin, source|
   Material.find_or_create_by!(name: name) do |material|
     material.assign_attributes(grade:, material_category: categories.fetch(category),
@@ -220,8 +223,8 @@ end
 # Dates are relative to today, so there's a draft, some sent POs (one overdue)
 # and a cancelled one to show.
 [
-  # [supplier, days from today, status, supplier ref, [[material, kg, price per tonne], ...]]
-  [ "Pacific Resin Exports", 21, "sent", "PRE-Q-2291", [ [ "JADE", "44,000", "1,240.00" ] ] ],
+  # [supplier, days from today, status, supplier ref, [[material, kg, price per tonne, pallets × kg], ...]]
+  [ "Pacific Resin Exports", 21, "sent", "PRE-Q-2291", [ [ "JADE", "44,000", "1,240.00", [ 40, "1,100" ] ] ] ],
   [ "EuroCap Polymers BV", -1, "sent", "OC-55102", [ [ "EuroCap Co-Ex", "11,000", "1,610.00" ] ] ],
   [ "Circular Flake Co", 6, "sent", nil, [ [ "Clear PCW flake", "20,000", "720.00" ] ] ],
   [ "Midlands Masterbatch", 9, "draft", nil, [ [ "Silicone masterbatch", "1,000", "2,950.00" ], [ "Antifog masterbatch", "250", "3,400.00" ] ] ],
@@ -232,8 +235,8 @@ end
 
   order = PurchaseOrder.new(supplier:, supplier_ref: ref, expected_on: today + days)
   order.save_with_number || raise(order.errors.full_messages.to_sentence)
-  lines.each do |material, quantity, price|
-    order.lines.create!(material: Material.find_by!(name: material), quantity:, price_per_tonne: price)
+  lines.each do |material, quantity, price, (pallets, per_pallet_kg)|
+    order.lines.create!(material: Material.find_by!(name: material), quantity:, price_per_tonne: price, pallets:, per_pallet_kg:)
   end
   order.mark_sent! if status.in?(%w[ sent cancelled ])
   order.cancel! if status == "cancelled"

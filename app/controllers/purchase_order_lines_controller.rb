@@ -47,6 +47,6 @@ class PurchaseOrderLinesController < ApplicationController
     end
 
     def line_params
-      params.expect(purchase_order_line: %i[ material_id quantity price_per_tonne ])
+      params.expect(purchase_order_line: %i[ material_id pallets per_pallet_kg quantity price_per_tonne ])
     end
 end

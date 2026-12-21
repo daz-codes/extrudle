@@ -10,7 +10,7 @@
     </div>
     <p class="mt-2 text-ink-600">
       <%= link_to lot.material, lots_path(material: lot.material_id), class: "link" %>
-      <% if (po = lot.purchase_order) %> · <%= link_to po.number, po, class: "link" %> from <%= po.supplier.name %><% end %>
+      <% if (po = lot.purchase_order) %> · <%= link_to po.number, po, class: "link" %> from <%= po.supplier.display_name %><% end %>
     </p>
   </div>
   <div class="flex flex-wrap gap-3">

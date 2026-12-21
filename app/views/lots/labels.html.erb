@@ -20,7 +20,7 @@
             <% if lot.supplier_lot_ref %><dt class="text-ink-600">Batch</dt><dd><%= lot.supplier_lot_ref %></dd><% end %>
             <% if lot.bag_no %><dt class="text-ink-600">Bag</dt><dd><%= lot.bag_no %></dd><% end %>
             <dt class="text-ink-600">In</dt><dd><%= l(lot.received_on, format: "%-d %b %Y") %></dd>
-            <% if (po = lot.purchase_order) %><dt class="text-ink-600">PO</dt><dd><%= po.number %> · <%= po.supplier.name %></dd><% end %>
+            <% if (po = lot.purchase_order) %><dt class="text-ink-600">PO</dt><dd><%= po.number %> · <%= po.supplier.known_as || po.supplier.name %></dd><% end %>
           </dl>
         </div>
       </article>

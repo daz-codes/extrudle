@@ -1,6 +1,7 @@
 <% content_for :title, "Goods in: #{@purchase_order.number}" %>
 
-<h1 class="page-title mb-2"><%= @purchase_order.supplier.name %></h1>
+<h1 class="page-title mb-2"><%= @purchase_order.supplier.known_as || @purchase_order.supplier.name %></h1>
+<% if @purchase_order.supplier.known_as %><p class="mb-1 text-xl text-ink-700"><%= @purchase_order.supplier.name %></p><% end %>
 <p class="mb-6 font-mono tabular-nums text-ink-700">
   <%= @purchase_order.number %><%= " · #{@purchase_order.supplier_ref}" if @purchase_order.supplier_ref %> ·
   expected <%= l(@purchase_order.expected_on, format: "%a %-d %b") %>

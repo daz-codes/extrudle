@@ -10,6 +10,16 @@ module Company
   def address = Array(details[:address])
   def delivery_address = Array(details[:delivery_address]).presence || address
 
+  # Where a PO can be delivered (Slice 16a, Q113): our site or the off-site
+  # store, as { "site" => { name:, address: [...] }, "store" => {...} }.
+  def delivery_places
+    store = details[:off_site_store] || {}
+    {
+      "site" => { name:, address: delivery_address },
+      "store" => { name: store[:name].presence || "Off-site store", address: Array(store[:address]) }
+    }
+  end
+
   def contact_lines
     [ details[:phone], details[:email] ].compact_blank
   end

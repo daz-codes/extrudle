@@ -7,7 +7,10 @@
   <% @purchase_orders.each do |order| %>
     <%= link_to floor_delivery_path(order), id: dom_id(order), class: "card block min-h-12 p-5 hover:bg-lemon-100 active:bg-lemon-100" do %>
       <div class="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 class="text-2xl font-semibold text-ink-900"><%= order.supplier.name %></h2>
+        <div>
+          <h2 class="text-2xl font-semibold text-ink-900"><%= order.supplier.known_as || order.supplier.name %></h2>
+          <% if order.supplier.known_as %><p class="text-ink-600"><%= order.supplier.name %></p><% end %>
+        </div>
         <% if order.part_received? %><span class="badge badge-lemon">Part received</span><% end %>
       </div>
       <p class="font-mono tabular-nums text-ink-700">

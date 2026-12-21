@@ -8,7 +8,7 @@ class GoodsReceiptsController < ApplicationController
 
   def new
     line = @purchase_order.lines.find_by(id: params[:line]) || @purchase_order.lines.find { !_1.fully_received? } || @purchase_order.lines.first
-    @receipt = Stock::Receipt.new(purchase_order_line: line)
+    @receipt = Stock::Receipt.new(purchase_order_line: line, location: @purchase_order.receipt_location)
   end
 
   def create

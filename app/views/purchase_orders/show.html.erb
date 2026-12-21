@@ -9,9 +9,10 @@
       <%= po_status_badge(order) %>
     </div>
     <p class="mt-2 text-ink-600">
-      <%= link_to order.supplier.name, edit_supplier_path(order.supplier), class: "link" %>
+      <%= link_to order.supplier.display_name, edit_supplier_path(order.supplier), class: "link" %>
       <% if order.supplier_ref %> · Ref <%= order.supplier_ref %><% end %>
       <% if order.sent_at && !order.draft? %> · Sent <%= l(order.sent_at, format: "%-d %b %Y") %><% end %>
+      <% if order.raised_by %> · Raised by <%= order.raised_by.name %><% end %>
     </p>
   </div>
   <div class="flex flex-wrap gap-3">
@@ -53,14 +54,19 @@
 
 <% if order.draft? && order.lines.any? %>
   <p class="mb-6 rounded-md bg-lemon-100 px-4 py-3 text-ink-900">
-    This PO is a draft. Check it with <strong>Preview PDF</strong>, then <strong>Mark as sent</strong> and email the PDF to <%= order.supplier.name %>.
+    This PO is a draft. Check it with <strong>Preview PDF</strong>, then <strong>Mark as sent</strong> and email the PDF to <%= order.supplier.display_name %>.
   </p>
 <% end %>
 
-<div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+<div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
   <section class="card p-5">
     <h2 class="eyebrow">Expected delivery</h2>
     <p class="mt-2 text-xl font-semibold"><%= expected_date(order) %></p>
+  </section>
+  <section class="card p-5">
+    <h2 class="eyebrow">Deliver to</h2>
+    <p class="mt-2 text-xl font-semibold"><%= order.delivery_place[:name] %></p>
+    <p class="text-sm text-ink-600"><%= order.delivery_place[:address].join(", ") %></p>
   </section>
   <section class="card p-5">
     <h2 class="eyebrow">Total weight</h2>
@@ -73,6 +79,10 @@
   <section class="card p-5">
     <h2 class="eyebrow">Incoterm</h2>
     <p class="mt-2 font-mono text-xl font-semibold"><%= order.incoterm || "—" %></p>
+  </section>
+  <section class="card p-5">
+    <h2 class="eyebrow">Payment terms</h2>
+    <p class="mt-2 text-xl font-semibold"><%= order.payment_terms || "—" %></p>
   </section>
 </div>
 
@@ -90,6 +100,7 @@
       <tr>
         <th scope="col" class="px-4 py-3">Material</th>
         <th scope="col" class="px-4 py-3">Category</th>
+        <th scope="col" class="px-4 py-3 text-right">Pallets</th>
         <th scope="col" class="px-4 py-3 text-right">Quantity</th>
         <% if receiving %><th scope="col" class="px-4 py-3 text-right">Received</th><% end %>
         <th scope="col" class="px-4 py-3 text-right">Price / t</th>
@@ -103,6 +114,7 @@
         <tr id="<%= dom_id(line) %>">
           <td class="px-4 py-3 font-semibold"><%= material %></td>
           <td class="px-4 py-3 text-sm"><%= material.material_category.name %></td>
+          <td class="px-4 py-3 text-right tabular-nums"><%= pallets_text(line) || "—" %></td>
           <td class="px-4 py-3 text-right tabular-nums"><%= order_quantity(line.quantity_g) %></td>
           <% if receiving %>
             <td class="px-4 py-3 text-right tabular-nums">
@@ -119,6 +131,7 @@
             <% if order.editable? %>
               <div class="flex justify-end gap-2">
                 <%= link_to "Edit", edit_purchase_order_line_path(order, line), class: "btn btn-secondary", aria: { label: "Edit line for #{material}" } %>
+                <%= link_to "Copy", purchase_order_path(order, copy: line.id, anchor: "add-line-heading"), class: "btn btn-secondary", aria: { label: "Copy line for #{material} into a new line" } %>
                 <%= button_to "Remove", purchase_order_line_path(order, line), method: :delete, class: "btn btn-secondary",
                       form: { data: { turbo_confirm: "Remove #{material} from this PO?" } }, aria: { label: "Remove line for #{material}" } %>
               </div>
@@ -126,12 +139,12 @@
           </td>
         </tr>
       <% end %>
-      <% if order.lines.none? %><%= render "master_data/empty", message: "No lines yet. Add one below.", colspan: 6 %><% end %>
+      <% if order.lines.none? %><%= render "master_data/empty", message: "No lines yet. Add one below.", colspan: 7 %><% end %>
     </tbody>
     <% if order.lines.size > 1 %>
       <tfoot>
         <tr class="border-t border-ink-200 font-semibold">
-          <th scope="row" colspan="2" class="px-4 py-3">Total</th>
+          <th scope="row" colspan="3" class="px-4 py-3">Total</th>
           <td class="px-4 py-3 text-right tabular-nums"><%= order_quantity(order.total_g) %></td>
           <% if receiving %><td class="px-4 py-3 text-right tabular-nums"><%= order_quantity(order.received_g) %></td><% end %>
           <td></td>
@@ -145,7 +158,7 @@
 
 <% if @line %>
   <section class="card max-w-3xl p-6" aria-labelledby="add-line-heading">
-    <h2 id="add-line-heading" class="section-title mb-5">Add a line</h2>
+    <h2 id="add-line-heading" class="section-title mb-5"><%= params[:copy].present? && @line.material_id ? "Add a copy of the line" : "Add a line" %></h2>
     <%= render "purchase_order_lines/form", order: order, line: @line %>
   </section>
 <% end %>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_140000) do
   create_table "backup_checks", force: :cascade do |t|
     t.boolean "ok", null: false
     t.text "message", null: false
@@ -351,8 +351,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_090000) do
     t.integer "price_per_tonne_mills", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "pallets"
+    t.integer "per_pallet_g"
     t.index ["material_id"], name: "index_purchase_order_lines_on_material_id"
     t.index ["purchase_order_id"], name: "index_purchase_order_lines_on_purchase_order_id"
+    t.check_constraint "pallets IS NULL OR pallets > 0", name: "purchase_order_lines_pallets_positive"
+    t.check_constraint "per_pallet_g IS NULL OR per_pallet_g > 0", name: "purchase_order_lines_per_pallet_positive"
     t.check_constraint "price_per_tonne_mills >= 0", name: "purchase_order_lines_price_non_negative"
     t.check_constraint "quantity_g > 0", name: "purchase_order_lines_quantity_positive"
   end
@@ -370,7 +374,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_090000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "closed_short_at"
+    t.string "payment_terms"
+    t.string "deliver_to", default: "site", null: false
+    t.integer "raised_by_id"
     t.index ["number"], name: "index_purchase_orders_on_number", unique: true
+    t.index ["raised_by_id"], name: "index_purchase_orders_on_raised_by_id"
     t.index ["status", "expected_on"], name: "index_purchase_orders_on_status_and_expected_on"
     t.index ["supplier_id"], name: "index_purchase_orders_on_supplier_id"
   end
@@ -540,6 +548,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_090000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "sage_account_ref"
+    t.string "known_as"
+    t.string "second_email"
+    t.string "payment_terms"
     t.index ["name"], name: "index_suppliers_on_name", unique: true
   end
 
@@ -593,6 +604,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_090000) do
   add_foreign_key "purchase_order_lines", "materials"
   add_foreign_key "purchase_order_lines", "purchase_orders"
   add_foreign_key "purchase_orders", "suppliers"
+  add_foreign_key "purchase_orders", "users", column: "raised_by_id"
   add_foreign_key "reels", "production_runs"
   add_foreign_key "reels", "users"
   add_foreign_key "run_checks", "production_runs"

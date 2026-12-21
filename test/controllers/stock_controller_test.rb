@@ -20,6 +20,13 @@ class StockControllerTest < ActionDispatch::IntegrationTest
     assert_select "tr#stock_material_#{materials(:regrind).id}", /500 kg/
   end
 
+  test "goods in starts in storage for a PO delivered to the off-site store (Slice 16a)" do
+    order = purchase_orders(:albion_sent)
+    order.update_columns(deliver_to: "store")
+    get new_purchase_order_receipt_path(order)
+    assert_select "input[name='receipt[location]'][value=storage][checked]"
+  end
+
   test "receive goods against a PO, then land on its lots ready to label" do
     order = purchase_orders(:albion_sent)
     line = purchase_order_lines(:albion_jade)

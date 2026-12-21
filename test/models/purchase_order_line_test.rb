@@ -52,4 +52,24 @@ class PurchaseOrderLineTest < ActiveSupport::TestCase
   test "currency comes from the PO" do
     assert_equal "USD", line.currency
   end
+
+  test "bought by the pallet: pallets × weight per pallet is the quantity, whatever total was typed (Slice 16a)" do
+    l = line(pallets: "4", per_pallet_kg: "1,100.5", quantity: "1")
+    assert l.valid?
+    assert_equal [ 4, 1_100_500, 4_402_000 ], [ l.pallets, l.per_pallet_g, l.quantity_g ]
+    assert l.by_pallet?
+
+    l = line(pallets: "4", per_pallet_kg: "1,100", quantity: "lots")
+    assert l.valid?, "a bad total is ignored when the pallets give it"
+    assert_equal 4_400_000, l.quantity_g
+  end
+
+  test "pallets and weight per pallet go together, as whole positive numbers" do
+    assert line(quantity: "1,000").valid?, "by weight alone"
+    assert line(pallets: "4", quantity: "1,000").tap(&:validate).errors.include?(:per_pallet_kg)
+    assert line(per_pallet_kg: "1,100", quantity: "1,000").tap(&:validate).errors.include?(:pallets)
+    assert line(pallets: "0", per_pallet_kg: "1,100").tap(&:validate).errors.include?(:pallets)
+    assert line(pallets: "2.5", per_pallet_kg: "1,100").tap(&:validate).errors.include?(:pallets)
+    assert line(pallets: "2", per_pallet_kg: "heavy").tap(&:validate).errors.include?(:per_pallet_kg)
+  end
 end

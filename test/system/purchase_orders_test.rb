@@ -16,7 +16,7 @@ class PurchaseOrdersTest < ApplicationSystemTestCase
     within("section", text: /incoterm/i) { assert_text "CIF" }
 
     select "JADE · CZ-302", from: "Material"
-    fill_in "Quantity", with: "22,000" # kg, the only unit
+    fill_in "Total weight", with: "22,000" # kg, the only unit
     fill_in "Price per tonne", with: "1,240"
     click_on "Add line"
 
@@ -31,5 +31,19 @@ class PurchaseOrdersTest < ApplicationSystemTestCase
     accept_confirm { click_on "Back to draft" }
     assert_text "PO-00004 is back to draft"
     assert_button "Add line"
+  end
+
+  test "a line bought by the pallet works out its total weight (Slice 16a)" do
+    visit purchase_order_path(purchase_orders(:pacific_draft))
+    select "JADE · CZ-302", from: "Material"
+    fill_in "Pallets", with: "4"
+    fill_in "Weight per pallet", with: "1,100.5"
+    assert_field "Total weight", with: "4,402", readonly: true
+    fill_in "Price per tonne", with: "1,240"
+    click_on "Add line"
+
+    assert_text "Added JADE · CZ-302 to PO-00001"
+    assert_text "4 × 1,100.5 kg"
+    assert_text "4,402 kg"
   end
 end

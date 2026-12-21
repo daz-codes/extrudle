@@ -1,17 +1,20 @@
 <%= form_with model: supplier, class: "card max-w-3xl space-y-5 p-6" do |form| %>
   <%= form.error_summary %>
   <div class="grid gap-5 sm:grid-cols-3">
-    <%= form.text_row :name, required: true, autofocus: true, wrapper: "sm:col-span-2" %>
+    <%= form.text_row :name, required: true, autofocus: true, wrapper: "sm:col-span-2", hint: "The company name, as on purchase orders and in Sage." %>
     <%= form.text_row :country %>
   </div>
-  <div class="grid gap-5 sm:grid-cols-3">
+  <%= form.text_row :known_as, label: "Known as", hint: "The name people use for them, e.g. Neopet. Leave blank if it's the same." %>
+  <div class="grid gap-5 sm:grid-cols-2">
     <%= form.text_row :contact_name %>
-    <%= form.email_row :email %>
     <%= form.telephone_row :phone %>
+    <%= form.email_row :email, hint: "Purchase orders go here." %>
+    <%= form.email_row :second_email, label: "Second email", hint: "Optional. Purchase orders go here too." %>
   </div>
   <%= form.radio_row :currency, Currency::CODES %>
   <div class="grid gap-5 sm:grid-cols-2">
     <%= form.select_row :incoterm, Currency::INCOTERMS, select_options: { include_blank: "None" }, hint: "Pre-filled on new purchase orders." %>
+    <%= form.text_row :payment_terms, hint: "e.g. 30 days end of month. Pre-filled on new purchase orders." %>
     <%= form.text_row :sage_account_ref, label: "Sage account reference", class: "field-input font-mono uppercase", hint: "Their purchase ledger (PL) code, e.g. S.X001." %>
   </div>
   <%= form.text_area_row :notes %>

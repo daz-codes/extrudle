@@ -12,7 +12,7 @@
   </div>
   <div>
     <%= label_tag :supplier, "Supplier", class: "sr-only" %>
-    <%= select_tag :supplier, options_from_collection_for_select(Supplier.by_name, :id, :name, @supplier&.id),
+    <%= select_tag :supplier, options_from_collection_for_select(Supplier.by_name, :id, :display_name, @supplier&.id),
           include_blank: "All suppliers", class: "field-input" %>
   </div>
   <div>
@@ -42,7 +42,7 @@
             <%= link_to order.number, order, class: "link font-semibold" %>
             <% if order.supplier_ref %><div class="text-sm text-ink-500">Ref <%= order.supplier_ref %></div><% end %>
           </td>
-          <td class="px-4 py-3"><%= order.supplier.name %></td>
+          <td class="px-4 py-3"><%= order.supplier.display_name %></td>
           <td class="px-4 py-3"><%= expected_date(order) %></td>
           <td class="px-4 py-3 text-sm">
             <%= order.lines.map { _1.material.name }.uniq.join(", ").presence || tag.span("No lines yet", class: "badge badge-lemon") %>

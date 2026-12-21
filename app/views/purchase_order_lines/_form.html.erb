@@ -6,7 +6,14 @@
   <%= form.select_row :material_id, material_options_for(order, line.material_id), required: true,
         select_options: { include_blank: "Choose a material" } %>
 
-  <%= form.text_row :quantity, required: true, inputmode: "decimal", autocomplete: "off", suffix: "kg" %>
+  <div class="grid gap-5 sm:grid-cols-3" data-controller="pallet-total">
+    <%= form.number_row :pallets, min: 1, max: PurchaseOrderLine::MAX_PALLETS, step: 1, inputmode: "numeric", autocomplete: "off",
+          hint: "Leave blank if not buying by the pallet.", data: { pallet_total_target: "pallets", action: "input->pallet-total#update" } %>
+    <%= form.text_row :per_pallet_kg, label: "Weight per pallet", inputmode: "decimal", autocomplete: "off", suffix: "kg",
+          data: { pallet_total_target: "perPallet", action: "input->pallet-total#update" } %>
+    <%= form.text_row :quantity, label: "Total weight", required: true, inputmode: "decimal", autocomplete: "off", suffix: "kg",
+          hint: "Worked out from the pallets when they're filled in.", data: { pallet_total_target: "total" } %>
+  </div>
 
   <%= form.text_row :price_per_tonne, required: true, inputmode: "decimal", autocomplete: "off",
         suffix: "#{Money.symbol(order.currency)}/t", hint: "In #{order.currency}, per tonne, up to 3 decimal places." %>

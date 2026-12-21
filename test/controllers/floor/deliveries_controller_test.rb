@@ -18,6 +18,17 @@ class Floor::DeliveriesControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/1,185|£|USD|CIF|DAP/, response.body)
   end
 
+  test "deliveries show the name the floor knows the supplier by, with the company name under it" do
+    suppliers(:albion).update!(known_as: "Albion")
+    suppliers(:albion).update!(name: "Albion Polymers Holdings Ltd")
+    get floor_deliveries_path
+    assert_select "#purchase_order_#{purchase_orders(:albion_sent).id} h2", text: "Albion"
+    assert_select "#purchase_order_#{purchase_orders(:albion_sent).id} p", text: "Albion Polymers Holdings Ltd"
+
+    get floor_delivery_path(purchase_orders(:albion_sent))
+    assert_select "h1", text: "Albion"
+  end
+
   test "receive a delivery on the floor, then print its labels (Q81)" do
     order = purchase_orders(:albion_sent)
     line = purchase_order_lines(:albion_jade)
