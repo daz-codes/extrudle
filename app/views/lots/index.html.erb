@@ -11,7 +11,7 @@
     </p>
   </div>
   <% if @lots.any? %>
-    <%= link_to "Print #{pluralize(@lots.size, "label")}", labels_lots_path(filters), class: "btn btn-accent", target: "_blank" %>
+    <%= link_to "Print #{pluralize(@lots.size * Company.labels_per_bag, "label")}", labels_lots_path(filters), class: "btn btn-accent", target: "_blank" %>
   <% end %>
 </div>
 

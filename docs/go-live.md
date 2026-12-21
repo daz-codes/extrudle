@@ -21,11 +21,22 @@ See PLAN.md Slice 14 for why it's set up this way.
 - [ ] Real company details in `config/company.yml` (PLAN.md §11 Q19).
 - [ ] Sage nominal code and VAT rates in `config/sage.yml` (Q63).
 - [ ] Lines, changeover times and line rates (Q2, Q3).
+- [ ] The off-site store's name and address in `config/company.yml` `off_site_store` (Q113).
+- [ ] **Email** (password resets, and POs emailed to suppliers, Slice 16b; Q116). Add the SMTP account to Rails credentials (`bin/rails credentials:edit`):
+  ```yaml
+  smtp:
+    address: smtp.example.com   # the company's mail provider, or a sending service
+    port: 587
+    user_name: ...
+    password: ...
+    from: purchasing@<company domain>   # the address emails come from; replies go to whoever sent the PO
+  ```
+  Then deploy, email a test PO to yourself (a supplier with your address) and check it arrives with the PDF. Without `smtp`, nothing is emailed: the **Email to supplier** button is hidden and POs are downloaded and emailed by hand.
 
 ## 3. Data, under Master data › Import
 In this order, because each step uses the ones before:
 1. [ ] Suppliers
-2. [ ] Materials (the five standard categories are created with the first admin; add others under Master data › Categories first)
+2. [ ] Materials (the standard categories are created with the first admin; add others under Master data › Categories first)
 3. [ ] Customers, with Sage account references and VAT codes
 4. [ ] Product specs, with a rate column per line, then each spec's recipe if it differs from the standard (Q6)
 5. [ ] Opening stock: count every bag on site, import, then print and stick on the labels (Q32)

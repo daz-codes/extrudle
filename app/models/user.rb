@@ -41,7 +41,11 @@ class User < ApplicationRecord
     [ "Device", :revoked_by_id, "computer revoked", "computers revoked" ],
     [ "BackupCheck", :requested_by_id, "backup check", "backup checks" ],
     [ "MeterReading", :user_id, "meter reading", "meter readings" ],
-    [ "FloorSwap", :user_id, "move on the floor plan", "moves on the floor plan" ]
+    [ "FloorSwap", :user_id, "move on the floor plan", "moves on the floor plan" ],
+    [ "PurchaseOrder", :raised_by_id, "purchase order raised", "purchase orders raised" ],
+    [ "PurchaseOrder", :emailed_by_id, "purchase order emailed", "purchase orders emailed" ],
+    [ "GoodsReceipt", :user_id, "delivery received", "deliveries received" ],
+    [ "GoodsReceipt", :query_cleared_by_id, "delivery query cleared", "delivery queries cleared" ]
   ].freeze
 
   # e.g. ["12 stock movements", "1 production log started"]

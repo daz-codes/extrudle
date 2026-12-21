@@ -592,6 +592,9 @@
     outline: 1px dashed var(--color-ink-200);
     outline-offset: -1px;
   }
+  .lot-label-skipped {
+    background: repeating-linear-gradient(45deg, transparent 0 6px, var(--color-ink-100) 6px 8px);
+  }
 }
 
 @page lot-labels {

@@ -7,9 +7,14 @@ class LotsController < ApplicationController
     @lots = filtered_lots.includes(:material, purchase_order_line: :purchase_order).order(received_on: :desc, code: :desc)
   end
 
-  # An A4 sheet of QR labels for the lots in the current filter (or ids[]).
+  # A4 sheets of QR labels for the lots in the current filter (or ids[]):
+  # `copies` of each (Company.labels_per_bag unless asked; Slice 16d), starting
+  # `skip` labels into the first sheet, so a part-used sheet can go back in.
   def labels
     @lots = filtered_lots.includes(:material, purchase_order_line: { purchase_order: :supplier }).by_code
+    @copies = params[:copies].present? ? params[:copies].to_i.clamp(1, Company::LABELS_PER_SHEET) : Company.labels_per_bag
+    @skip = params[:skip].to_i.clamp(0, Company::LABELS_PER_SHEET - 1)
+    @labels = Array.new(@skip) + @lots.flat_map { |lot| Array.new(@copies, lot) }
     render layout: "print"
   end
 

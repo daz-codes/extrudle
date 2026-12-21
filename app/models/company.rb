@@ -10,6 +10,22 @@ module Company
   def address = Array(details[:address])
   def delivery_address = Array(details[:delivery_address]).presence || address
 
+  # Where a PO can be delivered (Slice 16a, Q113): our site or the off-site
+  # store, as { "site" => { name:, address: [...] }, "store" => {...} }.
+  def delivery_places
+    store = details[:off_site_store] || {}
+    {
+      "site" => { name:, address: delivery_address },
+      "store" => { name: store[:name].presence || "Off-site store", address: Array(store[:address]) }
+    }
+  end
+
+  # How many labels to print for each bag at goods in (Slice 16d, Q118): one
+  # for each side of the bag, the same label twice.
+  def labels_per_bag = Integer(details[:labels_per_bag] || 1).clamp(1, LABELS_PER_SHEET)
+
+  LABELS_PER_SHEET = 8
+
   def contact_lines
     [ details[:phone], details[:email] ].compact_blank
   end

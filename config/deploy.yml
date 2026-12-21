@@ -1,14 +1,20 @@
 # Kamal 2 deploy. The defaults are the preview for the owner at stu.daz.codes, on the shared
 # daz.codes Hetzner server (ARM, Helsinki) alongside reports.daz.codes and purple.daz.codes.
-# For the real deploy on its own box, set DEPLOY_HOST and APP_HOST (and leave DEMO_SEEDS unset).
+# stu.daz.codes holds real data now (17 Dec 2026): no demo seeds.
+# Litestream backups are off until the R2 bucket and keys are set up (Daz, 21 Dec 2026):
+# add the keys to the credentials, then deploy with LITESTREAM_BUCKET=extrudle-backups
+# (or make that the default below). docs/backups.md has the steps.
+# For the real deploy on its own box, set DEPLOY_HOST and APP_HOST.
 #
 #   KAMAL_REGISTRY_PASSWORD  a GitHub token that can push to ghcr.io/daz-codes (as for the other apps)
 #
-# Everything else secret is in Rails credentials, unlocked by RAILS_MASTER_KEY.
+# Everything else secret is in Rails credentials, unlocked by RAILS_MASTER_KEY
+# (the R2 keys too: litestream.access_key_id, .secret_access_key and .endpoint; see .kamal/secrets).
 <%
   preview = ENV["DEPLOY_HOST"].to_s.empty?
   server = ENV.fetch("DEPLOY_HOST", "157.180.83.205")
   host = ENV.fetch("APP_HOST", "stu.daz.codes")
+  backups = !ENV["LITESTREAM_BUCKET"].to_s.empty?
 %>
 
 service: extrudle
@@ -37,24 +43,24 @@ registry:
 env:
   secret:
     - RAILS_MASTER_KEY
-<% unless preview %>
-    # Litestream backups to Cloudflare R2 (docs/backups.md). The real deploy only.
+<% if backups %>
+    # Litestream backups to Cloudflare R2 (docs/backups.md).
     - LITESTREAM_ACCESS_KEY_ID
     - LITESTREAM_SECRET_ACCESS_KEY
+    - LITESTREAM_ENDPOINT
 <% end %>
   clear:
     # The public host name: links in emails, and the only Host header the app answers.
     APP_HOST: <%= host %>
     # Run the Solid Queue supervisor inside Puma: one server, so no separate job container.
     SOLID_QUEUE_IN_PUMA: true
-    # The preview gets the demo data (password in credentials: demo_password). Never on the real box.
-    DEMO_SEEDS: <%= ENV.fetch("DEMO_SEEDS", preview.to_s) %>
+    # Demo data only for a throwaway demo (DEMO_SEEDS=true bin/kamal deploy), never a box with real data.
+    DEMO_SEEDS: <%= ENV.fetch("DEMO_SEEDS", "false") %>
     # Only approved computers can use the real system; the preview stays open to show people (PLAN.md §11 Q58).
     REQUIRE_APPROVED_COMPUTERS: <%= ENV.fetch("REQUIRE_APPROVED_COMPUTERS", (!preview).to_s) %>
-<% unless preview %>
-    # Litestream backups (docs/backups.md): the R2 bucket and its S3 endpoint.
-    LITESTREAM_BUCKET: <%= ENV.fetch("LITESTREAM_BUCKET", "extrudle-backups") %>
-    LITESTREAM_ENDPOINT: <%= ENV.fetch("LITESTREAM_ENDPOINT") { raise "Set LITESTREAM_ENDPOINT (https://<account>.r2.cloudflarestorage.com) for the real deploy" } %>
+<% if backups %>
+    # Litestream backups (docs/backups.md): the R2 bucket. Without it the app runs without Litestream.
+    LITESTREAM_BUCKET: <%= ENV["LITESTREAM_BUCKET"] %>
 <% end %>
 
 aliases:
@@ -70,8 +76,7 @@ logging:
     max-size: 10m
     max-file: 5
 
-# SQLite databases (app, queue, cache, cable). On the real deploy Litestream
-# streams the app database to Cloudflare R2 (docs/backups.md).
+# SQLite databases (app, queue, cache, cable). Litestream streams the app database to Cloudflare R2 (docs/backups.md).
 volumes:
   - "extrudle_storage:/rails/storage"
 

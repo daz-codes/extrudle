@@ -35,6 +35,9 @@ class Stock::Receipt
 
   attr_reader :purchase_order_line, :lots
   attr_accessor :user
+  # The goods received check (Slice 16c), when receiving through goods in:
+  # a GoodsReceipt with who unloaded it, whether it matches and comments.
+  attr_reader :goods_receipt
 
   before_validation :total_the_bag_weights, if: :weighed_bags?
   after_validation :ask_for_bag_weights, if: -> { weighed_bags? && entered_bag_weights.empty? }
@@ -47,9 +50,11 @@ class Stock::Receipt
   validate :every_bag_weighs_something
   validate :bag_weights_are_weights, if: :weighed_bags?
   validate :large_delivery_is_confirmed, if: :purchase_order_line
+  validate :goods_receipt_is_valid, if: :goods_receipt
 
-  def initialize(purchase_order_line: nil, **attributes)
+  def initialize(purchase_order_line: nil, goods_receipt: nil, **attributes)
     @purchase_order_line = purchase_order_line
+    @goods_receipt = goods_receipt
     super(**attributes)
     self.material_id = purchase_order_line.material_id if purchase_order_line
   end
@@ -97,9 +102,11 @@ class Stock::Receipt
     return false unless valid?
 
     ActiveRecord::Base.transaction do
+      goods_receipt&.update!(purchase_order:, received_on:, user:)
       @lots = create_lots
       purchase_order&.refresh_receipt_status!
     end
+    GoodsReceiptMailer.with(goods_receipt:).query.deliver_later if goods_receipt&.query?
     true
   rescue ActiveRecord::RecordNotUnique
     retry if (attempts -= 1).positive?
@@ -113,7 +120,7 @@ class Stock::Receipt
       moved_at = received_on == Date.current ? Time.current : received_on.in_time_zone.change(hour: 12)
 
       codes.zip(weights, bag_numbers).map do |code, weight_g, bag_no|
-        lot = Lot.create!(code:, material:, purchase_order_line:, supplier_lot_ref:, bag_no:, delivery_ref:,
+        lot = Lot.create!(code:, material:, purchase_order_line:, goods_receipt:, supplier_lot_ref:, bag_no:, delivery_ref:,
                           location:, received_on:, initial_g: weight_g, notes:)
         lot.movements.create!(kind: "receipt", quantity_g: weight_g, to_location: location, user:, moved_at:)
         lot
@@ -155,6 +162,13 @@ class Stock::Receipt
 
     # A PO line already fixes the material, so goods still due on a PO can be
     # received after the material is deactivated. Only new stock needs it active.
+    def goods_receipt_is_valid
+      goods_receipt.assign_attributes(purchase_order:, received_on:)
+      return if goods_receipt.valid?
+
+      goods_receipt.errors.each { |error| errors.add(:base, error.full_message) }
+    end
+
     def material_can_be_received
       if material.nil?
         errors.add(:material_id, :blank)

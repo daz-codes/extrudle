@@ -9,10 +9,10 @@ class PurchaseOrdersController < ApplicationController
     @query = params[:q].to_s.strip.presence
     @supplier = Supplier.find_by(id: params[:supplier]) if params[:supplier].present?
 
-    orders = PurchaseOrder.includes(:supplier, lines: :material).search(@query)
+    orders = PurchaseOrder.includes(:supplier, :goods_receipts, lines: :material).search(@query)
     orders = orders.where(supplier: @supplier) if @supplier
     @purchase_orders = case @status
-    when "active" then orders.active
+    when "active" then orders.active.or(orders.with_queries)
     when "all" then orders
     else orders.where(status: @status)
     end.by_expected_date
@@ -20,7 +20,7 @@ class PurchaseOrdersController < ApplicationController
 
   def show
     respond_to do |format|
-      format.html { @line = PurchaseOrderLine.new if @purchase_order.editable? } # not linked, so it stays out of @purchase_order.lines
+      format.html { @line = new_line if @purchase_order.editable? }
       format.pdf do
         send_data PurchaseOrderPdf.new(@purchase_order).render, type: "application/pdf", disposition: "inline",
                   filename: "#{@purchase_order.number}#{"-draft" if @purchase_order.draft?}.pdf"
@@ -34,6 +34,7 @@ class PurchaseOrdersController < ApplicationController
 
   def create
     @purchase_order = PurchaseOrder.new(purchase_order_params)
+    @purchase_order.raised_by = Current.user
 
     if @purchase_order.save_with_number
       redirect_to @purchase_order, notice: "#{@purchase_order.number} was created. Add its lines below."
@@ -60,6 +61,17 @@ class PurchaseOrdersController < ApplicationController
     transition(:mark_sent!, "#{@purchase_order.number} is marked as sent. Download the PDF to email it.")
   end
 
+  # Slice 16b: sends the PDF to the supplier, marking a draft as sent.
+  def email
+    email = PurchaseOrder::Email.new(@purchase_order, sender: Current.user)
+    if email.deliver
+      redirect_to @purchase_order, status: :see_other,
+        notice: "#{@purchase_order.number} was emailed to #{email.recipients.to_sentence}, with a copy to you. It's marked as sent."
+    else
+      redirect_to @purchase_order, alert: email.error, status: :see_other
+    end
+  end
+
   def back_to_draft
     transition(:back_to_draft!, "#{@purchase_order.number} is back to draft. Send it again once it's changed.")
   end
@@ -78,13 +90,21 @@ class PurchaseOrdersController < ApplicationController
 
   private
     def set_purchase_order
-      @purchase_order = PurchaseOrder.includes(lines: [ :lots, { material: %i[ material_category supplier ] } ]).find(params[:id])
+      @purchase_order = PurchaseOrder.includes(:raised_by, :emailed_by, goods_receipts: [ :query_cleared_by, { lots: :material } ],
+                                               lines: [ :lots, { material: %i[ material_category supplier ] } ]).find(params[:id])
     end
 
     def purchase_order_params
-      permitted = %i[ expected_on supplier_ref incoterm notes ]
+      permitted = %i[ expected_on supplier_ref incoterm payment_terms deliver_to notes ]
       permitted += %i[ supplier_id currency ] if @purchase_order.nil? || @purchase_order.lines.none?
       params.expect(purchase_order: permitted)
+    end
+
+    # The Add a line form: blank, or a copy of another line (Copy, for buying
+    # several containers at once). Not linked, so it stays out of @purchase_order.lines.
+    def new_line
+      source = @purchase_order.lines.find { _1.id.to_s == params[:copy].to_s } if params[:copy].present?
+      PurchaseOrderLine.new(source&.attributes&.slice("material_id", "quantity_g", "price_per_tonne_mills", "pallets", "per_pallet_g"))
     end
 
     def transition(action, notice)

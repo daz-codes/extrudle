@@ -12,7 +12,7 @@
   </div>
   <div>
     <%= label_tag :supplier, "Supplier", class: "sr-only" %>
-    <%= select_tag :supplier, options_from_collection_for_select(Supplier.by_name, :id, :name, @supplier&.id),
+    <%= select_tag :supplier, options_from_collection_for_select(Supplier.by_name, :id, :display_name, @supplier&.id),
           include_blank: "All suppliers", class: "field-input" %>
   </div>
   <div>
@@ -42,14 +42,14 @@
             <%= link_to order.number, order, class: "link font-semibold" %>
             <% if order.supplier_ref %><div class="text-sm text-ink-500">Ref <%= order.supplier_ref %></div><% end %>
           </td>
-          <td class="px-4 py-3"><%= order.supplier.name %></td>
+          <td class="px-4 py-3"><%= order.supplier.display_name %></td>
           <td class="px-4 py-3"><%= expected_date(order) %></td>
           <td class="px-4 py-3 text-sm">
             <%= order.lines.map { _1.material.name }.uniq.join(", ").presence || tag.span("No lines yet", class: "badge badge-lemon") %>
           </td>
           <td class="px-4 py-3 text-right tabular-nums"><%= order.lines.any? ? order_quantity(order.total_g) : "—" %></td>
           <td class="px-4 py-3 text-right tabular-nums"><%= order.lines.any? ? money(order.total_cents, order.currency) : "—" %></td>
-          <td class="px-4 py-3"><%= po_status_badge(order) %></td>
+          <td class="px-4 py-3"><%= po_status_badge(order) %><%= po_query_badge if order.query? %></td>
         </tr>
       <% end %>
       <% if @purchase_orders.empty? %><%= render "master_data/empty", message: "No purchase orders match.", colspan: 7 %><% end %>

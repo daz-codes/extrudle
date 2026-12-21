@@ -1,29 +1,45 @@
 <% order = @purchase_order %>
 <% content_for :title, order.number %>
 <% receiving = order.receivable? || order.received? %>
+<% emailing = ApplicationMailer.sending? && PurchaseOrder::Email.sendable?(order) && order.supplier.emails.any? %>
 
 <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
   <div>
     <div class="flex flex-wrap items-center gap-3">
       <h1 class="page-title">Purchase order <%= order.number %></h1>
       <%= po_status_badge(order) %>
+      <%= po_query_badge if order.query? %>
     </div>
     <p class="mt-2 text-ink-600">
-      <%= link_to order.supplier.name, edit_supplier_path(order.supplier), class: "link" %>
+      <%= link_to order.supplier.display_name, edit_supplier_path(order.supplier), class: "link" %>
       <% if order.supplier_ref %> · Ref <%= order.supplier_ref %><% end %>
       <% if order.sent_at && !order.draft? %> · Sent <%= l(order.sent_at, format: "%-d %b %Y") %><% end %>
+      <% if order.raised_by %> · Raised by <%= order.raised_by.name %><% end %>
     </p>
+    <% if order.emailed_at %>
+      <p class="mt-1 text-sm text-ink-600">
+        Emailed to <%= order.emailed_to %> on <%= l(order.emailed_at, format: "%-d %b %Y at %H:%M") %><%= " by #{order.emailed_by.name}" if order.emailed_by %>
+      </p>
+    <% end %>
   </div>
   <div class="flex flex-wrap gap-3">
     <% if order.draft? %>
       <%= link_to "Edit PO", edit_purchase_order_path(order), class: "btn btn-secondary" %>
       <%= link_to "Preview PDF", purchase_order_path(order, format: :pdf), class: "btn btn-secondary", target: "_blank" %>
+      <% if emailing %>
+        <%= button_to "Email to supplier", email_purchase_order_path(order), class: "btn btn-accent",
+              form: { data: { turbo_confirm: "Email #{order.number} to #{order.supplier.emails.to_sentence}? It will be marked as sent, and you'll get a copy." } } %>
+      <% end %>
       <% if order.lines.any? %>
-        <%= button_to "Mark as sent", mark_sent_purchase_order_path(order), method: :patch, class: "btn btn-accent",
-              form: { data: { turbo_confirm: "Mark #{order.number} as sent to #{order.supplier.name}?" } } %>
+        <%= button_to "Mark as sent", mark_sent_purchase_order_path(order), method: :patch, class: "btn #{emailing ? "btn-secondary" : "btn-accent"}",
+              form: { data: { turbo_confirm: "Mark #{order.number} as sent to #{order.supplier.display_name}#{" without emailing it" if emailing}?" } } %>
       <% end %>
     <% else %>
-      <%= link_to "Download PDF", purchase_order_path(order, format: :pdf), class: "btn #{order.sent? ? "btn-accent" : "btn-secondary"}", target: "_blank" %>
+      <%= link_to "Download PDF", purchase_order_path(order, format: :pdf), class: "btn #{order.sent? && !emailing ? "btn-accent" : "btn-secondary"}", target: "_blank" %>
+      <% if emailing %>
+        <%= button_to "Email again", email_purchase_order_path(order), class: "btn btn-secondary",
+              form: { data: { turbo_confirm: "Email #{order.number} to #{order.supplier.emails.to_sentence} again?" } } %>
+      <% end %>
     <% end %>
     <% if order.receivable? %>
       <%= link_to "Receive goods", new_purchase_order_receipt_path(order), class: "btn btn-primary" %>
@@ -53,14 +69,27 @@
 
 <% if order.draft? && order.lines.any? %>
   <p class="mb-6 rounded-md bg-lemon-100 px-4 py-3 text-ink-900">
-    This PO is a draft. Check it with <strong>Preview PDF</strong>, then <strong>Mark as sent</strong> and email the PDF to <%= order.supplier.name %>.
+    This PO is a draft. Check it with <strong>Preview PDF</strong>, then
+    <% if emailing %>
+      <strong>Email to supplier</strong> sends it to <%= order.supplier.emails.to_sentence %> and marks it as sent.
+    <% elsif ApplicationMailer.sending? %>
+      add an email address to <%= link_to order.supplier.display_name, edit_supplier_path(order.supplier), class: "link" %> to email it from here,
+      or <strong>Mark as sent</strong> and email the PDF yourself.
+    <% else %>
+      <strong>Mark as sent</strong> and email the PDF to <%= order.supplier.display_name %>.
+    <% end %>
   </p>
 <% end %>
 
-<div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+<div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
   <section class="card p-5">
     <h2 class="eyebrow">Expected delivery</h2>
     <p class="mt-2 text-xl font-semibold"><%= expected_date(order) %></p>
+  </section>
+  <section class="card p-5">
+    <h2 class="eyebrow">Deliver to</h2>
+    <p class="mt-2 text-xl font-semibold"><%= order.delivery_place[:name] %></p>
+    <p class="text-sm text-ink-600"><%= order.delivery_place[:address].join(", ") %></p>
   </section>
   <section class="card p-5">
     <h2 class="eyebrow">Total weight</h2>
@@ -73,6 +102,10 @@
   <section class="card p-5">
     <h2 class="eyebrow">Incoterm</h2>
     <p class="mt-2 font-mono text-xl font-semibold"><%= order.incoterm || "—" %></p>
+  </section>
+  <section class="card p-5">
+    <h2 class="eyebrow">Payment terms</h2>
+    <p class="mt-2 text-xl font-semibold"><%= order.payment_terms || "—" %></p>
   </section>
 </div>
 
@@ -90,6 +123,7 @@
       <tr>
         <th scope="col" class="px-4 py-3">Material</th>
         <th scope="col" class="px-4 py-3">Category</th>
+        <th scope="col" class="px-4 py-3 text-right">Pallets</th>
         <th scope="col" class="px-4 py-3 text-right">Quantity</th>
         <% if receiving %><th scope="col" class="px-4 py-3 text-right">Received</th><% end %>
         <th scope="col" class="px-4 py-3 text-right">Price / t</th>
@@ -103,6 +137,7 @@
         <tr id="<%= dom_id(line) %>">
           <td class="px-4 py-3 font-semibold"><%= material %></td>
           <td class="px-4 py-3 text-sm"><%= material.material_category.name %></td>
+          <td class="px-4 py-3 text-right tabular-nums"><%= pallets_text(line) || "—" %></td>
           <td class="px-4 py-3 text-right tabular-nums"><%= order_quantity(line.quantity_g) %></td>
           <% if receiving %>
             <td class="px-4 py-3 text-right tabular-nums">
@@ -119,6 +154,7 @@
             <% if order.editable? %>
               <div class="flex justify-end gap-2">
                 <%= link_to "Edit", edit_purchase_order_line_path(order, line), class: "btn btn-secondary", aria: { label: "Edit line for #{material}" } %>
+                <%= link_to "Copy", purchase_order_path(order, copy: line.id, anchor: "add-line-heading"), class: "btn btn-secondary", aria: { label: "Copy line for #{material} into a new line" } %>
                 <%= button_to "Remove", purchase_order_line_path(order, line), method: :delete, class: "btn btn-secondary",
                       form: { data: { turbo_confirm: "Remove #{material} from this PO?" } }, aria: { label: "Remove line for #{material}" } %>
               </div>
@@ -126,12 +162,12 @@
           </td>
         </tr>
       <% end %>
-      <% if order.lines.none? %><%= render "master_data/empty", message: "No lines yet. Add one below.", colspan: 6 %><% end %>
+      <% if order.lines.none? %><%= render "master_data/empty", message: "No lines yet. Add one below.", colspan: 7 %><% end %>
     </tbody>
     <% if order.lines.size > 1 %>
       <tfoot>
         <tr class="border-t border-ink-200 font-semibold">
-          <th scope="row" colspan="2" class="px-4 py-3">Total</th>
+          <th scope="row" colspan="3" class="px-4 py-3">Total</th>
           <td class="px-4 py-3 text-right tabular-nums"><%= order_quantity(order.total_g) %></td>
           <% if receiving %><td class="px-4 py-3 text-right tabular-nums"><%= order_quantity(order.received_g) %></td><% end %>
           <td></td>
@@ -143,9 +179,52 @@
   </table>
 </section>
 
+<% if order.goods_receipts.any? %>
+  <section class="card mb-6 overflow-x-auto" aria-labelledby="deliveries-heading">
+    <h2 id="deliveries-heading" class="section-title px-5 pt-5">Deliveries</h2>
+    <table class="data-table mt-3 w-full text-left">
+      <thead>
+        <tr>
+          <th scope="col" class="px-4 py-3">Received</th>
+          <th scope="col" class="px-4 py-3">Unloaded by</th>
+          <th scope="col" class="px-4 py-3">Material</th>
+          <th scope="col" class="px-4 py-3 text-right">Units</th>
+          <th scope="col" class="px-4 py-3 text-right">Weight</th>
+          <th scope="col" class="px-4 py-3">Matches the PO</th>
+          <th scope="col" class="px-4 py-3">Comments</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% order.goods_receipts.sort_by { [ _1.received_on, _1.id ] }.reverse_each do |receipt| %>
+          <tr id="<%= dom_id(receipt) %>" class="align-top">
+            <td class="px-4 py-3 tabular-nums"><%= l(receipt.received_on, format: "%a %-d %b %Y") %></td>
+            <td class="px-4 py-3"><%= receipt.unloaded_by %></td>
+            <td class="px-4 py-3"><%= receipt.lots.map(&:material).uniq.join(", ") %></td>
+            <td class="px-4 py-3 text-right tabular-nums"><%= receipt.units %></td>
+            <td class="px-4 py-3 text-right tabular-nums"><%= order_quantity(receipt.total_g) %></td>
+            <td class="px-4 py-3">
+              <% if receipt.matches_po %>
+                <%= check_mark("Matches") %>
+              <% elsif receipt.query? %>
+                <%= po_query_badge %>
+                <%= button_to "Clear query", goods_receipt_query_path(receipt), method: :delete, class: "btn btn-secondary mt-2",
+                      form: { data: { turbo_confirm: "Has the delivery on #{l(receipt.received_on, format: "%-d %b")} been sorted out with #{order.supplier.display_name}?" } } %>
+              <% else %>
+                <span class="font-semibold text-bad-700">No</span>
+                <div class="text-sm text-ink-600">Cleared <%= l(receipt.query_cleared_at.to_date, format: "%-d %b") %><%= " by #{receipt.query_cleared_by.name}" if receipt.query_cleared_by %></div>
+              <% end %>
+            </td>
+            <td class="px-4 py-3 whitespace-pre-line"><%= receipt.comments || "—" %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </section>
+<% end %>
+
 <% if @line %>
   <section class="card max-w-3xl p-6" aria-labelledby="add-line-heading">
-    <h2 id="add-line-heading" class="section-title mb-5">Add a line</h2>
+    <h2 id="add-line-heading" class="section-title mb-5"><%= params[:copy].present? && @line.material_id ? "Add a copy of the line" : "Add a line" %></h2>
     <%= render "purchase_order_lines/form", order: order, line: @line %>
   </section>
 <% end %>

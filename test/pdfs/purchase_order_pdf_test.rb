@@ -41,4 +41,18 @@ class PurchaseOrderPdfTest < ActiveSupport::TestCase
     assert_includes text, "Page 1 of 2"
     assert_includes text, "Page 2 of 2"
   end
+
+  test "prints payment terms, who to contact, where to deliver and pallets (Slice 16a)" do
+    order = purchase_orders(:albion_sent)
+    order.update_columns(payment_terms: "30 days end of month", deliver_to: "store", raised_by_id: users(:office).id)
+    order.lines.first.update_columns(pallets: 1, per_pallet_g: 1_100_000)
+    suppliers(:albion).update!(email: "sales@albion.example", second_email: "orders@albion.example")
+    text = pdf_text(order)
+    assert_includes text, "30 days end of month"
+    assert_includes text, "Contact: #{users(:office).name}"
+    assert_includes text, "Off-site store"
+    assert_includes text, "Unit 9, Canal Road"
+    assert_includes text, "1 × 1,100 kg"
+    assert_includes text, "orders@albion.example"
+  end
 end

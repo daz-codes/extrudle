@@ -78,8 +78,11 @@
     <h2 class="section-title mb-4">Goods in on the floor</h2>
     <ol>
       <li>On the <strong>Floor</strong> page, press <strong>Goods in</strong> and choose the delivery that's come in. Deliveries expected first are at the top.</li>
-      <li>Press <strong>Receive goods</strong>. Choose the material, then weigh each bag and enter its weight (press Enter for the next bag). Add the supplier's batch and the first bag number, and press <strong>Receive goods</strong>.</li>
-      <li>Press <strong>Print labels</strong> and stick one on each bag.</li>
+      <li>Press <strong>Receive goods</strong>. Choose the material, then weigh each bag and enter its weight (press Enter for the next bag).</li>
+      <li>Under <strong>Check the delivery</strong>, compare what's still due with what you've entered. Choose who unloaded it, and answer <strong>Do the units and weight match the purchase order?</strong> If it's <strong>No</strong>, say what's different in <strong>Comments</strong>: the person who raised the order gets an email.</li>
+      <li>Add the supplier's batch and the first bag number, and press <strong>Receive goods</strong>.</li>
+      <li>Press <strong>Print labels</strong>. Each bag gets two labels, one for each side.</li>
+      <li>Lost or damaged a label? Press <strong>Reprint</strong> next to the bag on the delivery's page, or <strong>Reprint a label</strong> on the Floor page and scan the bag's other label or type its lot code (the number on its own will do). On the label sheet, <strong>Start at label</strong> lets you use up a sheet that's partly used.</li>
       <li>Not on the list? The office hasn't sent that purchase order yet, so ask them.</li>
     </ol>
   </section>
@@ -153,9 +156,10 @@
     <section id="purchasing" class="card scroll-mt-6 p-6">
       <h2 class="section-title mb-4">Buy material</h2>
       <ol>
-        <li><strong>Purchasing</strong> › <strong>New purchase order</strong>: choose the supplier, then add lines of material, quantity and price per tonne.</li>
-        <li>Press <strong>Download PDF</strong> and email it to the supplier, then press <strong>Mark as sent</strong>.</li>
+        <li><strong>Purchasing</strong> › <strong>New purchase order</strong>: choose the supplier and where it's delivered, then add lines of material, quantity and price per tonne. Buying by the pallet? Fill in the pallets and the weight per pallet, and the total works itself out. <strong>Copy</strong> starts a new line like an existing one.</li>
+        <li>Press <strong>Email to supplier</strong>: the PDF goes to the supplier's email addresses with a copy to you, replies come back to you, and the PO is marked as sent. <strong>Email again</strong> re-sends it. If a supplier has no email address, <strong>Download PDF</strong>, email it yourself and press <strong>Mark as sent</strong>.</li>
         <li>To change a sent PO, press <strong>Back to draft</strong>, change it and send it again.</li>
+        <li>A delivery that didn't match shows <strong>Query</strong> on the PO, with what the person unloading said under <strong>Deliveries</strong>. Once it's sorted out with the supplier, press <strong>Clear query</strong>.</li>
       </ol>
     </section>
 
@@ -163,7 +167,7 @@
       <h2 class="section-title mb-4">Goods in and stock</h2>
       <ol>
         <li>When a delivery arrives, open its PO and press <strong>Receive goods</strong> (operators can do this from <strong>Goods in</strong> on the Floor page). Weigh each bag and enter its weight, one row per bag, then the supplier's batch and the first bag number.</li>
-        <li>Print the labels and stick one on each bag. The QR code is the lot code the floor scans.</li>
+        <li>Print the labels: two for each bag, one on each side. The QR code is the lot code the floor scans. Change <strong>Labels per bag</strong> on the label sheet for one, and <strong>Start at label</strong> to use up a part-used sheet.</li>
         <li>Stock without a PO (regrind, or the go-live count) goes in from <strong>Stock</strong> › <strong>Add stock without a PO</strong>.</li>
         <li>Move bags between on site and storage from the lot's page. Reweighed a bag? Use <strong>Adjust weight</strong> with a reason.</li>
         <li><strong>Stock</strong> › <strong>Bags on the lines</strong> shows what's feeding each line, empty bags waiting for a log to finish, and each bag's variance.</li>

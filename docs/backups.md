@@ -1,7 +1,7 @@
 # Backups
 
 Extrudle's data is one SQLite database, `storage/production.sqlite3`, on the
-server's `extrudle_storage` volume. On the real deploy, [Litestream](https://litestream.io)
+server's `extrudle_storage` volume. [Litestream](https://litestream.io)
 streams every change to a Cloudflare R2 bucket within seconds. Any moment in
 the last 30 days can be restored.
 
@@ -10,7 +10,7 @@ The queue, cache and cable databases aren't backed up: they rebuild themselves.
 ## How it runs
 
 - The Docker image includes Litestream 0.3.13 (`Dockerfile`).
-- `bin/docker-entrypoint` runs only when `LITESTREAM_BUCKET` is set, which is the real deploy (`config/deploy.yml`). It:
+- `bin/docker-entrypoint` uses it when `LITESTREAM_BUCKET` is set, which `config/deploy.yml` passes on only when you deploy with `LITESTREAM_BUCKET` set in the shell. **Backups are off on stu.daz.codes until R2 is set up** (Daz, 21 Dec 2026). It:
   1. restores the database from R2 if there isn't one yet (a new server, or a lost volume)
   2. runs `db:prepare`
   3. runs the app under `litestream replicate`, which streams every change and passes stop signals on to the app
@@ -26,14 +26,14 @@ The queue, cache and cable databases aren't backed up: they rebuild themselves.
 1. In Cloudflare, go to **R2** and create a bucket called `extrudle-backups`. Keep it private.
 2. Under **R2 › Manage API tokens**, create a token with **Object Read & Write** on that bucket only. Note the access key ID and secret.
 3. Note the account's S3 endpoint: `https://<account id>.r2.cloudflarestorage.com`.
-4. Put these in the shell you deploy from, or in your password manager:
-   ```sh
-   export LITESTREAM_ACCESS_KEY_ID=...
-   export LITESTREAM_SECRET_ACCESS_KEY=...
-   export LITESTREAM_ENDPOINT=https://<account id>.r2.cloudflarestorage.com
-   # export LITESTREAM_BUCKET=extrudle-backups   # the default
+4. Add them to Rails credentials (`bin/rails credentials:edit`). `.kamal/secrets` reads them from there on every deploy:
+   ```yaml
+   litestream:
+     access_key_id: ...
+     secret_access_key: ...
+     endpoint: https://<account id>.r2.cloudflarestorage.com
    ```
-5. Deploy with `DEPLOY_HOST` set, so it's the real deploy rather than the preview (see `config/deploy.yml`).
+5. Deploy with the bucket name: `LITESTREAM_BUCKET=extrudle-backups bin/kamal deploy`. To stop having to type it, make it the default in `config/deploy.yml` (`backups = true` and `LITESTREAM_BUCKET: extrudle-backups`). Deploying without it turns backups off again.
 6. Check **Users › Backups** after a few minutes and press **Check now**.
 
 ## Restoring

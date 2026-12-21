@@ -113,4 +113,64 @@ class PurchaseOrdersControllerTest < ActionDispatch::IntegrationTest
     get purchase_order_path(purchase_orders(:albion_sent), format: :pdf)
     assert_match "PO-00002.pdf", response.headers["Content-Disposition"]
   end
+
+  test "a new PO records who raised it, and takes delivery place and payment terms (Slice 16a)" do
+    suppliers(:pacific).update!(payment_terms: "60 days")
+    post purchase_orders_path, params: { purchase_order: { supplier_id: suppliers(:pacific).id, expected_on: Date.current + 20, deliver_to: "store" } }
+    order = PurchaseOrder.order(:id).last
+    assert_equal [ users(:office), "store", "60 days" ], [ order.raised_by, order.deliver_to, order.payment_terms ]
+
+    patch purchase_order_path(order), params: { purchase_order: { payment_terms: "Cash with order", deliver_to: "site" } }
+    assert_equal [ "Cash with order", "site" ], [ order.reload.payment_terms, order.deliver_to ]
+
+    get purchase_order_path(order)
+    assert_select "section", text: /Payment terms\s+Cash with order/
+    assert_select "p", text: /Raised by #{users(:office).name}/
+  end
+
+  test "add a line by the pallet, then copy it (Slice 16a)" do
+    order = purchase_orders(:pacific_draft)
+    post purchase_order_lines_path(order), params: { purchase_order_line: {
+      material_id: materials(:jade).id, pallets: "20", per_pallet_kg: "1,100", quantity: "", price_per_tonne: "1,240" } }
+    line = order.lines.order(:id).last
+    assert_equal [ 20, 1_100_000, 22_000_000 ], [ line.pallets, line.per_pallet_g, line.quantity_g ]
+
+    get purchase_order_path(order)
+    assert_select "#purchase_order_line_#{line.id} td", text: "20 × 1,100 kg"
+    assert_select "a[href=?]", purchase_order_path(order, copy: line.id, anchor: "add-line-heading"), text: "Copy"
+
+    get purchase_order_path(order, copy: line.id)
+    assert_select "h2#add-line-heading", text: "Add a copy of the line"
+    assert_select "input[name='purchase_order_line[pallets]'][value='20']"
+    assert_select "input[name='purchase_order_line[per_pallet_kg]'][value='1100']"
+    assert_select "select[name='purchase_order_line[material_id]'] option[selected][value='#{materials(:jade).id}']"
+  end
+
+  test "email a draft to the supplier from its page (Slice 16b)" do
+    order = purchase_orders(:pacific_draft)
+    get purchase_order_path(order)
+    assert_select "button", text: "Email to supplier", count: 0 # no email address yet
+    assert_select "p", /add an email address to Pacific Resin Exports/
+
+    suppliers(:pacific).update!(email: "sales@pacific.example", second_email: "orders@pacific.example")
+    get purchase_order_path(order)
+    assert_select "form[action=?] button", email_purchase_order_path(order), text: "Email to supplier"
+
+    assert_emails 1 do
+      post email_purchase_order_path(order)
+    end
+    assert_redirected_to purchase_order_path(order)
+    assert_equal "PO-00001 was emailed to sales@pacific.example and orders@pacific.example, with a copy to you. It's marked as sent.", flash[:notice]
+    assert order.reload.sent?
+
+    follow_redirect!
+    assert_select "p", /Emailed to sales@pacific.example, orders@pacific.example on .* by #{users(:office).name}/
+    assert_select "form[action=?] button", email_purchase_order_path(order), text: "Email again"
+  end
+
+  test "a PO that can't be emailed says why" do
+    post email_purchase_order_path(purchase_orders(:pacific_draft))
+    assert_redirected_to purchase_order_path(purchase_orders(:pacific_draft))
+    assert_match "has no email address", flash[:alert]
+  end
 end

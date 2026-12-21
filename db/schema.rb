@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_180000) do
   create_table "backup_checks", force: :cascade do |t|
     t.boolean "ok", null: false
     t.text "message", null: false
@@ -125,6 +125,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_090000) do
     t.index ["user_id"], name: "index_floor_swaps_on_user_id"
   end
 
+  create_table "goods_receipts", force: :cascade do |t|
+    t.integer "purchase_order_id", null: false
+    t.date "received_on", null: false
+    t.string "unloaded_by", null: false
+    t.boolean "matches_po", null: false
+    t.text "comments"
+    t.integer "user_id"
+    t.datetime "query_cleared_at"
+    t.integer "query_cleared_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["purchase_order_id"], name: "index_goods_receipts_on_purchase_order_id"
+    t.index ["query_cleared_by_id"], name: "index_goods_receipts_on_query_cleared_by_id"
+    t.index ["user_id"], name: "index_goods_receipts_on_user_id"
+  end
+
   create_table "line_rates", force: :cascade do |t|
     t.integer "line_id", null: false
     t.integer "product_spec_id", null: false
@@ -167,7 +183,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_090000) do
     t.datetime "updated_at", null: false
     t.datetime "emptied_at"
     t.datetime "reconciled_at"
+    t.integer "goods_receipt_id"
     t.index ["code"], name: "index_lots_on_code", unique: true
+    t.index ["goods_receipt_id"], name: "index_lots_on_goods_receipt_id"
     t.index ["material_id", "location"], name: "index_lots_on_material_id_and_location"
     t.index ["material_id"], name: "index_lots_on_material_id"
     t.index ["purchase_order_line_id"], name: "index_lots_on_purchase_order_line_id"
@@ -351,8 +369,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_090000) do
     t.integer "price_per_tonne_mills", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "pallets"
+    t.integer "per_pallet_g"
     t.index ["material_id"], name: "index_purchase_order_lines_on_material_id"
     t.index ["purchase_order_id"], name: "index_purchase_order_lines_on_purchase_order_id"
+    t.check_constraint "pallets IS NULL OR pallets > 0", name: "purchase_order_lines_pallets_positive"
+    t.check_constraint "per_pallet_g IS NULL OR per_pallet_g > 0", name: "purchase_order_lines_per_pallet_positive"
     t.check_constraint "price_per_tonne_mills >= 0", name: "purchase_order_lines_price_non_negative"
     t.check_constraint "quantity_g > 0", name: "purchase_order_lines_quantity_positive"
   end
@@ -370,7 +392,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_090000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "closed_short_at"
+    t.string "payment_terms"
+    t.string "deliver_to", default: "site", null: false
+    t.integer "raised_by_id"
+    t.datetime "emailed_at"
+    t.string "emailed_to"
+    t.integer "emailed_by_id"
+    t.index ["emailed_by_id"], name: "index_purchase_orders_on_emailed_by_id"
     t.index ["number"], name: "index_purchase_orders_on_number", unique: true
+    t.index ["raised_by_id"], name: "index_purchase_orders_on_raised_by_id"
     t.index ["status", "expected_on"], name: "index_purchase_orders_on_status_and_expected_on"
     t.index ["supplier_id"], name: "index_purchase_orders_on_supplier_id"
   end
@@ -540,6 +570,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_090000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "sage_account_ref"
+    t.string "known_as"
+    t.string "second_email"
+    t.string "payment_terms"
     t.index ["name"], name: "index_suppliers_on_name", unique: true
   end
 
@@ -568,8 +601,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_090000) do
   add_foreign_key "floor_swaps", "lines"
   add_foreign_key "floor_swaps", "schedule_blocks", on_delete: :nullify
   add_foreign_key "floor_swaps", "users"
+  add_foreign_key "goods_receipts", "purchase_orders"
+  add_foreign_key "goods_receipts", "users"
+  add_foreign_key "goods_receipts", "users", column: "query_cleared_by_id"
   add_foreign_key "line_rates", "lines"
   add_foreign_key "line_rates", "product_specs"
+  add_foreign_key "lots", "goods_receipts"
   add_foreign_key "lots", "materials"
   add_foreign_key "lots", "purchase_order_lines"
   add_foreign_key "material_loads", "lots"
@@ -593,6 +630,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_090000) do
   add_foreign_key "purchase_order_lines", "materials"
   add_foreign_key "purchase_order_lines", "purchase_orders"
   add_foreign_key "purchase_orders", "suppliers"
+  add_foreign_key "purchase_orders", "users", column: "emailed_by_id"
+  add_foreign_key "purchase_orders", "users", column: "raised_by_id"
   add_foreign_key "reels", "production_runs"
   add_foreign_key "reels", "users"
   add_foreign_key "run_checks", "production_runs"

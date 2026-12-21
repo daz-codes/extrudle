@@ -41,9 +41,13 @@ Rails.application.routes.draw do
     resources :lines, controller: "sales_order_lines", only: %i[ create edit update destroy ]
   end
 
+  resources :goods_receipts, only: [] do
+    resource :query, only: :destroy, controller: "goods_receipt_queries"
+  end
   resources :purchase_orders, path: "purchasing", except: :destroy do
     member do
       patch :mark_sent
+      post :email
       patch :back_to_draft
       patch :cancel
       patch :reopen
@@ -105,6 +109,8 @@ Rails.application.routes.draw do
   get "floor" => "floor#show", as: :floor_root
   namespace :floor do
     resources :deliveries, only: %i[ index show ]
+    # Reprint a bag's label by typing or scanning its code (Slice 16d).
+    resource :labels, only: :show
     # The next few days of each line's plan; the floor can swap jobs (Daz, 4 Dec 2026).
     resource :plan, only: :show do
       patch "blocks/:id/move", action: :move, as: :move

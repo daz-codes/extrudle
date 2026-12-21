@@ -2,6 +2,7 @@
 # Its weight is the sum of its stock movements and is never edited directly:
 # change it through Stock::Receipt, Stock::Transfer and Stock::Adjustment.
 class Lot < ApplicationRecord
+  belongs_to :goods_receipt, optional: true
   CODE_PREFIX = "L" # L-2026-000123. Working assumption, see PLAN.md §11 Q30.
 
   LOCATIONS = {
@@ -43,6 +44,17 @@ class Lot < ApplicationRecord
     start = prefix.length + 1
     last = where("code LIKE ?", "#{prefix}%").pick(Arel.sql(sanitize_sql_array([ "MAX(CAST(SUBSTR(code, ?) AS INTEGER))", start ]))).to_i
     (1..count).map { |n| format("%s%06d", prefix, last + n) }
+  end
+
+  # The lot a typed or scanned code means (Slice 16d): the full code in any
+  # case ("l-2026-000004"), or just its number ("4", "000004"), the latest
+  # year's first.
+  def self.lookup(text)
+    text = text.to_s.strip.upcase
+    return if text.blank?
+
+    find_by(code: text) ||
+      (where("code LIKE ?", "#{CODE_PREFIX}-%-#{format("%06d", text.to_i)}").order(code: :desc).first if text.match?(/\A\d{1,6}\z/) && text.to_i.positive?)
   end
 
   def self.location_label(location) = LOCATIONS.fetch(location.to_s)

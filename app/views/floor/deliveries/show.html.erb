@@ -1,6 +1,7 @@
 <% content_for :title, "Goods in: #{@purchase_order.number}" %>
 
-<h1 class="page-title mb-2"><%= @purchase_order.supplier.name %></h1>
+<h1 class="page-title mb-2"><%= @purchase_order.supplier.known_as || @purchase_order.supplier.name %></h1>
+<% if @purchase_order.supplier.known_as %><p class="mb-1 text-xl text-ink-700"><%= @purchase_order.supplier.name %></p><% end %>
 <p class="mb-6 font-mono tabular-nums text-ink-700">
   <%= @purchase_order.number %><%= " · #{@purchase_order.supplier_ref}" if @purchase_order.supplier_ref %> ·
   expected <%= l(@purchase_order.expected_on, format: "%a %-d %b") %>
@@ -30,6 +31,7 @@
             <th scope="col" class="px-4 py-3">Material</th>
             <th scope="col" class="px-4 py-3">Supplier batch</th>
             <th scope="col" class="px-4 py-3 text-right">Weight</th>
+            <th scope="col" class="px-4 py-3"><span class="sr-only">Reprint</span></th>
           </tr>
         </thead>
         <tbody>
@@ -41,6 +43,9 @@
               <td class="px-4 py-3"><%= lot.material %></td>
               <td class="px-4 py-3"><%= lot.supplier_lot_ref || "—" %></td>
               <td class="px-4 py-3 text-right tabular-nums"><%= Weight.format_kg(lot.initial_g) %></td>
+              <td class="px-4 py-3 text-right">
+                <%= link_to labels_lots_path(ids: [ lot.id ], copies: 1), class: "btn btn-secondary", target: "_blank" do %>Reprint<span class="sr-only"> <%= lot.code %></span><% end %>
+              </td>
             </tr>
           <% end %>
         </tbody>
@@ -49,4 +54,7 @@
   </section>
 <% end %>
 
-<%= link_to "All deliveries", floor_deliveries_path, class: "btn btn-secondary mt-8 min-h-16 w-full sm:w-auto" %>
+<div class="mt-8 flex flex-wrap gap-4">
+  <%= link_to "All deliveries", floor_deliveries_path, class: "btn btn-secondary min-h-16 w-full sm:w-auto" %>
+  <%= link_to "Reprint a label", floor_labels_path, class: "btn btn-secondary min-h-16 w-full sm:w-auto" %>
+</div>
