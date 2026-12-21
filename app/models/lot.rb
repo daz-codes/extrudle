@@ -46,6 +46,17 @@ class Lot < ApplicationRecord
     (1..count).map { |n| format("%s%06d", prefix, last + n) }
   end
 
+  # The lot a typed or scanned code means (Slice 16d): the full code in any
+  # case ("l-2026-000004"), or just its number ("4", "000004"), the latest
+  # year's first.
+  def self.lookup(text)
+    text = text.to_s.strip.upcase
+    return if text.blank?
+
+    find_by(code: text) ||
+      (where("code LIKE ?", "#{CODE_PREFIX}-%-#{format("%06d", text.to_i)}").order(code: :desc).first if text.match?(/\A\d{1,6}\z/) && text.to_i.positive?)
+  end
+
   def self.location_label(location) = LOCATIONS.fetch(location.to_s)
 
   # The current weight in grams.

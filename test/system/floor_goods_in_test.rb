@@ -27,5 +27,12 @@ class FloorGoodsInTest < ApplicationSystemTestCase
       assert_link "Print labels"
     end
     assert_text "1,100 kg of 1,100 kg in"
+
+    click_on "Reprint a label"
+    fill_in "Lot code", with: codes.last.downcase
+    click_on "Find bag"
+    assert_text "Bag\n940"
+    assert_link "Print 1 label"
+    assert_link "Print 2 labels"
   end
 end

@@ -19,7 +19,7 @@ class StockTest < ApplicationSystemTestCase
     click_on "Receive goods"
 
     assert_text "Received 2 bags of JADE as L-2026-000004 to L-2026-000005"
-    assert_link "Print 2 labels"
+    assert_link "Print 4 labels" # two per bag (Q118)
     click_on "L-2026-000005"
 
     assert_text "Bag 940"

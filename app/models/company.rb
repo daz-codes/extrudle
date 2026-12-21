@@ -20,6 +20,12 @@ module Company
     }
   end
 
+  # How many labels to print for each bag at goods in (Slice 16d, Q118): one
+  # for each side of the bag, the same label twice.
+  def labels_per_bag = Integer(details[:labels_per_bag] || 1).clamp(1, LABELS_PER_SHEET)
+
+  LABELS_PER_SHEET = 8
+
   def contact_lines
     [ details[:phone], details[:email] ].compact_blank
   end

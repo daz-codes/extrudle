@@ -12,6 +12,20 @@ class LotTest < ActiveSupport::TestCase
     assert_equal %w[ L-2026-000001 L-2026-000002 ], Lot.in_stock.by_code.pluck(:code)
   end
 
+  test "lookup finds a lot by its code in any case, or by its number alone (Slice 16d)" do
+    jade = lots(:jade_opening) # L-2026-000001
+    assert_equal jade, Lot.lookup(" l-2026-000001 ")
+    assert_equal jade, Lot.lookup("1")
+    assert_equal jade, Lot.lookup("000001")
+    assert_nil Lot.lookup("")
+    assert_nil Lot.lookup("0")
+    assert_nil Lot.lookup("999")
+    assert_nil Lot.lookup("L-2026-9")
+
+    newer = jade.dup.tap { _1.update!(code: "L-2027-000001") }
+    assert_equal newer, Lot.lookup("1"), "the latest year's first"
+  end
+
   test "codes count up within the year" do
     assert_equal %w[ L-2026-000004 L-2026-000005 ], Lot.next_codes(2, year: 2026)
     assert_equal %w[ L-2027-000001 ], Lot.next_codes(1, year: 2027)

@@ -44,7 +44,7 @@ class StockControllerTest < ActionDispatch::IntegrationTest
     assert_equal users(:office), StockMovement.last.user
 
     follow_redirect!
-    assert_select "a", text: "Print 2 labels"
+    assert_select "a", text: "Print 4 labels" # two per bag (Q118)
   end
 
   test "invalid goods in re-renders with errors" do
@@ -142,15 +142,32 @@ class StockControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
   end
 
-  test "label sheet has a QR code per lot" do
+  test "label sheet has two QR labels per lot (Q118)" do
     get labels_lots_path
     assert_response :success
-    assert_select "article.lot-label", 2
-    assert_select "article#label_lot_#{lots(:jade_opening).id} svg"
-    assert_select "article#label_lot_#{lots(:jade_opening).id}", /CZ302-26-001/
+    assert_select "article.lot-label", 4
+    assert_select "article[data-lot='#{lots(:jade_opening).id}']", 2
+    assert_select "article[data-lot='#{lots(:jade_opening).id}'] svg", 2
+    assert_select "article[data-lot='#{lots(:jade_opening).id}']", /CZ302-26-001/
+    assert_select ".print-toolbar", /4 labels.*for 2 bags/m
 
     get labels_lots_path(ids: [ lots(:jade_used_up).id ])
-    assert_select "article.lot-label", 1
+    assert_select "article.lot-label", 2
+  end
+
+  test "label sheet can print one copy and start part way down a used sheet (Slice 16d)" do
+    lot = lots(:jade_opening)
+    get labels_lots_path(ids: [ lot.id ], copies: 1, skip: 5)
+    assert_select ".lot-sheet > *", 6
+    assert_select ".lot-sheet > .lot-label-skipped", 5
+    assert_select ".lot-sheet > :last-child[data-lot='#{lot.id}']"
+    assert_select "select#copies option[selected]", text: "1"
+    assert_select "select#skip option[selected]", text: "6"
+    assert_select "form input[type=hidden][name='ids[]'][value='#{lot.id}']"
+
+    get labels_lots_path(ids: [ lot.id ], copies: 99, skip: 99)
+    assert_select ".lot-sheet", 2 # 7 skipped, then 8 copies
+    assert_select "article.lot-label", 8
   end
 
   test "a delivery that doesn't match needs comments, then shows as a query until it's cleared (Slice 16c)" do

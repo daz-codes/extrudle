@@ -52,6 +52,7 @@ class Floor::DeliveriesControllerTest < ActionDispatch::IntegrationTest
     lots = Lot.where(purchase_order_line: line).by_code
     assert_select "section[aria-labelledby=received_today] tbody tr", count: 2
     assert_select "a[href=?]", labels_lots_path(ids: lots.map(&:id)), text: "Print labels"
+    assert_select "a[href=?]", labels_lots_path(ids: [ lots.first.id ], copies: 1), text: "Reprint #{lots.first.code}"
     assert_select "p", /received, so nothing more can be received/
 
     get labels_lots_path(ids: lots.map(&:id))

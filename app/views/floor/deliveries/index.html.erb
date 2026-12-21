@@ -25,4 +25,7 @@
   <p class="card p-5 text-ink-700">No deliveries are expected. Ask the office to send the purchase order first.</p>
 <% end %>
 
-<%= link_to "Back to the floor", floor_root_path, class: "btn btn-secondary mt-8 min-h-16 w-full sm:w-auto" %>
+<div class="mt-8 flex flex-wrap gap-4">
+  <%= link_to "Back to the floor", floor_root_path, class: "btn btn-secondary min-h-16 w-full sm:w-auto" %>
+  <%= link_to "Reprint a label", floor_labels_path, class: "btn btn-secondary min-h-16 w-full sm:w-auto" %>
+</div>
