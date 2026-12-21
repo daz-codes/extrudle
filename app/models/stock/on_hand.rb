@@ -6,7 +6,9 @@ class Stock::OnHand
     def empty? = total_g.zero? && on_order_g.zero?
   end
 
-  Group = Data.define(:category, :rows) do
+  # One of the three lists (MaterialCategory::KINDS), materials in Stu's order.
+  Group = Data.define(:kind, :rows) do
+    def heading = MaterialCategory.kind_label(kind)
     def total_g = rows.sum(&:total_g)
     def on_order_g = rows.sum(&:on_order_g)
     def by_location(location) = rows.sum { _1.by_location.fetch(location, 0) }
@@ -18,9 +20,10 @@ class Stock::OnHand
         Row.new(material:, by_location: totals.fetch(material.id, {}), lots: lot_counts.fetch(material.id, 0), on_order_g: on_order.fetch(material.id, 0))
       end
       rows.reject { _1.empty? && !_1.material.active? }
-          .group_by { _1.material.material_category }
-          .sort_by { |category, _| [ MaterialCategory::KINDS.keys.index(category.kind), category.position, category.name ] }
-          .map { |category, category_rows| Group.new(category:, rows: category_rows) }
+          .sort_by { |row| category = row.material.material_category; [ category.position, category.name, row.material.name ] }
+          .group_by { _1.material.material_category.kind }
+          .sort_by { |kind, _| MaterialCategory::KINDS.keys.index(kind) }
+          .map { |kind, kind_rows| Group.new(kind:, rows: kind_rows) }
     end
   end
 

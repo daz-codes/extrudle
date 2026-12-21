@@ -3,14 +3,14 @@ module MasterDataHelper
     [ "Specs", :product_specs ],
     [ "Customers", :customers ],
     [ "Suppliers", :suppliers ],
-    [ "Materials", :materials ],
-    [ "Categories", :material_categories ],
+    # Stu's list has no sub categories, so the categories are the materials (21 Dec 2026).
+    [ "Materials", :material_categories ],
     [ "Lines", :lines ],
     [ "Import", :imports ]
   ].freeze
 
   def master_data_page?
-    controller_name == "master_data" || MASTER_DATA_SECTIONS.any? { |_, name| name.to_s == controller_name } || controller_name.in?(%w[ line_rates delivery_sites ])
+    controller_name == "master_data" || MASTER_DATA_SECTIONS.any? { |_, name| name.to_s == controller_name } || controller_name.in?(%w[ line_rates delivery_sites materials ])
   end
 
   def micron(value)

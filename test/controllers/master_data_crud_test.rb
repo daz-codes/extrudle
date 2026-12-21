@@ -21,7 +21,7 @@ class MasterDataCrudTest < ActionDispatch::IntegrationTest
   end
 
   test "material categories: create and update" do
-    assert_difference "MaterialCategory.count" do
+    assert_difference [ "MaterialCategory.count", "Material.count" ] do
       post material_categories_path, params: { material_category: { name: "Colour", position: 6 } }
     end
     patch material_category_path(material_categories(:virgin)), params: { material_category: { description: "Main-Ex" } }

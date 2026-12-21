@@ -29,16 +29,16 @@ module PurchaseOrdersHelper
   # Materials a PO line can use: the supplier's own materials first, then any
   # other bought-in material (Working assumption, see PLAN.md §11 Q23).
   def material_options_for(order, selected_id = nil)
-    scope = Material.purchased.active.or(Material.where(id: selected_id)).includes(:supplier).by_name
-    own, other = scope.partition { _1.supplier_id == order.supplier_id }
-    groups = []
-    groups << [ "#{order.supplier.display_name} materials", own.map { [ _1.to_s, _1.id ] } ] if own.any?
-    groups << [ "Other materials", other.map { [ material_option_label(_1), _1.id ] } ] if other.any?
+    scope = Material.purchased.active.or(Material.where(id: selected_id)).includes(:supplier, :material_category).ordered
+    groups = scope.group_by { _1.material_category.kind }.map do |kind, materials|
+      [ MaterialCategory.kind_label(kind), materials.map { [ material_option_label(_1, order), _1.id ] } ]
+    end
     grouped_options_for_select(groups, selected_id)
   end
 
-  def material_option_label(material)
-    [ material.to_s, material.supplier&.display_name ].compact.join(" · ")
+  # A material tied to another supplier says whose it is.
+  def material_option_label(material, order = nil)
+    [ material.to_s, (material.supplier.display_name if material.supplier && material.supplier_id != order&.supplier_id) ].compact.join(" · ")
   end
 
   def incoterm_options

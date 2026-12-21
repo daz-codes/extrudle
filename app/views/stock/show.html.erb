@@ -36,7 +36,7 @@
     <% @report.groups.each do |group| %>
       <tbody>
         <tr class="bg-ink-50">
-          <th scope="rowgroup" colspan="2" class="px-4 py-2 font-semibold text-ink-900"><%= group.category.name %></th>
+          <th scope="rowgroup" colspan="2" class="px-4 py-2 font-semibold text-ink-900"><%= group.heading %></th>
           <% locations.each_key do |location| %>
             <td class="px-4 py-2 text-right font-semibold tabular-nums"><%= stock_weight(group.by_location(location), blank: "") %></td>
           <% end %>

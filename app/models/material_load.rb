@@ -39,7 +39,7 @@ class MaterialLoad < ApplicationRecord
   def self.feed_for(material)
     return if material.nil?
     return "additives" if material.material_category.additive?
-    return "regrind" if material.internal?
+    return "regrind" if material.internal? || [ material.name, material.material_category.name ].any? { _1.match?(/regrind/i) }
     return "pcw" if material.recycled?
 
     [ material.name, material.material_category.name ].any? { _1.match?(/cap|co-?ex/i) } ? "virgin_coex" : "virgin_mainex"

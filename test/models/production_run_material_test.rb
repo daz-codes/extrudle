@@ -21,6 +21,8 @@ class ProductionRunMaterialTest < ActiveSupport::TestCase
 
   test "usual feeds come from the material" do
     assert_equal "regrind", MaterialLoad.feed_for(materials(:regrind))
+    preform = MaterialCategory.create!(name: "Preform Regrind", kind: "feedstock", position: 9).material
+    assert_equal "regrind", MaterialLoad.feed_for(preform), "bought regrind goes on the regrind feed too"
     assert_equal "pcw", MaterialLoad.feed_for(pcw_flake)
     assert_equal "virgin_coex", MaterialLoad.feed_for(capping_polymer)
     assert_equal "virgin_mainex", MaterialLoad.feed_for(materials(:jade))

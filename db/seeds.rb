@@ -12,7 +12,7 @@ demo_in_production = Rails.env.production? && ENV["DEMO_SEEDS"] == "true"
 # database, so materials can be imported at go-live).
 # Extruder feed stock, laminates and additives (PLAN.md §11 Q99), named as on
 # the production manager's PO template (21 Dec 2026), plus Misc regrind and
-# Antifog. Admins can change the list under Master data › Material categories.
+# Antifog. Admins can change the list under Master data › Materials; each one is a material (no sub categories).
 STANDARD_CATEGORIES = [
   [ "Virgin Polymer", "feedstock", "Main-Ex and Co-Ex virgin resin" ],
   [ "rPET Pellet", "feedstock", "Post-consumer pellet" ],
@@ -132,24 +132,9 @@ end
 
 # --- Material categories and materials ---------------------------------------
 categories = seed_categories
-
-[
-  [ "JADE", "CZ-302", "Virgin Polymer", "Pacific Resin Exports", "virgin", "purchased" ],
-  [ "Albion Clear", "AC-80", "Virgin Polymer", "Albion Polymers", "virgin", "purchased" ],
-  [ "Baltic Virgin", "BV-76", "Virgin Polymer", "Baltic Resin Trading", "virgin", "purchased" ],
-  [ "EuroCap Co-Ex", "EC-200", "Virgin Polymer", "EuroCap Polymers BV", "virgin", "purchased" ],
-  [ "Clear PCW flake", "Hot-washed", "rPET Flake", "Circular Flake Co", "recycled", "purchased" ],
-  [ "Iberia PCW flake", "Grade A", "rPET Flake", "Iberia Recycling SL", "recycled", "purchased" ],
-  [ "Regrind chip", nil, "Tray / Trim Regrind", nil, "recycled", "internal" ],
-  [ "Silicone masterbatch", "SM-10", "Silicone Antiblock", "Midlands Masterbatch", "virgin", "purchased" ],
-  [ "Antifog masterbatch", "AF-2", "Antifog", "Midlands Masterbatch", "virgin", "purchased" ],
-  [ "Silicone emulsion", "SE-35", "Silicone Emulsion", "Silcoat Chemicals", "virgin", "purchased" ]
-].each do |name, grade, category, supplier, origin, source|
-  Material.find_or_create_by!(name: name) do |material|
-    material.assign_attributes(grade:, material_category: categories.fetch(category),
-                               supplier: supplier && suppliers.fetch(supplier), origin:, source:)
-  end
-end
+# Stu's list has no sub categories (21 Dec 2026): each category is one material
+# of the same name, made with the category (MaterialCategory#material).
+material = ->(name) { categories.fetch(name).material || raise("no material for #{name}") }
 
 # --- Product specs and line rates --------------------------------------------
 # [code, customer, width mm, micron, silicone, silicone %, antiblock %, PE, D1 kg/h, D2 kg/h, extras]
@@ -224,37 +209,37 @@ end
 # and a cancelled one to show.
 [
   # [supplier, days from today, status, supplier ref, [[material, kg, price per tonne, pallets × kg], ...]]
-  [ "Pacific Resin Exports", 21, "sent", "PRE-Q-2291", [ [ "JADE", "44,000", "1,240.00", [ 40, "1,100" ] ] ] ],
-  [ "EuroCap Polymers BV", -1, "sent", "OC-55102", [ [ "EuroCap Co-Ex", "11,000", "1,610.00" ] ] ],
-  [ "Circular Flake Co", 6, "sent", nil, [ [ "Clear PCW flake", "20,000", "720.00" ] ] ],
-  [ "Midlands Masterbatch", 9, "draft", nil, [ [ "Silicone masterbatch", "1,000", "2,950.00" ], [ "Antifog masterbatch", "250", "3,400.00" ] ] ],
-  [ "Iberia Recycling SL", 14, "cancelled", "IR-0419", [ [ "Iberia PCW flake", "22,000", "690.00" ] ] ]
+  [ "Pacific Resin Exports", 21, "sent", "PRE-Q-2291", [ [ "Virgin Polymer", "44,000", "1,240.00", [ 40, "1,100" ] ] ] ],
+  [ "EuroCap Polymers BV", -1, "sent", "OC-55102", [ [ "Virgin Polymer", "11,000", "1,610.00" ] ] ],
+  [ "Circular Flake Co", 6, "sent", nil, [ [ "rPET Flake", "20,000", "720.00" ] ] ],
+  [ "Midlands Masterbatch", 9, "draft", nil, [ [ "Silicone Antiblock", "1,000", "2,950.00" ], [ "Antifog", "250", "3,400.00" ] ] ],
+  [ "Iberia Recycling SL", 14, "cancelled", "IR-0419", [ [ "rPET Flake", "22,000", "690.00" ] ] ]
 ].each do |supplier_name, days, status, ref, lines|
   supplier = Supplier.find_by!(name: supplier_name)
   next if PurchaseOrder.exists?(supplier:)
 
   order = PurchaseOrder.new(supplier:, supplier_ref: ref, expected_on: today + days)
   order.save_with_number || raise(order.errors.full_messages.to_sentence)
-  lines.each do |material, quantity, price, (pallets, per_pallet_kg)|
-    order.lines.create!(material: Material.find_by!(name: material), quantity:, price_per_tonne: price, pallets:, per_pallet_kg:)
+  lines.each do |name, quantity, price, (pallets, per_pallet_kg)|
+    order.lines.create!(material: material.(name), quantity:, price_per_tonne: price, pallets:, per_pallet_kg:)
   end
   order.mark_sent! if status.in?(%w[ sent cancelled ])
   order.cancel! if status == "cancelled"
 end
 
 # --- Stock -------------------------------------------------------------------
-# Opening stock and regrind (no PO), half a JADE delivery and part of a flake
-# delivery. A few JADE bags are moved to storage and one bag is reweighed.
+# Opening stock and regrind (no PO), half a Virgin Polymer delivery and part of a flake
+# delivery. A few of its bags are moved to storage and one bag is reweighed.
 if Lot.none?
   Lot.transaction do
     admin = User.find_by(role: "admin")
     receive = ->(**attrs) { Stock::Receipt.new(**attrs).tap { _1.user = admin }.tap(&:save!).lots }
 
-    receive.(material_id: Material.find_by!(name: "Albion Clear").id, quantity: "8,800", bags: 8,
+    receive.(material_id: material.("Virgin Polymer").id, quantity: "8,800", bags: 8,
              received_on: today - 30, supplier_lot_ref: "AC-2210", notes: "Opening stock")
-    receive.(material_id: Material.find_by!(name: "EuroCap Co-Ex").id, quantity: "3,250", bags: 3,
+    receive.(material_id: material.("Virgin Polymer").id, quantity: "3,250", bags: 3,
              received_on: today - 30, supplier_lot_ref: "EC-7781", notes: "Opening stock")
-    receive.(material_id: Material.find_by!(name: "Regrind chip").id, quantity: "2,960", bags: 4, received_on: today - 2)
+    receive.(material_id: material.("Tray / Trim Regrind").id, quantity: "2,960", bags: 4, received_on: today - 2)
 
     jade_line = PurchaseOrder.find_by!(supplier: Supplier.find_by!(name: "Pacific Resin Exports")).lines.sole
     jade = receive.(purchase_order_line: jade_line, quantity: "22,000", bags: 20, first_bag_no: "939",
@@ -335,14 +320,14 @@ if ProductionRun.none? && (job = ProductionRun::Board.next_job_for(lines.fetch("
                       produced_at: run.started_at + step * (index + 1), user: admin)
   end
 
-  # The bags on its feeds: JADE bag 939 ran out at reel 5 and bag 940 went on.
+  # The bags on its feeds: Virgin Polymer bag 939 ran out at reel 5 and bag 940 went on.
   first_lot = ->(material, **where) { Lot.joins(:material).where(materials: { name: material }, location: "on_site", **where).order(:code).first! }
   [
-    [ first_lot.("EuroCap Co-Ex"), "virgin_coex", 1, "DH" ],
-    [ first_lot.("JADE", bag_no: "939"), "virgin_mainex", 1, "DH" ],
-    [ first_lot.("Clear PCW flake"), "pcw", 1, "DH" ],
-    [ first_lot.("Regrind chip"), "regrind", 3, "DH" ],
-    [ first_lot.("JADE", bag_no: "940"), "virgin_mainex", 5, "KS" ]
+    [ first_lot.("Virgin Polymer", supplier_lot_ref: "EC-7781"), "virgin_coex", 1, "DH" ],
+    [ first_lot.("Virgin Polymer", bag_no: "939"), "virgin_mainex", 1, "DH" ],
+    [ first_lot.("rPET Flake"), "pcw", 1, "DH" ],
+    [ first_lot.("Tray / Trim Regrind"), "regrind", 3, "DH" ],
+    [ first_lot.("Virgin Polymer", bag_no: "940"), "virgin_mainex", 5, "KS" ]
   ].each do |lot, feed, from_reel_no, initials|
     loading = ProductionRun::LoadMaterial.new(run: run.reload, lot_code: lot.code, feed:, from_reel_no:, initials:)
     loading.user = admin

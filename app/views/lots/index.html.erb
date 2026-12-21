@@ -23,7 +23,7 @@
   </div>
   <div>
     <%= label_tag :material, "Material", class: "sr-only" %>
-    <%= select_tag :material, options_from_collection_for_select(Material.by_name, :id, :name, @material&.id), include_blank: "All materials", class: "field-input" %>
+    <%= select_tag :material, options_from_collection_for_select(Material.ordered, :id, :name, @material&.id), include_blank: "All materials", class: "field-input" %>
   </div>
   <div>
     <%= label_tag :location, "Location", class: "sr-only" %>

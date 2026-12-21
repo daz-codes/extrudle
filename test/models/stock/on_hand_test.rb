@@ -20,4 +20,11 @@ class Stock::OnHandTest < ActiveSupport::TestCase
     assert_equal 700_000, jade.on_order_g
     assert_equal 1_400_000, jade.total_g
   end
+
+  test "groups materials into Stu's three lists, in list order" do
+    MaterialCategory.create!(name: "Antifog", kind: "additive", position: 1)
+    groups = Stock::OnHand.new.groups
+    assert_equal [ "Extruder feed stock", "Additives" ], groups.map(&:heading)
+    assert_equal [ materials(:jade), materials(:regrind) ], groups.first.rows.map(&:material).first(2)
+  end
 end

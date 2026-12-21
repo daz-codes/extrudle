@@ -1,7 +1,8 @@
-<% content_for :title, "Material categories" %>
-<%= render "master_data/header", title: "Material categories", action: "Add category", action_path: new_material_category_path %>
+<% content_for :title, "Materials" %>
+<%= render "master_data/header", title: "Materials", action: "Add material", action_path: new_material_category_path %>
 
-<%# Three lists: extruder feed stock, laminates and additives (§11 Q99). %>
+<%# Three lists: extruder feed stock, laminates and additives (§11 Q99). Each
+    category is one material of the same name (Daz, 21 Dec 2026). %>
 <% MaterialCategory::KINDS.each do |kind, heading| %>
   <% categories = @material_categories.select { _1.kind == kind } %>
   <section class="mb-8" aria-labelledby="<%= kind %>_categories">
@@ -13,7 +14,6 @@
             <th scope="col" class="px-4 py-3">Order</th>
             <th scope="col" class="px-4 py-3">Name</th>
             <th scope="col" class="px-4 py-3">Description</th>
-            <th scope="col" class="px-4 py-3 text-right">Materials</th>
           </tr>
         </thead>
         <tbody>
@@ -22,10 +22,9 @@
               <td class="px-4 py-3 tabular-nums text-ink-500"><%= category.position %></td>
               <td class="px-4 py-3"><%= link_to category.name, edit_material_category_path(category), class: "link font-semibold" %></td>
               <td class="px-4 py-3"><%= category.description.presence || "—" %></td>
-              <td class="px-4 py-3 text-right tabular-nums"><%= link_to category.materials.size, materials_path(category: category), class: "link" %></td>
             </tr>
           <% end %>
-          <% if categories.empty? %><%= render "master_data/empty", message: "None yet.", colspan: 4 %><% end %>
+          <% if categories.empty? %><%= render "master_data/empty", message: "None yet.", colspan: 3 %><% end %>
         </tbody>
       </table>
     </div>

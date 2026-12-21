@@ -16,9 +16,14 @@ class Material < ApplicationRecord
   validate :internal_materials_have_no_supplier
 
   scope :by_name, -> { order(:name) }
+  # Stu's order: feed stock, laminates, additives, each in the list's order.
+  scope :ordered, -> { joins(:material_category).merge(MaterialCategory.ordered).order(:name) }
   scope :search, ->(q) { q.present? ? where("materials.name LIKE :q OR materials.grade LIKE :q", q: "%#{sanitize_sql_like(q)}%") : all }
 
   def to_s = [ name, grade.presence ].compact.join(" · ")
+
+  # Named after its category, as every material on Stu's list is (21 Dec 2026).
+  def own_category? = name.casecmp?(material_category.name)
 
   private
     def internal_materials_have_no_supplier
