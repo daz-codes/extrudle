@@ -1,7 +1,7 @@
 # CLAUDE.md — Extrudle
 
 ## What this is
-The app is called **PLASTU** on screen, in PDFs and the web app manifest (23 Dec 2026), with a film-roll spiral logo (`shared/_wordmark`, `public/icon.svg`/`.png`). Code, the repo, the database and the Kamal service keep the name `extrudle`.
+The app is called **PLASTU** on screen, in PDFs and the web app manifest (23 Dec 2026), with a tight film-roll spiral logo (`shared/_wordmark`, `public/icon.svg`/`.png`). Code, the repo, the database and the Kamal service keep the name `extrudle`.
 
 Extrudle is a small ERP for a plastic sheet/film extrusion plant that runs recycled and virgin polymers. Two extrusion lines run 24/7. ~12 customers, ~40 product specs, ~15 suppliers. Single site, one company, ~5–20 users. Touch screens on the plant floor.
 
