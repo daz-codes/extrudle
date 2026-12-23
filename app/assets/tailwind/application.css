@@ -172,11 +172,17 @@
   }
 
   .wordmark {
-    @apply inline-flex items-center gap-2.5 font-display text-xl font-bold text-ink-900;
+    @apply inline-flex items-center gap-2.5 font-display text-2xl font-black text-ink-900;
     letter-spacing: 0.02em;
   }
   .wordmark-lg {
-    @apply text-2xl;
+    @apply text-3xl;
+  }
+  /* "STU" in the lime of the logo, outlined in ink so it reads on white (23 Dec 2026). */
+  .wordmark-stu {
+    color: var(--color-lime-300);
+    -webkit-text-stroke: 0.09em var(--color-ink-900);
+    paint-order: stroke fill;
   }
   .wordmark-mark {
     @apply grid size-9 place-items-center rounded-[10px] bg-lime-300;
