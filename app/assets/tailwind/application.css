@@ -183,10 +183,10 @@
     color: var(--color-lime-300);
   }
   .wordmark-mark {
-    @apply grid size-9 place-items-center rounded-[10px] bg-lime-300;
+    @apply grid size-10 place-items-center;
   }
   .wordmark-mark svg {
-    @apply size-7;
+    @apply size-10;
   }
 
   /* Tabs: a segmented control. The current tab is raised with a lime edge. */
