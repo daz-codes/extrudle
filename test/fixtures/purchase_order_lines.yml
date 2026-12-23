@@ -4,6 +4,7 @@ pacific_jade:
   quantity_g: 22000000
   quantity_unit: t
   price_per_tonne_mills: 1240000
+  expected_on: <%= Date.current + 14 %>
 
 albion_jade:
   purchase_order: albion_sent
@@ -11,6 +12,7 @@ albion_jade:
   quantity_g: 1100000
   quantity_unit: kg
   price_per_tonne_mills: 1185500
+  expected_on: <%= Date.current - 1 %>
 
 received_jade:
   purchase_order: albion_received
@@ -18,3 +20,4 @@ received_jade:
   quantity_g: 5000000
   quantity_unit: t
   price_per_tonne_mills: 1200000
+  expected_on: <%= Date.current - 20 %>

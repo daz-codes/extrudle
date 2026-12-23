@@ -180,7 +180,7 @@ class Stock::Receipt
     def po_can_be_received
       return if purchase_order.receivable?
 
-      errors.add(:base, "#{purchase_order.number} is #{purchase_order.status.humanize.downcase}, so goods can't be received against it")
+      errors.add(:base, "#{purchase_order.number} is #{purchase_order.status_label.downcase}, so goods can't be received against it")
     end
 
     def every_bag_weighs_something

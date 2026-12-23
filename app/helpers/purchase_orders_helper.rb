@@ -13,7 +13,7 @@ module PurchaseOrdersHelper
   }.freeze
 
   def po_status_badge(order)
-    tag.span(order.status.humanize, class: "badge #{PO_STATUS_BADGES.fetch(order.status)}")
+    tag.span(order.status_label, class: "badge #{PO_STATUS_BADGES.fetch(order.status)}")
   end
 
   # A delivery that didn't match and hasn't been sorted out yet (Slice 16c).

@@ -4,7 +4,7 @@ class PurchaseOrdersController < ApplicationController
 
   around_action :guard_email_delivery, only: %i[ update mark_sent back_to_draft cancel reopen ]
 
-  STATUS_FILTERS = { "active" => "Open", "all" => "All" }.merge(PurchaseOrder.statuses.keys.index_with(&:humanize)).freeze
+  STATUS_FILTERS = { "active" => "Open", "all" => "All" }.merge(PurchaseOrder::STATUS_LABELS).freeze
 
   def index
     @status = STATUS_FILTERS.key?(params[:status]) ? params[:status] : "active"
@@ -60,15 +60,20 @@ class PurchaseOrdersController < ApplicationController
   end
 
   def mark_sent
-    transition(:mark_sent!, "#{@purchase_order.number} is marked as sent. Download the PDF to email it.")
+    notice = if ApplicationMailer.sending? && @purchase_order.supplier.emails.any?
+      "#{@purchase_order.number} is completed. Press Email to supplier to send it."
+    else
+      "#{@purchase_order.number} is completed. Download the PDF to email it."
+    end
+    transition(:mark_sent!, notice)
   end
 
-  # Slice 16b: sends the PDF to the supplier, marking a draft as sent.
+  # Slice 16b: sends a completed PO's PDF to the supplier.
   def email
     email = PurchaseOrder::Email.new(@purchase_order, sender: Current.user, previous_attempt: params.fetch(:previous_attempt, "0"))
     if email.deliver
       redirect_to @purchase_order, status: :see_other,
-        notice: "#{@purchase_order.number} was emailed to #{email.recipients.to_sentence}, with a copy to you. It's marked as sent."
+        notice: "#{@purchase_order.number} was emailed to #{email.recipients.to_sentence}, with a copy to you."
     else
       redirect_to @purchase_order, alert: email.error, status: :see_other
     end
@@ -127,7 +132,8 @@ class PurchaseOrdersController < ApplicationController
     # several containers at once). Not linked, so it stays out of @purchase_order.lines.
     def new_line
       source = @purchase_order.lines.find { _1.id.to_s == params[:copy].to_s } if params[:copy].present?
-      PurchaseOrderLine.new(source&.attributes&.slice("material_id", "quantity_g", "price_per_tonne_mills", "pallets", "per_pallet_g"))
+      PurchaseOrderLine.new(expected_on: @purchase_order.expected_on,
+                            **source&.attributes&.slice("material_id", "quantity_g", "price_per_tonne_mills", "pallets", "per_pallet_g", "expected_on", "notes").to_h.symbolize_keys)
     end
 
     def transition(action, notice)
@@ -138,6 +144,6 @@ class PurchaseOrdersController < ApplicationController
     end
 
     def not_editable_message
-      "#{@purchase_order.number} is #{@purchase_order.status.humanize.downcase}, so it can't be changed."
+      "#{@purchase_order.number} is #{@purchase_order.status_label.downcase}, so it can't be changed."
     end
 end

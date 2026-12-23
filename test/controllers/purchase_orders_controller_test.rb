@@ -94,14 +94,22 @@ class PurchaseOrdersControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1_000, purchase_order_lines(:albion_jade).reload.quantity_g
   end
 
-  test "mark sent, cancel and reopen" do
+  test "mark as completed, cancel and reopen" do
     order = purchase_orders(:pacific_draft)
+    get purchase_order_path(order)
+    assert_select "button", text: "Mark as completed"
+    assert_select "button", text: "Email to supplier", count: 0, message: "a draft can't be emailed"
+
     patch mark_sent_purchase_order_path(order)
     assert_redirected_to purchase_order_path(order)
     assert order.reload.sent?
+    assert_equal "PO-00001 is completed. Download the PDF to email it.", flash[:notice]
+    follow_redirect!
+    assert_select "h1 + .badge", text: "Completed"
+    assert_select "a", text: "Edit PO", count: 0
 
     patch mark_sent_purchase_order_path(order)
-    assert_equal "Only draft purchase orders can be sent", flash[:alert]
+    assert_equal "Only draft purchase orders can be completed", flash[:alert]
 
     patch cancel_purchase_order_path(order)
     assert order.reload.cancelled?
@@ -159,11 +167,12 @@ class PurchaseOrdersControllerTest < ActionDispatch::IntegrationTest
     assert_select "select[name='purchase_order_line[material_id]'] option[selected][value='#{materials(:jade).id}']"
   end
 
-  test "email a draft to the supplier from its page (Slice 16b)" do
+  test "email a completed PO to the supplier from its page (Slice 16b)" do
     order = purchase_orders(:pacific_draft)
+    order.mark_sent!
     get purchase_order_path(order)
     assert_select "button", text: "Email to supplier", count: 0 # no email address yet
-    assert_select "p", /add an email address to Pacific Resin Exports/
+    assert_select "p", /Add an email address to Pacific Resin Exports/
 
     suppliers(:pacific).update!(email: "sales@pacific.example", second_email: "orders@pacific.example")
     get purchase_order_path(order)
@@ -173,7 +182,7 @@ class PurchaseOrdersControllerTest < ActionDispatch::IntegrationTest
       post email_purchase_order_path(order)
     end
     assert_redirected_to purchase_order_path(order)
-    assert_equal "PO-00001 was emailed to sales@pacific.example and orders@pacific.example, with a copy to you. It's marked as sent.", flash[:notice]
+    assert_equal "PO-00001 was emailed to sales@pacific.example and orders@pacific.example, with a copy to you.", flash[:notice]
     assert order.reload.sent?
 
     follow_redirect!
@@ -182,7 +191,7 @@ class PurchaseOrdersControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "replaying a send form cannot duplicate an email, but a fresh resend can" do
-    order = purchase_orders(:pacific_draft)
+    order = purchase_orders(:pacific_draft).tap(&:mark_sent!)
     suppliers(:pacific).update!(email: "orders@pacific.example")
     assert_emails 1 do
       2.times { post email_purchase_order_path(order), params: { previous_attempt: "0" } }
@@ -198,7 +207,7 @@ class PurchaseOrdersControllerTest < ActionDispatch::IntegrationTest
     attempt = order.email_attempts.create!(sender: users(:admin), recipients: "orders@pacific.example", status: :uncertain)
     get purchase_order_path(order)
     assert_select "h2", "Check email delivery"
-    assert_select "button", text: "Mark as sent", count: 0
+    assert_select "button", text: "Mark as completed", count: 0
     assert_select "button", text: "Add line", count: 0
     patch cancel_purchase_order_path(order)
     assert_match "Check email delivery", flash[:alert]
@@ -215,8 +224,35 @@ class PurchaseOrdersControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "a PO that can't be emailed says why" do
-    post email_purchase_order_path(purchase_orders(:pacific_draft))
-    assert_redirected_to purchase_order_path(purchase_orders(:pacific_draft))
+    order = purchase_orders(:pacific_draft)
+    post email_purchase_order_path(order)
+    assert_redirected_to purchase_order_path(order)
+    assert_equal "Mark PO-00001 as completed before emailing it.", flash[:alert]
+
+    order.mark_sent!
+    post email_purchase_order_path(order)
     assert_match "has no email address", flash[:alert]
+  end
+
+  test "each line has a delivery date and comments, shown on the PO and its PDF" do
+    order = purchase_orders(:pacific_draft)
+    get purchase_order_path(order)
+    assert_select "input[type=date][name='purchase_order_line[expected_on]'][value=?]", order.expected_on.iso8601
+
+    post purchase_order_lines_path(order), params: { purchase_order_line: {
+      material_id: materials(:jade).id, quantity: "1,000", price_per_tonne: "1,200", expected_on: Date.current + 30, notes: " Second load: please call before delivery. " } }
+    line = order.lines.last
+    assert_equal [ Date.current + 30, "Second load: please call before delivery." ], [ line.expected_on, line.notes ]
+
+    get purchase_order_path(order)
+    assert_select "##{ActionView::RecordIdentifier.dom_id(line)}", /JADE.*Second load: please call before delivery\..*#{(Date.current + 30).strftime("%-d %b %Y")}/m
+
+    post purchase_order_lines_path(order), params: { purchase_order_line: { material_id: materials(:jade).id, quantity: "500", price_per_tonne: "1,200", expected_on: "" } }
+    assert_equal order.expected_on, order.lines.last.expected_on, "blank takes the PO's expected date"
+
+    get purchase_order_path(order, format: :pdf)
+    pdf_text = response.body.scan(/<([0-9a-f]+)>/).map { |(hex)| [ hex ].pack("H*") }.join.force_encoding(Encoding::Windows_1252).encode(Encoding::UTF_8)
+    assert_includes pdf_text, "Second load: please call before"
+    assert_includes pdf_text, (Date.current + 30).strftime("%-d %b %Y")
   end
 end

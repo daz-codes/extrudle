@@ -15,8 +15,12 @@
           hint: "Worked out from the pallets when they're filled in.", data: { pallet_total_target: "total" } %>
   </div>
 
-  <%= form.text_row :price_per_tonne, required: true, inputmode: "decimal", autocomplete: "off",
-        suffix: "#{Money.symbol(order.currency)}/t", hint: "In #{order.currency}, per tonne, up to 3 decimal places." %>
+  <div class="grid gap-5 sm:grid-cols-2">
+    <%= form.text_row :price_per_tonne, required: true, inputmode: "decimal", autocomplete: "off",
+          suffix: "#{Money.symbol(order.currency)}/t", hint: "In #{order.currency}, per tonne, up to 3 decimal places." %>
+    <%= form.date_row :expected_on, label: "Delivery date", required: true, hint: "When this line should arrive." %>
+  </div>
+  <%= form.text_area_row :notes, label: "Comments", rows: 2, hint: "Printed on the PO under this line." %>
 
   <div class="flex flex-wrap gap-3">
     <%= form.submit line.persisted? ? "Save line" : "Add line", class: "btn btn-primary" %>

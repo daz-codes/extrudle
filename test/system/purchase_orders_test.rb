@@ -15,7 +15,7 @@ class PurchaseOrdersTest < ApplicationSystemTestCase
     assert_button "Back to draft"
   end
 
-  test "raise a PO, add lines, send it and take it back to draft" do
+  test "raise a PO, add lines, complete it and take it back to draft" do
     click_on "Purchasing"
     click_on "New purchase order"
     wait_for_turbo
@@ -30,13 +30,16 @@ class PurchaseOrdersTest < ApplicationSystemTestCase
     select "JADE · CZ-302", from: "Material"
     fill_in "Total weight", with: "22,000" # kg, the only unit
     fill_in "Price per tonne", with: "1,240"
+    assert_field "Delivery date", with: (Date.current + 21).iso8601
+    fill_in "Comments", with: "Call before delivery"
     click_on "Add line"
 
     assert_text "Added JADE · CZ-302 to PO-00004"
-    within("#lines-heading + table") { assert_text "$27,280.00" }
+    within("#lines-heading + table") { assert_text "$27,280.00"; assert_text "Call before delivery" }
 
-    accept_confirm { click_on "Mark as sent" }
-    assert_text "PO-00004 is marked as sent"
+    accept_confirm { click_on "Mark as completed" }
+    assert_text "PO-00004 is completed"
+    assert_text "Completed"
     assert_no_button "Add line"
     assert_link "Download PDF"
 

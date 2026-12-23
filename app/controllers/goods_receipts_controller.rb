@@ -36,7 +36,7 @@ class GoodsReceiptsController < ApplicationController
       return if @purchase_order.receivable?
 
       to = Current.user.floor? && !@purchase_order.received? ? floor_deliveries_path : back_path
-      redirect_to to, alert: "#{@purchase_order.number} is #{@purchase_order.status.humanize.downcase}, so goods can't be received against it.", status: :see_other
+      redirect_to to, alert: "#{@purchase_order.number} is #{@purchase_order.status_label.downcase}, so goods can't be received against it.", status: :see_other
     end
 
     def receipt_params

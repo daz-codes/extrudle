@@ -14,6 +14,12 @@ class PurchaseOrderLine < ApplicationRecord
 
   MAX_PALLETS = 1_000
 
+  # Each line has its own delivery date, the PO's expected date unless given,
+  # and comments printed on the PO (Daz, 23 Dec 2026).
+  normalizes :notes, with: ->(notes) { notes.strip.presence }
+  before_validation { self.expected_on ||= purchase_order&.expected_on }
+  validates :expected_on, presence: true
+
   validates :pallets, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: MAX_PALLETS }, allow_nil: true
   validates :per_pallet_g, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
   validate :pallets_and_weight_together
@@ -81,6 +87,6 @@ class PurchaseOrderLine < ApplicationRecord
     def order_is_editable
       return if purchase_order.nil? || purchase_order.editable?
 
-      errors.add(:base, "#{purchase_order.number} is #{purchase_order.status.humanize.downcase}. Take it back to draft to change it.")
+      errors.add(:base, "#{purchase_order.number} is #{purchase_order.status_label.downcase}. Take it back to draft to change it.")
     end
 end

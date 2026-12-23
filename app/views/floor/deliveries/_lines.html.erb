@@ -4,8 +4,9 @@
     <li class="flex flex-wrap justify-between gap-x-4">
       <span><%= line.material %><% unless line.material.own_category? %> <span class="text-ink-600">· <%= line.material.material_category.name %></span><% end %><% if line.by_pallet? %> <span class="tabular-nums text-ink-700">(<%= pluralize(line.pallets, "pallet") %>)</span><% end %></span>
       <span class="tabular-nums text-ink-700">
-        <%= order_quantity(line.received_g) %> of <%= order_quantity(line.quantity_g) %> in
+        <%= order_quantity(line.received_g) %> of <%= order_quantity(line.quantity_g) %> in · due <%= l(line.expected_on, format: "%a %-d %b") %>
       </span>
+      <% if line.notes %><span class="basis-full whitespace-pre-line text-base text-ink-600"><%= line.notes %></span><% end %>
     </li>
   <% end %>
 </ul>

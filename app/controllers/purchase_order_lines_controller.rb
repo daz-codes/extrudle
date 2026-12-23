@@ -47,7 +47,7 @@ class PurchaseOrderLinesController < ApplicationController
       message = if @purchase_order.unresolved_email
         "Check email delivery before changing the order."
       else
-        "#{@purchase_order.number} is #{@purchase_order.status.humanize.downcase}. Take it back to draft to change it."
+        "#{@purchase_order.number} is #{@purchase_order.status_label.downcase}. Take it back to draft to change it."
       end
       redirect_to @purchase_order, alert: message, status: :see_other
     end
@@ -57,6 +57,6 @@ class PurchaseOrderLinesController < ApplicationController
     end
 
     def line_params
-      params.expect(purchase_order_line: %i[ material_id pallets per_pallet_kg quantity price_per_tonne ])
+      params.expect(purchase_order_line: %i[ material_id pallets per_pallet_kg quantity price_per_tonne expected_on notes ])
     end
 end

@@ -15,6 +15,14 @@ class PurchaseOrder < ApplicationRecord
     draft: "draft", sent: "sent", part_received: "part_received", received: "received", cancelled: "cancelled"
   }, default: :draft, validate: true
 
+  # What the office calls each status. "sent" is shown as Completed: the PO is
+  # finished and locked, ready to email (Daz, 23 Dec 2026).
+  STATUS_LABELS = { "draft" => "Draft", "sent" => "Completed", "part_received" => "Part received",
+                    "received" => "Received", "cancelled" => "Cancelled" }.freeze
+
+  def self.status_label(status) = STATUS_LABELS.fetch(status.to_s)
+  def status_label = self.class.status_label(status)
+
   # Still waiting for (some of) the goods.
   OUTSTANDING_STATUSES = %w[ sent part_received ].freeze
   # Only drafts can be changed. A sent PO goes back to draft to be amended and
@@ -71,8 +79,8 @@ class PurchaseOrder < ApplicationRecord
   end
 
   def mark_sent!
-    raise ArgumentError, "only draft purchase orders can be sent" unless draft?
-    raise ArgumentError, "add at least one line before sending" if lines.none?
+    raise ArgumentError, "only draft purchase orders can be completed" unless draft?
+    raise ArgumentError, "add at least one line before completing it" if lines.none?
     raise ArgumentError, "#{supplier.name} is inactive" unless supplier.active?
 
     update!(status: "sent", sent_at: Time.current)

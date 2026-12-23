@@ -13,7 +13,7 @@
     <p class="mt-2 text-ink-600">
       <%= link_to order.supplier.display_name, edit_supplier_path(order.supplier), class: "link" %>
       <% if order.supplier_ref %> · Ref <%= order.supplier_ref %><% end %>
-      <% if order.sent_at && !order.draft? %> · Sent <%= l(order.sent_at, format: "%-d %b %Y") %><% end %>
+      <% if order.sent_at && !order.draft? %> · Completed <%= l(order.sent_at, format: "%-d %b %Y") %><% end %>
       <% if order.raised_by %> · Raised by <%= order.raised_by.name %><% end %>
     </p>
     <% if order.emailed_at %>
@@ -35,14 +35,18 @@
   <%= render "purchase_orders/email_status", order:, attempt: %>
 <% elsif order.draft? && order.lines.any? %>
   <p class="mb-6 rounded-md bg-lemon-100 px-4 py-3 text-ink-900">
-    This PO is a draft. Check it with <strong>Preview PDF</strong>, then
+    This PO is a draft. Check it with <strong>Preview PDF</strong>, then press <strong>Mark as completed</strong>.
+    It can't be changed after that, and <strong>Email to supplier</strong> appears.
+  </p>
+<% elsif order.sent? && order.emailed_at.nil? %>
+  <p class="mb-6 rounded-md bg-lemon-100 px-4 py-3 text-ink-900">
     <% if emailing %>
-      <strong>Email to supplier</strong> sends it to <%= order.supplier.emails.to_sentence %> and marks it as sent.
+      This PO is completed. <strong>Email to supplier</strong> sends it to <%= order.supplier.emails.to_sentence %>, with a copy to you.
     <% elsif ApplicationMailer.sending? %>
-      add an email address to <%= link_to order.supplier.display_name, edit_supplier_path(order.supplier), class: "link" %> to email it from here,
-      or <strong>Mark as sent</strong> and email the PDF yourself.
+      This PO is completed. Add an email address to <%= link_to order.supplier.display_name, edit_supplier_path(order.supplier), class: "link" %>
+      to email it from here, or <strong>Download PDF</strong> and email it yourself.
     <% else %>
-      <strong>Mark as sent</strong> and email the PDF to <%= order.supplier.display_name %>.
+      This PO is completed. <strong>Download PDF</strong> and email it to <%= order.supplier.display_name %>.
     <% end %>
   </p>
 <% end %>

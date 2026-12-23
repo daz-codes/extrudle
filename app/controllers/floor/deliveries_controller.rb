@@ -15,7 +15,7 @@ class Floor::DeliveriesController < ApplicationController
   def show
     @purchase_order = PurchaseOrder.includes(:supplier, lines: %i[ material lots ]).find(params[:id])
     unless SHOWN_STATUSES.include?(@purchase_order.status)
-      redirect_to floor_deliveries_path, alert: "#{@purchase_order.number} is #{@purchase_order.status.humanize.downcase}, so it isn't a delivery to receive."
+      redirect_to floor_deliveries_path, alert: "#{@purchase_order.number} is #{@purchase_order.status_label.downcase}, so it isn't a delivery to receive."
       return
     end
 

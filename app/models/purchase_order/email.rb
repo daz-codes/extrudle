@@ -1,5 +1,6 @@
 # Reserve the order before sending. SMTP runs outside the write transaction.
-# Only a confirmed send marks a draft as sent.
+# Only a completed PO (status "sent") can be emailed: Mark as completed locks it
+# first, then Email to supplier sends it (Daz, 23 Dec 2026).
 class PurchaseOrder::Email
   DELIVERY_ERRORS = [ Net::SMTPError, Timeout::Error, IOError, SocketError,
                       SystemCallError, OpenSSL::SSL::SSLError ].freeze
@@ -12,7 +13,7 @@ class PurchaseOrder::Email
     @previous_attempt = previous_attempt
   end
 
-  def self.sendable?(order) = order.sent? || (order.draft? && order.lines.any?)
+  def self.sendable?(order) = order.sent?
 
   def deliver
     attempt = reserve
@@ -55,7 +56,7 @@ class PurchaseOrder::Email
       elsif !ApplicationMailer.sending?
         "Email isn't set up yet. Download the PDF and email it yourself."
       elsif !self.class.sendable?(order)
-        order.draft? ? "Add at least one line before emailing #{order.number}." : "#{order.number} is #{order.status.humanize.downcase}, so it can't be emailed."
+        order.draft? ? "Mark #{order.number} as completed before emailing it." : "#{order.number} is #{order.status_label.downcase}, so it can't be emailed."
       elsif !order.supplier.active?
         "#{order.supplier.display_name} is inactive."
       elsif recipients.empty?

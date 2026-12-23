@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_120000) do
   create_table "backup_checks", force: :cascade do |t|
     t.boolean "ok", null: false
     t.text "message", null: false
@@ -385,6 +385,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_200000) do
     t.datetime "updated_at", null: false
     t.integer "pallets"
     t.integer "per_pallet_g"
+    t.date "expected_on"
+    t.text "notes"
     t.index ["material_id"], name: "index_purchase_order_lines_on_material_id"
     t.index ["purchase_order_id"], name: "index_purchase_order_lines_on_purchase_order_id"
     t.check_constraint "pallets IS NULL OR pallets > 0", name: "purchase_order_lines_pallets_positive"

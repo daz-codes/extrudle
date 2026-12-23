@@ -49,7 +49,7 @@ class PurchaseOrderPdf
         pdf.move_down 4
         pdf.text "Date: #{date(order.order_date)}", align: :right
         pdf.text text("Contact: #{order.raised_by.name}"), align: :right if order.raised_by
-        pdf.text("Not yet sent: do not supply against this copy.", align: :right, color: BAD, style: :bold) if @draft
+        pdf.text("Draft, not yet completed: do not supply against this copy.", align: :right, color: BAD, style: :bold) if @draft
       end
       pdf.move_cursor_to [ left_bottom, pdf.cursor ].min
       pdf.move_down 16
@@ -77,17 +77,18 @@ class PurchaseOrderPdf
     end
 
     def lines(pdf)
-      header = [ "Material", "Grade", "Pallets", "Quantity", "Price / t (#{order.currency})", "Total (#{order.currency})" ]
+      header = [ "Material", "Delivery", "Pallets", "Quantity", "Price / t (#{order.currency})", "Total (#{order.currency})" ]
       body = order.lines.map do |line|
         pallets = line.by_pallet? ? "#{line.pallets} × #{quantity(line.per_pallet_g)}" : ""
-        [ text(line.material.name), text(line.material.grade.to_s), pallets, quantity(line.quantity_g),
+        material = [ line.material.to_s, line.notes ].compact.join("\n")
+        [ text(material), date(line.expected_on), pallets, quantity(line.quantity_g),
           money(line.price_per_tonne_mills, Money::MILLS), money(line.total_cents) ]
       end
       total = [ { content: "Total", colspan: 3, font_style: :bold }, quantity(order.total_g),
                 "", { content: money(order.total_cents), font_style: :bold } ]
 
       pdf.table([ header ] + body + [ total ], header: true, width: pdf.bounds.width,
-                column_widths: { 2 => 80, 3 => 70, 4 => 85, 5 => 85 },
+                column_widths: { 1 => 70, 2 => 70, 3 => 65, 4 => 80, 5 => 80 },
                 cell_style: { borders: [ :bottom ], border_color: RULE, padding: [ 6, 6 ] }) do |table|
         table.row(0).font_style = :bold
         table.row(0).background_color = FILL

@@ -4,20 +4,18 @@
   <% elsif order.draft? %>
     <%= link_to "Edit PO", edit_purchase_order_path(order), class: "btn btn-secondary" %>
     <%= link_to "Preview PDF", purchase_order_path(order, format: :pdf), class: "btn btn-secondary", target: "_blank" %>
-    <% if emailing %>
-      <%= button_to "Email to supplier", email_purchase_order_path(order), params: { previous_attempt: order.email_attempts.maximum(:id).to_i }, class: "btn btn-accent",
-            form: { data: { turbo_confirm: "Email #{order.number} to #{order.supplier.emails.to_sentence}? It will be marked as sent, and you'll get a copy." } } %>
-    <% end %>
     <% if order.lines.any? %>
-      <%= button_to "Mark as sent", mark_sent_purchase_order_path(order), method: :patch, class: "btn #{emailing ? "btn-secondary" : "btn-accent"}",
-            form: { data: { turbo_confirm: "Mark #{order.number} as sent to #{order.supplier.display_name}#{" without emailing it" if emailing}?" } } %>
+      <%= button_to "Mark as completed", mark_sent_purchase_order_path(order), method: :patch, class: "btn btn-accent",
+            form: { data: { turbo_confirm: "Mark #{order.number} as completed? It can't be changed after this unless you take it back to draft." } } %>
     <% end %>
   <% else %>
-    <%= link_to "Download PDF", purchase_order_path(order, format: :pdf), class: "btn #{order.sent? && !emailing ? "btn-accent" : "btn-secondary"}", target: "_blank" %>
     <% if emailing %>
-      <%= button_to "Email again", email_purchase_order_path(order), params: { previous_attempt: order.email_attempts.maximum(:id).to_i }, class: "btn btn-secondary",
-            form: { data: { turbo_confirm: "Email #{order.number} to #{order.supplier.emails.to_sentence} again?" } } %>
+      <% again = order.emailed_at.present? %>
+      <%= button_to again ? "Email again" : "Email to supplier", email_purchase_order_path(order), params: { previous_attempt: order.email_attempts.maximum(:id).to_i },
+            class: "btn #{again ? "btn-secondary" : "btn-accent"}",
+            form: { data: { turbo_confirm: "Email #{order.number} to #{order.supplier.emails.to_sentence}#{" again" if again}? You'll get a copy." } } %>
     <% end %>
+    <%= link_to "Download PDF", purchase_order_path(order, format: :pdf), class: "btn #{order.sent? && !emailing && order.emailed_at.nil? ? "btn-accent" : "btn-secondary"}", target: "_blank" %>
   <% end %>
   <% if order.receivable? %>
     <%= link_to "Receive goods", new_purchase_order_receipt_path(order), class: "btn btn-primary" %>
@@ -28,7 +26,7 @@
   <% end %>
   <% if order.sent? && !attempt %>
     <%= button_to "Back to draft", back_to_draft_purchase_order_path(order), method: :patch, class: "btn btn-secondary",
-          form: { data: { turbo_confirm: "Take #{order.number} back to draft to change it? You'll need to send it again." } } %>
+          form: { data: { turbo_confirm: "Take #{order.number} back to draft to change it? You'll need to complete it and send it again." } } %>
   <% end %>
   <% if !attempt && (order.draft? || order.sent?) %>
     <%= button_to "Cancel PO", cancel_purchase_order_path(order), method: :patch, class: "btn btn-secondary",
