@@ -39,7 +39,7 @@ class Admin::DevicesController < ApplicationController
   # Signs that computer out at once: every request checks it.
   def revoke
     @device.revoke!(by: Current.user)
-    redirect_to admin_devices_path, notice: "#{@device.name} can no longer use Extrudle.", status: :see_other
+    redirect_to admin_devices_path, notice: "#{@device.name} can no longer use PLASTU.", status: :see_other
   end
 
   private

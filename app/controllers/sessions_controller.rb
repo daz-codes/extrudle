@@ -11,7 +11,7 @@ class SessionsController < ApplicationController
     user = User.authenticate_by(params.permit(:email_address, :password))
 
     if user&.active? && !computer_approved? && !user.sign_in_anywhere?
-      redirect_to new_session_path, alert: "This computer isn't approved for Extrudle. Ask an admin to approve it."
+      redirect_to new_session_path, alert: "This computer isn't approved for PLASTU. Ask an admin to approve it."
     elsif user&.active?
       start_new_session_for user
       redirect_to after_authentication_url

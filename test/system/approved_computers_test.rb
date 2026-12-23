@@ -11,12 +11,12 @@ class ApprovedComputersSystemTest < ApplicationSystemTestCase
 
   test "the owner approves a new computer, then the office can use it" do
     visit new_session_path
-    assert_text "This computer isn't approved for Extrudle"
+    assert_text "This computer isn't approved for PLASTU"
 
     fill_in "Email address", with: users(:office).email_address
     fill_in "Password", with: "password"
     click_on "Sign in"
-    assert_text "This computer isn't approved for Extrudle. Ask an admin to approve it."
+    assert_text "This computer isn't approved for PLASTU. Ask an admin to approve it."
 
     sign_in users(:admin)
     click_on "Users"

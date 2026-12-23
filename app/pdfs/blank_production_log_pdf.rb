@@ -1,7 +1,7 @@
-# A blank form 5.4.1.2 to fill in by hand if Extrudle is down (PLAN.md Slice 9).
+# A blank form 5.4.1.2 to fill in by hand if PLASTU is down (PLAN.md Slice 9).
 # The same layout as ProductionLogPdf, with boxes and ruled rows to write in:
 # page 1 the job, checks and materials, page 2 the reel sheet and close-out.
-# What's written on it is typed into Extrudle afterwards.
+# What's written on it is typed into PLASTU afterwards.
 # Working assumption, see PLAN.md §11 Q72.
 class BlankProductionLogPdf
   include PdfFormatting
@@ -17,7 +17,7 @@ class BlankProductionLogPdf
   end
 
   def render
-    pdf = Prawn::Document.new(page_size: "A4", margin: [ 36, 36, 36 + FOOTER_HEIGHT, 36 ], info: { Title: "Blank production log", Creator: "Extrudle" })
+    pdf = Prawn::Document.new(page_size: "A4", margin: [ 36, 36, 36 + FOOTER_HEIGHT, 36 ], info: { Title: "Blank production log", Creator: "PLASTU" })
     pdf.font "Helvetica"
     pdf.font_size 9
     pdf.fill_color INK
@@ -69,7 +69,7 @@ class BlankProductionLogPdf
       end
       pdf.move_cursor_to [ left_bottom, pdf.cursor ].min
       pdf.move_down 8
-      pdf.text "Paper copy for when Extrudle is down. Type it into Extrudle once it's back.", size: 8, color: MUTED
+      pdf.text "Paper copy for when PLASTU is down. Type it into PLASTU once it's back.", size: 8, color: MUTED
       pdf.move_down 6
     end
 
@@ -101,7 +101,7 @@ class BlankProductionLogPdf
     def footer(pdf)
       pdf.repeat(:all) do
         pdf.bounding_box([ 0, -FOOTER_HEIGHT + 10 ], width: pdf.bounds.width * 0.8, height: 12) do
-          pdf.text text("#{LogLayout::FORM} · paper fallback · type into Extrudle when it's back"), size: 7, color: MUTED
+          pdf.text text("#{LogLayout::FORM} · paper fallback · type into PLASTU when it's back"), size: 7, color: MUTED
         end
       end
       pdf.number_pages "Page <page> of <total>", at: [ 0, -FOOTER_HEIGHT + 10 ], width: pdf.bounds.width, align: :right, size: 7, color: MUTED

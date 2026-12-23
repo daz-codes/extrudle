@@ -23,11 +23,11 @@ class ApprovedComputersTest < ActionDispatch::IntegrationTest
   test "on an unapproved computer only a sign-in-anywhere admin can sign in" do
     get new_session_path
     assert_response :success
-    assert_select "p", /This computer isn't approved for Extrudle/
+    assert_select "p", /This computer isn't approved for PLASTU/
 
     sign_in users(:office)
     assert_redirected_to new_session_path
-    assert_equal "This computer isn't approved for Extrudle. Ask an admin to approve it.", flash[:alert]
+    assert_equal "This computer isn't approved for PLASTU. Ask an admin to approve it.", flash[:alert]
     assert_not users(:office).sessions.exists?
 
     sign_in users(:admin)

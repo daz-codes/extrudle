@@ -14,7 +14,7 @@ class PurchaseOrderPdf
 
   def render
     # The bottom margin leaves room for the footer, drawn below the content area.
-    pdf = Prawn::Document.new(page_size: "A4", margin: [ 40, 40, 40 + FOOTER_HEIGHT, 40 ], info: { Title: title, Creator: "Extrudle" })
+    pdf = Prawn::Document.new(page_size: "A4", margin: [ 40, 40, 40 + FOOTER_HEIGHT, 40 ], info: { Title: title, Creator: "PLASTU" })
     pdf.font "Helvetica"
     pdf.font_size 10
     pdf.fill_color INK

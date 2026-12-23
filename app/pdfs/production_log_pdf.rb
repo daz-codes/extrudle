@@ -17,7 +17,7 @@ class ProductionLogPdf
   end
 
   def render
-    pdf = Prawn::Document.new(page_size: "A4", margin: [ 36, 36, 36 + FOOTER_HEIGHT, 36 ], info: { Title: title, Creator: "Extrudle" })
+    pdf = Prawn::Document.new(page_size: "A4", margin: [ 36, 36, 36 + FOOTER_HEIGHT, 36 ], info: { Title: title, Creator: "PLASTU" })
     pdf.font "Helvetica"
     pdf.font_size 9
     pdf.fill_color INK
